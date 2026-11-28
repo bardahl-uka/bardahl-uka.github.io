@@ -1057,3 +1057,9 @@ body.is-staff .employee-name{font-size:17px!important}
 #employeeBranchButtons{margin:8px 0 4px}
 #employeeBranchButtons .leader-period-btn{min-height:36px;padding:6px 4px;font-size:13px}
 @media(min-width:701px){.employee-head-actions{width:auto;margin-left:auto}.employee-head-actions button{flex:0 0 auto;padding:7px 14px}}
+
+.employee-reset-result{margin-top:8px;padding:10px 12px;border:1px dashed var(--yellow);border-radius:12px;background:#1d1b0f;display:grid;gap:8px}
+.employee-reset-result.hidden{display:none!important}
+.employee-reset-result span{font-size:13px;color:var(--muted)}
+.employee-reset-result code{font-size:18px;font-weight:800;letter-spacing:.5px;color:var(--yellow);word-break:break-all;user-select:all}
+.employee-reset-result button{min-height:36px;padding:6px 10px}
