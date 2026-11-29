@@ -1075,3 +1075,17 @@ html body #ordersPage #masterReportControls details.master-records-area .top-ser
 html body #ordersPage #masterReportControls details.master-records-area .top-service-row>div:first-child{display:flex;justify-content:space-between;gap:10px}
 html body #ordersPage #masterReportControls details.master-records-area .top-service-track{height:6px;margin-top:5px;border-radius:9px;background:#343a3f;overflow:hidden}
 html body #ordersPage #masterReportControls details.master-records-area .top-service-track i{display:block;height:100%;background:#ffd21a}
+/* leader: top services */
+html body #ordersPage #leaderStats details.leader-top-services{margin:14px 0 0}
+html body #ordersPage #leaderStats details.leader-top-services>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:9px 14px;border:1px solid #34383f;border-radius:12px;background:#15191f;color:#f6f6f6;font-size:15px;font-weight:800;list-style:none;cursor:pointer}
+html body #ordersPage #leaderStats details.leader-top-services>summary::-webkit-details-marker{display:none}
+html body #ordersPage #leaderStats details.leader-top-services>summary::after{content:"";width:9px;height:9px;margin-right:4px;border:solid #ffd21a;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}
+html body #ordersPage #leaderStats details.leader-top-services[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+html body #ordersPage #leaderStats details.leader-top-services .top-services-body{margin-top:8px;padding:10px 12px;border:1px solid #34383f;border-radius:12px;background:#15191f}
+html body #ordersPage #leaderStats details.leader-top-services .top-services-periods{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+html body #ordersPage #leaderStats details.leader-top-services .top-services-periods button{min-height:36px;margin:0;padding:6px;border-radius:9px;border:1px solid #454b52;background:#25282a;color:#f6f6f6;font-size:14px;font-weight:700}
+html body #ordersPage #leaderStats details.leader-top-services .top-services-periods button[aria-pressed="true"]{background:#ffd21a;border-color:#ffd21a;color:#111}
+html body #ordersPage #leaderStats details.leader-top-services .top-service-row{margin-top:9px;font-size:14px;color:#f6f6f6}
+html body #ordersPage #leaderStats details.leader-top-services .top-service-row>div:first-child{display:flex;justify-content:space-between;gap:10px}
+html body #ordersPage #leaderStats details.leader-top-services .top-service-track{height:6px;margin-top:5px;border-radius:9px;background:#343a3f;overflow:hidden}
+html body #ordersPage #leaderStats details.leader-top-services .top-service-track i{display:block;height:100%;background:#ffd21a}

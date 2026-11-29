@@ -432,10 +432,27 @@ function drawTopServices(){
  const root=$('topServicesList');if(!root)return;
  const date=$('reportDate').value||workToday(),prefix=date.slice(0,topServicesPeriod==='year'?4:7);
  document.querySelectorAll('[data-top-period]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.topPeriod===topServicesPeriod));b.onclick=()=>{topServicesPeriod=b.dataset.topPeriod;drawTopServices()}});
- const top=summarizeServices(workOrders.filter(o=>o.date.startsWith(prefix))).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ renderTopServiceRows(root,workOrders.filter(o=>o.date.startsWith(prefix)));
+}
+function renderTopServiceRows(root,orders){
+ const top=summarizeServices(orders).sort((a,b)=>b[1]-a[1]).slice(0,10);
  root.replaceChildren();
  if(!top.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За этот период услуг нет';root.append(empty);return}
  top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row)});
+}
+const leaderTopOpen={all:false,master:false};
+let leaderMasterTopPeriod='month';
+// periods: [[key,label,orders]]; with more than one entry the block gets a period switch.
+function makeLeaderTopServices(kind,title,periods){
+ const box=document.createElement('details');box.className='leader-top-services';box.open=leaderTopOpen[kind];
+ box.addEventListener('toggle',()=>{leaderTopOpen[kind]=box.open});
+ const summary=document.createElement('summary');summary.textContent='📊 '+title;
+ const body=document.createElement('div');body.className='top-services-body';
+ const switcher=document.createElement('div');switcher.className='top-services-periods';
+ const list=document.createElement('div');
+ const show=()=>{const current=periods.find(p=>p[0]===leaderMasterTopPeriod)||periods[0];switcher.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===current[0])));renderTopServiceRows(list,current[2])};
+ if(periods.length>1){periods.forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.dataset.period=key;b.textContent=label;b.onclick=()=>{leaderMasterTopPeriod=key;show()};switcher.append(b)});body.append(switcher)}
+ body.append(list);box.append(summary,body);show();return box;
 }
 function drawPersonalWorkReport(){
  const date=$('reportDate').value||workToday(),month=date.slice(0,7),year=date.slice(0,4),root=$('workReport');root.replaceChildren();
@@ -580,6 +597,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
    const sh=document.createElement('h3');sh.style.marginTop='18px';sh.textContent='Выполненные услуги за день';lr.append(sh);
    if(!services.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За выбранную дату выполненных услуг нет';lr.append(empty)}
    else services.forEach(([name,count])=>{const line=document.createElement('div');line.className='leader-service-row';line.innerHTML=`<span>${esc(name)}</span><strong class="service-count-badge">${count}</strong>`;lr.append(line)});
+   lr.append(makeLeaderTopServices('master','Топ услуг мастера',['month','year'].map(key=>{const b=periodBoundsFor(referenceDate,key);return [key,key==='month'?'Месяц':'Год',leaderOrders.filter(o=>o.date>=b.from&&o.date<=b.to&&normalizeWorkMaster(o.master)===normalizeWorkMaster(leaderSelectedMaster))]})));
    const bounds=periodBoundsFor(referenceDate,'month');
    const prev=new Date(bounds.from+'T12:00:00');prev.setDate(0);
    const prevMonth=periodBoundsFor([prev.getFullYear(),String(prev.getMonth()+1).padStart(2,'0'),'01'].join('-'),'month');
@@ -613,6 +631,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
  else {for(let m=1;m<=12;m++)keys.push(`${referenceDate.slice(0,4)}-${String(m).padStart(2,'0')}`)}
  const max=Math.max(1,...keys.map(k=>buckets.get(k)||0)),chart=document.createElement('div');chart.className='leader-chart';
  keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});lr.append(chart);
+ lr.append(makeLeaderTopServices('all','Топ услуг за '+({day:'день',month:'месяц',year:'год'}[leaderPeriodValue]||'день'),[[leaderPeriodValue,'',list]]));
  const title=document.createElement('h3');title.className='leader-section';title.textContent='Рейтинг мастеров';lr.append(title);
  const namedMasters=rankingMasters();
  const ranked=namedMasters.map(name=>{const orders=list.filter(o=>normalizeWorkMaster(o.master)===normalizeWorkMaster(name));return {name,orders:orders.length,services:orders.reduce((n,o)=>n+orderServiceCount(o),0),sum:orders.reduce((n,o)=>n+orderSum(o),0)}}).sort((a,b)=>b.sum-a.sum||b.services-a.services||a.name.localeCompare(b.name,'ru'));
