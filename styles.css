@@ -1075,5 +1075,3 @@ html body #ordersPage #masterReportControls details.master-records-area .top-ser
 html body #ordersPage #masterReportControls details.master-records-area .top-service-row>div:first-child{display:flex;justify-content:space-between;gap:10px}
 html body #ordersPage #masterReportControls details.master-records-area .top-service-track{height:6px;margin-top:5px;border-radius:9px;background:#343a3f;overflow:hidden}
 html body #ordersPage #masterReportControls details.master-records-area .top-service-track i{display:block;height:100%;background:#ffd21a}
-html body #ordersPage #masterReportControls details.master-records-area.master-records-area{width:230px;max-width:100%;margin:8px auto 0!important}
-html body #ordersPage #masterReportControls details.master-records-area.master-records-area[open]{width:100%}
