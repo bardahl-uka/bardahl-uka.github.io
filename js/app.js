@@ -427,6 +427,16 @@ function leaderBestRecords(orders){
  const best=kind=>all.filter(r=>r.kind===kind).sort((a,b)=>b.amount-a.amount||a.master.localeCompare(b.master,'ru'))[0]||null;
  return {day:best('day'),month:best('month')};
 }
+let topServicesPeriod='month';
+function drawTopServices(){
+ const root=$('topServicesList');if(!root)return;
+ const date=$('reportDate').value||workToday(),prefix=date.slice(0,topServicesPeriod==='year'?4:7);
+ document.querySelectorAll('[data-top-period]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.topPeriod===topServicesPeriod));b.onclick=()=>{topServicesPeriod=b.dataset.topPeriod;drawTopServices()}});
+ const top=summarizeServices(workOrders.filter(o=>o.date.startsWith(prefix))).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ root.replaceChildren();
+ if(!top.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За этот период услуг нет';root.append(empty);return}
+ top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row)});
+}
 function drawPersonalWorkReport(){
  const date=$('reportDate').value||workToday(),month=date.slice(0,7),year=date.slice(0,4),root=$('workReport');root.replaceChildren();
  const masterDaily=$('masterDailyServices'),masterDailyList=$('masterDailyServicesList');
@@ -435,7 +445,7 @@ function drawPersonalWorkReport(){
    const personalDay=computeMasterRecords(own.filter(o=>countsForPersonalRecord(o)&&countsForDailyStats(o)));
    const personalMonth=computeMasterRecords(own);
    const personal={day:personalDay.day,month:personalMonth.month};
-   renderRecordPair($('masterRecords'),{day:personal.day?{key:personal.day[0],amount:personal.day[1]}:null,month:personal.month?{key:personal.month[0],amount:personal.month[1]}:null});
+   drawTopServices();renderRecordPair($('masterRecords'),{day:personal.day?{key:personal.day[0],amount:personal.day[1]}:null,month:personal.month?{key:personal.month[0],amount:personal.month[1]}:null});
    const monthlyOrders=workOrders.filter(o=>o.date.startsWith(month));
    const activeDays=new Set(monthlyOrders.map(o=>o.date).filter(Boolean)).size;
    const monthlyTotal=monthlyOrders.reduce((sum,o)=>sum+orderSum(o),0);
