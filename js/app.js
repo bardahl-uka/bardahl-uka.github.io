@@ -444,10 +444,11 @@ function renderTopServiceRows(root,orders){
 const leaderTopOpen={all:false,master:false};
 let leaderMasterTopPeriod='month';
 // periods: [[key,label,orders]]; with more than one entry the block gets a period switch.
+function bdIcon(kind){const i=document.createElement('span');i.className='bd-icon bd-icon-'+kind;i.setAttribute('aria-hidden','true');return i}
 function makeLeaderTopServices(kind,title,periods){
  const box=document.createElement('details');box.className='leader-top-services';box.open=leaderTopOpen[kind];
  box.addEventListener('toggle',()=>{leaderTopOpen[kind]=box.open});
- const summary=document.createElement('summary');summary.textContent='📊 '+title;
+ const summary=document.createElement('summary');summary.textContent=title;summary.prepend(bdIcon('top'));
  const body=document.createElement('div');body.className='top-services-body';
  const switcher=document.createElement('div');switcher.className='top-services-periods';
  const list=document.createElement('div');
@@ -473,7 +474,7 @@ function drawPersonalWorkReport(){
    if(masterDailyList){masterDailyList.replaceChildren();const daily=workOrders.filter(o=>o.date===date&&countsForDailyStats(o)),services=summarizeServices(daily);if(!services.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За выбранную дату выполненных услуг нет';masterDailyList.append(empty)}else services.forEach(([name,count])=>{const row=document.createElement('div');row.className='daily-service-row';row.innerHTML=`<span>${esc(name)}</span><strong class="service-count-badge">${count}</strong>`;masterDailyList.append(row)})}
  }
  const leaderOrders=workOrders.filter(countsForLeader);
- const leaderRecordBox=$('leaderRecords');if(leaderRecordBox){leaderRecordBox.classList.toggle('hidden',!isLeader);if(isLeader){leaderRecordBox.replaceChildren();const heading=document.createElement('div');heading.className='record-heading';heading.textContent='🏆 Рекорды среди мастеров · за всё время';const pair=document.createElement('div');pair.className='record-pair';leaderRecordBox.append(heading,pair);renderRecordPair(pair,leaderBestRecords(workOrders),true)}}
+ const leaderRecordBox=$('leaderRecords');if(leaderRecordBox){leaderRecordBox.classList.toggle('hidden',!isLeader);if(isLeader){leaderRecordBox.replaceChildren();const heading=document.createElement('div');heading.className='record-heading';heading.textContent='Рекорды среди мастеров · за всё время';heading.prepend(bdIcon('record'));const pair=document.createElement('div');pair.className='record-pair';leaderRecordBox.append(heading,pair);renderRecordPair(pair,leaderBestRecords(workOrders),true)}}
  const lr=$('leaderStats');if(!lr)return;lr.classList.toggle('hidden',!isLeader);$('leaderControls').classList.toggle('hidden',!isLeader);$('masterReportControls').classList.toggle('hidden',isLeader);if(!isLeader)return;lr.replaceChildren();
  const referenceDate=$('leaderDate').value||workToday();
  const periods=['day','month','year'].map(period=>{const b=periodBoundsFor(referenceDate,period);return {...b,orders:leaderOrders.filter(o=>o.date>=b.from&&o.date<=b.to&&(period!=='day'||countsForDailyStats(o)))}});
@@ -585,7 +586,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
    if(masterDailyList){masterDailyList.replaceChildren();const daily=workOrders.filter(o=>o.date===date&&countsForDailyStats(o)),services=summarizeServices(daily);if(!services.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За выбранную дату выполненных услуг нет';masterDailyList.append(empty)}else services.forEach(([name,count])=>{const row=document.createElement('div');row.className='daily-service-row';row.innerHTML=`<span>${esc(name)}</span><strong class="service-count-badge">${count}</strong>`;masterDailyList.append(row)})}
  }
  const leaderOrders=workOrders.filter(countsForLeader);
- const leaderRecordBox=$('leaderRecords');if(leaderRecordBox){leaderRecordBox.classList.toggle('hidden',!isLeader);if(isLeader){leaderRecordBox.replaceChildren();const heading=document.createElement('div');heading.className='record-heading';heading.textContent='🏆 Рекорды среди мастеров · за всё время';const pair=document.createElement('div');pair.className='record-pair';leaderRecordBox.append(heading,pair);renderRecordPair(pair,leaderBestRecords(workOrders),true)}}
+ const leaderRecordBox=$('leaderRecords');if(leaderRecordBox){leaderRecordBox.classList.toggle('hidden',!isLeader);if(isLeader){leaderRecordBox.replaceChildren();const heading=document.createElement('div');heading.className='record-heading';heading.textContent='Рекорды среди мастеров · за всё время';heading.prepend(bdIcon('record'));const pair=document.createElement('div');pair.className='record-pair';leaderRecordBox.append(heading,pair);renderRecordPair(pair,leaderBestRecords(workOrders),true)}}
  const lr=$('leaderStats');if(!lr)return;lr.classList.toggle('hidden',!isLeader);$('leaderControls').classList.toggle('hidden',!isLeader);$('masterReportControls').classList.toggle('hidden',isLeader);if(!isLeader)return;lr.replaceChildren();
  const referenceDate=$('leaderDate').value||workToday();
  const periods=['day','month','year'].map(period=>{const b=periodBoundsFor(referenceDate,period);return {...b,orders:leaderOrders.filter(o=>o.date>=b.from&&o.date<=b.to&&(period!=='day'||countsForDailyStats(o)))}});
