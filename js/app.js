@@ -502,12 +502,37 @@ function drawTopServices(){
  document.querySelectorAll('[data-top-period]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.topPeriod===topServicesPeriod));b.onclick=()=>{topServicesPeriod=b.dataset.topPeriod;drawTopServices()}});
  renderTopServiceRows(root,workOrders.filter(o=>o.date.startsWith(prefix)));
 }
-const expandedTopLists=new Set();
+const expandedTopLists=new Set(),openServiceRecords=new Set();
+// Services typed in by a master (not from the price list): the leader can open their records.
+function isCustomService(name){return name==='Услуга СТО'||!WORK_CATALOG.some(x=>x[0]===name)}
+function serviceRecords(orders,match){
+ const records=[];
+ orders.forEach(o=>{const found=new Map();(Array.isArray(o.items)?o.items:[]).forEach(it=>{const name=String(it.name||'Услуга без названия');if(!match(name))return;const rec=found.get(name)||{order:o,name,count:0,sum:0};rec.count+=workItemCount(it);rec.sum+=Number(it.price)||0;found.set(name,rec)});records.push(...found.values())});
+ return records.sort((a,b)=>String(b.order.date).localeCompare(String(a.order.date))||String(b.order.createdAt).localeCompare(String(a.order.createdAt)));
+}
+function drawServiceRecords(records,showName){
+ const list=document.createElement('div');list.className='service-records';
+ records.forEach(({order,name,count,sum})=>{const card=document.createElement('div');card.className='service-record';
+  const line=(cls,left,right)=>{const row=document.createElement('div');row.className=cls;const a=document.createElement('span');a.textContent=left;row.append(a);if(right!==undefined){const b=document.createElement('span');b.textContent=right;row.append(b)}card.append(row)};
+  if(showName)line('service-record-name',name+(count>1?' ×'+count:''));
+  line('service-record-car',(order.car||'Авто не указано')+(!showName&&count>1?' ×'+count:''),moneyWork(sum));
+  line('service-record-meta',order.master||'Мастер не указан',String(order.date).split('-').reverse().join('.'));
+  if(order.comment)line('service-record-comment','Комментарий: '+order.comment);
+  list.append(card)});
+ return list;
+}
 function renderTopServiceRows(root,orders,key='personal'){
- const all=summarizeServices(orders).sort((a,b)=>b[1]-a[1]),expanded=expandedTopLists.has(key),top=expanded?all:all.slice(0,10);
+ const leader=key!=='personal';let all=summarizeServices(orders);
+ if(leader){const custom=all.filter(([name])=>isCustomService(name));if(custom.length)all=[...all.filter(([name])=>!isCustomService(name)),['Услуга СТО',custom.reduce((n,x)=>n+x[1],0)]]}
+ all.sort((a,b)=>b[1]-a[1]);const expanded=expandedTopLists.has(key),top=expanded?all:all.slice(0,10);
  root.replaceChildren();
  if(!top.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За этот период услуг нет';root.append(empty);return}
- top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row)});
+ top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row);
+  if(!leader||!isCustomService(name))return;
+  const id=key+'|'+name,toggle=document.createElement('button');toggle.type='button';toggle.className='top-service-toggle';toggle.append(...row.childNodes);row.append(toggle);
+  const show=()=>{const open=openServiceRecords.has(id);toggle.setAttribute('aria-expanded',String(open));row.querySelector('.service-records')?.remove();if(open)row.append(drawServiceRecords(serviceRecords(orders,isCustomService),true))};
+  toggle.onclick=()=>{openServiceRecords[openServiceRecords.has(id)?'delete':'add'](id);show()};show();
+ });
  if(all.length<=10)return;
  const more=document.createElement('button');more.type='button';more.className='top-services-more';more.textContent=expanded?'Свернуть':`Показать все (${all.length})`;more.setAttribute('aria-expanded',String(expanded));
  more.onclick=()=>{const before=more.getBoundingClientRect().top;expandedTopLists[expanded?'delete':'add'](key);renderTopServiceRows(root,orders,key);if(expanded)window.scrollBy(0,root.querySelector('.top-services-more').getBoundingClientRect().top-before)};

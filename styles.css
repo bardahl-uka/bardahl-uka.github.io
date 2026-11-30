@@ -1117,3 +1117,16 @@ html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders:not([data-icon="stat"]
 
 /* top services: show all */
 html body #ordersPage .top-services-body button.top-services-more{display:block;width:100%;min-height:40px;margin:12px 0 0;padding:8px;border-radius:9px;border:1px solid #ffd21a;background:transparent;color:#ffd21a;font-size:14px;font-weight:700}
+
+/* leader top services: records of services typed in by masters */
+html body #ordersPage #leaderStats details.leader-top-services button.top-service-toggle{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
+html body #ordersPage #leaderStats details.leader-top-services button.top-service-toggle>div:first-child{display:flex;justify-content:space-between;gap:10px}
+html body #ordersPage #leaderStats details.leader-top-services button.top-service-toggle>div:first-child>span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:9px;vertical-align:2px;border:solid #ffd21a;border-width:0 2px 2px 0;transform:rotate(45deg)}
+html body #ordersPage #leaderStats details.leader-top-services button.top-service-toggle[aria-expanded="true"]>div:first-child>span::after{vertical-align:-1px;transform:rotate(225deg)}
+html body #ordersPage #leaderStats details.leader-top-services .service-records{margin-top:8px;border-left:3px solid #ffd21a;padding-left:9px}
+html body #ordersPage #leaderStats details.leader-top-services .service-record{margin-top:6px;padding:8px 10px;border-radius:9px;background:#23282c;font-size:13px;line-height:1.45}
+html body #ordersPage #leaderStats details.leader-top-services .service-record>div{display:flex;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+html body #ordersPage #leaderStats details.leader-top-services .service-record>div>span:last-child:not(:first-child){flex:0 0 auto}
+html body #ordersPage #leaderStats details.leader-top-services .service-record-name{color:#ffd21a;font-weight:800}
+html body #ordersPage #leaderStats details.leader-top-services .service-record-car{font-weight:700}
+html body #ordersPage #leaderStats details.leader-top-services .service-record-meta,html body #ordersPage #leaderStats details.leader-top-services .service-record-comment{color:#aeb4ba}
