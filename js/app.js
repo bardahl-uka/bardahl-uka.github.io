@@ -502,11 +502,16 @@ function drawTopServices(){
  document.querySelectorAll('[data-top-period]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.topPeriod===topServicesPeriod));b.onclick=()=>{topServicesPeriod=b.dataset.topPeriod;drawTopServices()}});
  renderTopServiceRows(root,workOrders.filter(o=>o.date.startsWith(prefix)));
 }
-function renderTopServiceRows(root,orders){
- const top=summarizeServices(orders).sort((a,b)=>b[1]-a[1]).slice(0,10);
+const expandedTopLists=new Set();
+function renderTopServiceRows(root,orders,key='personal'){
+ const all=summarizeServices(orders).sort((a,b)=>b[1]-a[1]),expanded=expandedTopLists.has(key),top=expanded?all:all.slice(0,10);
  root.replaceChildren();
  if(!top.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За этот период услуг нет';root.append(empty);return}
  top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row)});
+ if(all.length<=10)return;
+ const more=document.createElement('button');more.type='button';more.className='top-services-more';more.textContent=expanded?'Свернуть':`Показать все (${all.length})`;more.setAttribute('aria-expanded',String(expanded));
+ more.onclick=()=>{const before=more.getBoundingClientRect().top;expandedTopLists[expanded?'delete':'add'](key);renderTopServiceRows(root,orders,key);if(expanded)window.scrollBy(0,root.querySelector('.top-services-more').getBoundingClientRect().top-before)};
+ root.append(more);
 }
 const leaderTopOpen={all:false,master:false};
 let leaderMasterTopPeriod='month';
@@ -519,7 +524,7 @@ function makeLeaderTopServices(kind,title,periods){
  const body=document.createElement('div');body.className='top-services-body';
  const switcher=document.createElement('div');switcher.className='top-services-periods';
  const list=document.createElement('div');
- const show=()=>{const current=periods.find(p=>p[0]===leaderMasterTopPeriod)||periods[0];switcher.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===current[0])));renderTopServiceRows(list,current[2])};
+ const show=()=>{const current=periods.find(p=>p[0]===leaderMasterTopPeriod)||periods[0];switcher.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===current[0])));renderTopServiceRows(list,current[2],kind)};
  if(periods.length>1){periods.forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.dataset.period=key;b.textContent=label;b.onclick=()=>{leaderMasterTopPeriod=key;show()};switcher.append(b)});body.append(switcher)}
  body.append(list);box.append(summary,body);show();return box;
 }

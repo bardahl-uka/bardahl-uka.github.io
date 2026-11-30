@@ -1114,3 +1114,6 @@ html body #ordersPage #leaderStats details.leader-top-services>summary{justify-c
 html body #ordersPage #leaderStats details.leader-top-services>summary::after{margin-left:auto}
 html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders:not([data-icon="stat"])::before{flex-basis:23px;width:23px!important;height:23px!important}
 @media(max-width:360px){html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders:not([data-icon="stat"])::before{flex-basis:19px;width:19px!important;height:19px!important}}
+
+/* top services: show all */
+html body #ordersPage .top-services-body button.top-services-more{display:block;width:100%;min-height:40px;margin:12px 0 0;padding:8px;border-radius:9px;border:1px solid #ffd21a;background:transparent;color:#ffd21a;font-size:14px;font-weight:700}
