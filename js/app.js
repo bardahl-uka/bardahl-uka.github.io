@@ -5,7 +5,7 @@ const MASTERS=["Мануйлов","Басаров","Ударцев","Омеле�
 MASTERS.push(...BRANCH_2_MASTERS);
 const MANAGER="Менеджер", LEADER="Руководитель", SERVICES=["АКПП","Антифриз","Халдекс"];
 let queueBranch=1,statsBranch='all',queueLoadVersion=0;
-let db=null,me="",role="",isManager=false,isLeader=false,profile=null,snapshot=null,polling=null,selectedServices=[],positionEditorOpen=false;
+let db=null,me="",role="",isManager=false,isLeader=false,profile=null,snapshot=null,selectedServices=[],positionEditorOpen=false;
 const $=id=>document.getElementById(id);
 function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -25,7 +25,7 @@ async function getProfile(){let {data:{user},error:userError}=await db.auth.getU
 async function login(){if(!await connect())return;const email=$("loginEmail").value.trim(),password=$("loginPassword").value;if(!email||!password)return toast('Введите логин/email и пароль');const b=$('loginBtn');b.disabled=true;b.textContent='Проверяем…';try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;profile=await getProfile();if(profile.must_change_password){$('loginCard').classList.add('hidden');$('passwordChangeCard').classList.remove('hidden');$('newPassword').focus();return}await bootApp(profile)}catch(e){toast('Не удалось войти: '+(e.message||String(e)))}finally{b.disabled=false;b.textContent='Войти'}}
 async function changeFirstPassword(){const p=$('newPassword').value,c=$('confirmPassword').value;if(p.length<10)return toast('Пароль должен содержать не менее 10 символов');if(p!==c)return toast('Пароли не совпадают');const b=$('changePasswordBtn');b.disabled=true;try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;const r=await db.rpc('complete_password_change');if(r.error)throw r.error;profile.must_change_password=false;$('passwordChangeCard').classList.add('hidden');$('newPassword').value='';$('confirmPassword').value='';toast('Пароль изменён');await bootApp(profile)}catch(e){toast('Не удалось сменить пароль: '+e.message)}finally{b.disabled=false}}
 async function bootApp(p){continuityReady=false;profile=p;const savedContinuity=readContinuity(p.user_id);queueBranch=p.role==='manager'?p.branch_id:(p.queue_branch_id||p.branch_id||1);if(p.role==='leader'){try{const saved=Number(localStorage.getItem('bardahl-leader-branch-'+p.user_id));if(BRANCHES[saved])queueBranch=saved}catch(e){}}statsBranch=String(queueBranch);if(p.role==='leader'){try{const saved=localStorage.getItem('bardahl-leader-stats-'+p.user_id);if(saved==='all'||BRANCHES[Number(saved)])statsBranch=saved}catch(e){}}setupBranchControls(p);me=p.display_name;role=p.role;isManager=role==='manager';isLeader=role==='leader';document.body.classList.toggle('is-staff',isLeader||isManager);if(!['master','manager','leader'].includes(role))throw new Error('Для аккаунта назначена неизвестная роль');setReportDateToToday();$('exportCsv').classList.toggle('hidden',role==='master'||role==='leader');$('exportCsv').style.display=(role==='master'||role==='leader')?'none':'';$('backup').classList.toggle('hidden',role==='leader');$('backup').style.display=role==='leader'?'none':'';if(role==='master'||isManager||isLeader){const r=await db.rpc('ensure_daily_reset');if(r.error)throw r.error}
-$('notice').classList.add('hidden');$('loginCard').classList.add('hidden');$('passwordChangeCard').classList.add('hidden');$('app').classList.remove('hidden');$('tabOrders').classList.toggle('hidden',role==='manager');$('tabOrders').style.setProperty('display',role==='manager'?'none':'','important');$('tabQueue').classList.toggle('hidden',false);$('tabEmployees').classList.toggle('hidden',!isLeader);$('tabEmployees').style.setProperty('display',isLeader?'':'none','important');$('logoutBtn').classList.remove('hidden');$('tabQueue').parentElement.append(...(isLeader?['tabOrders','tabEmployees','tabQueue']:['tabQueue','tabOrders','tabEmployees']).map(id=>$(id)));if(isLeader){$('tabOrders').textContent='Статистика';$('tabOrders').dataset.icon='stat';$('orderEntrySection').classList.add('hidden');$('orderHistorySection').classList.remove('hidden');$('restoreBtn').classList.add('hidden');$('reportsHeading').textContent='Статистика работ мастеров';$('workReport').classList.add('hidden');$('masterDailyServices').classList.add('hidden');$('leaderStats').classList.remove('hidden');switchPage('orders',false)}else{$('tabOrders').textContent='Учёт работ';delete $('tabOrders').dataset.icon;$('orderEntrySection').classList.remove('hidden');$('orderHistorySection').classList.remove('hidden');$('restoreBtn').classList.remove('hidden');$('reportsHeading').textContent='Отчёты';$('workReport').classList.remove('hidden');$('masterDailyServices').classList.toggle('hidden',isManager);switchPage('queue',false)}if(isLeader){const roster=await db.from('user_profiles').select('display_name,branch_id,role').eq('role','master').eq('is_active',true).is('deleted_at',null);if(roster.error)throw roster.error;leaderRoster=roster.data||[]}await loadAll();if(!isManager){try{await loadWorkOrders()}catch(e){toast('Заказы не загрузились: '+e.message);if(isLeader){$('leaderStats').classList.remove('hidden');$('leaderStats').textContent='Не удалось загрузить статистику: '+e.message}}}if(polling)clearInterval(polling);let refreshing=false,lastAccessCheck=0;polling=setInterval(async()=>{if(refreshing||!me||document.hidden)return;refreshing=true;try{if(Date.now()-lastAccessCheck>10000){lastAccessCheck=Date.now();const freshProfile=await getProfile();if(freshProfile.user_id!==profile.user_id||freshProfile.is_active===false)throw new Error('Доступ к аккаунту отозван')}await loadAll();if(!isManager)await loadWorkOrders()}catch(e){if(/доступ к (?:аккаунту )?(?:отключён|отозван)/i.test(e.message||'')){await logout();toast('Доступ к BARDAHL отключён руководителем')}else if(isExpiredJwtError(e)&&await refreshExpiredSession()){await loadAll();if(!isManager)await loadWorkOrders()}else toast('Не удалось обновить данные: '+e.message)}finally{refreshing=false}},3000);refreshWorkDayIfNeeded();restoreContinuityAfterBoot(savedContinuity)}
+$('notice').classList.add('hidden');$('loginCard').classList.add('hidden');$('passwordChangeCard').classList.add('hidden');$('app').classList.remove('hidden');$('tabOrders').classList.toggle('hidden',role==='manager');$('tabOrders').style.setProperty('display',role==='manager'?'none':'','important');$('tabQueue').classList.toggle('hidden',false);$('tabEmployees').classList.toggle('hidden',!isLeader);$('tabEmployees').style.setProperty('display',isLeader?'':'none','important');$('logoutBtn').classList.remove('hidden');$('tabQueue').parentElement.append(...(isLeader?['tabOrders','tabEmployees','tabQueue']:['tabQueue','tabOrders','tabEmployees']).map(id=>$(id)));if(isLeader){$('tabOrders').textContent='Статистика';$('tabOrders').dataset.icon='stat';$('orderEntrySection').classList.add('hidden');$('orderHistorySection').classList.remove('hidden');$('restoreBtn').classList.add('hidden');$('reportsHeading').textContent='Статистика работ мастеров';$('workReport').classList.add('hidden');$('masterDailyServices').classList.add('hidden');$('leaderStats').classList.remove('hidden');switchPage('orders',false)}else{$('tabOrders').textContent='Учёт работ';delete $('tabOrders').dataset.icon;$('orderEntrySection').classList.remove('hidden');$('orderHistorySection').classList.remove('hidden');$('restoreBtn').classList.remove('hidden');$('reportsHeading').textContent='Отчёты';$('workReport').classList.remove('hidden');$('masterDailyServices').classList.toggle('hidden',isManager);switchPage('queue',false)}if(isLeader){const roster=await db.from('user_profiles').select('display_name,branch_id,role').eq('role','master').eq('is_active',true).is('deleted_at',null);if(roster.error)throw roster.error;leaderRoster=roster.data||[]}await loadAll();if(!isManager){try{await loadWorkOrders()}catch(e){toast('Заказы не загрузились: '+e.message);if(isLeader){$('leaderStats').classList.remove('hidden');$('leaderStats').textContent='Не удалось загрузить статистику: '+e.message}}}startLiveSync();refreshWorkDayIfNeeded();restoreContinuityAfterBoot(savedContinuity)}
 let restoringSession=false;
 async function restoreSession(){
  if(restoringSession||(me&&continuityReady))return;
@@ -80,9 +80,76 @@ async function queueRpc(name,args={}){
  const specs={enter_queue:['enter',{name:args.p_name}],assign_position:['assign',{name:args.p_name,box:args.p_box,position:args.p_position}],leave_queue:['leave',{name:args.p_name}],record_services:['record',{name:args.p_name,services:args.p_services}],delete_queue_service_for_user:['delete_log',{name:args.p_actor,id:args.p_id}],manager_remove_queue_member:['remove_master',{master:args.p_master}],manager_reset_circles:['reset_circles',{name:args.p_manager}]};
  const spec=specs[name];if(!spec)throw Error('Неизвестная операция очереди');return db.rpc('branch_queue_action',{p_action:spec[0],p_payload:spec[1],p_branch_id:queueBranch});
 }
+// Live updates: Supabase Realtime reports data changes; a slow timer is the safety net.
+const LIVE_TABLES={queue_state:'queue',queue_members:'queue',queue_service_log:'queue',work_orders:'orders'};
+// Refresh intervals in ms: [while Realtime works, while it does not].
+const QUEUE_REFRESH=[60000,10000],ORDERS_REFRESH=[300000,30000],ACCESS_CHECK=60000;
+let liveSync=null;
+function startLiveSync(){
+ stopLiveSync();
+ const now=Date.now(),s=liveSync={ready:false,busy:false,queue:false,orders:false,queueAt:now,ordersAt:now,accessAt:now,debounce:null,timer:null,channel:null};
+ const channel=db.channel('bardahl-live-'+now);
+ for(const [table,kind] of Object.entries(LIVE_TABLES)){
+  if(kind==='orders'&&isManager)continue;
+  channel.on('postgres_changes',{event:'*',schema:'public',table},()=>requestLiveSync(kind==='queue',kind==='orders'));
+ }
+ // The server confirms the database subscription separately, also after every reconnect.
+ channel.on('system',{},message=>{
+  if(liveSync!==s||message?.extension!=='postgres_changes')return;
+  s.ready=message.status==='ok';
+  if(s.ready)requestLiveSync(true,true);
+ });
+ s.channel=channel;
+ channel.subscribe(status=>{if(status!=='SUBSCRIBED')s.ready=false});
+ s.timer=setInterval(liveTick,5000);
+}
+function stopLiveSync(){
+ const s=liveSync;if(!s)return;liveSync=null;
+ clearInterval(s.timer);clearTimeout(s.debounce);
+ db.removeChannel(s.channel);
+}
+function liveTick(){
+ const s=liveSync;if(!s||!me||document.hidden)return;
+ const now=Date.now(),slot=s.ready?0:1;
+ const queue=now-s.queueAt>=QUEUE_REFRESH[slot],orders=now-s.ordersAt>=ORDERS_REFRESH[slot];
+ if(queue||orders||s.queue||s.orders)requestLiveSync(queue,orders);
+}
+// Several changes arriving together (for example a daily reset) cause a single reload.
+function requestLiveSync(queue=false,orders=false){
+ const s=liveSync;if(!s)return;
+ s.queue=s.queue||queue;s.orders=s.orders||(orders&&!isManager);
+ if(document.hidden||s.debounce)return;
+ s.debounce=setTimeout(()=>{s.debounce=null;runLiveSync(s)},300);
+}
+async function runLiveSync(s){
+ if(liveSync!==s||s.busy||!me||document.hidden||!(s.queue||s.orders))return;
+ s.busy=true;
+ const queue=s.queue,orders=s.orders;s.queue=false;s.orders=false;
+ try{
+  if(Date.now()-s.accessAt>=ACCESS_CHECK){
+   s.accessAt=Date.now();
+   const fresh=await getProfile();
+   if(fresh.user_id!==profile.user_id||fresh.is_active===false)throw new Error('Доступ к аккаунту отозван');
+  }
+  if(liveSync!==s)return;
+  if(queue){s.queueAt=Date.now();await loadAll()}
+  if(liveSync!==s)return;
+  if(orders){s.ordersAt=Date.now();await loadWorkOrders()}
+ }catch(e){
+  if(liveSync!==s)return;
+  if(/доступ к (?:(?:аккаунту|BARDAHL) )?(?:отключён|отозван)/i.test(e.message||'')){await logout();toast('Доступ к BARDAHL отключён руководителем')}
+  else if(isExpiredJwtError(e)&&await refreshExpiredSession()){s.queue=s.queue||queue;s.orders=s.orders||orders}
+  else toast('Не удалось обновить данные: '+e.message);
+ }finally{
+  s.busy=false;
+  if(liveSync===s&&(s.queue||s.orders))requestLiveSync();
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestLiveSync(true,true)});
+window.addEventListener('online',()=>requestLiveSync(true,true));
 async function loadAll(retriedAfterRefresh=false){
  if(!db||!me)return;const actor=me,branch=queueBranch,version=++queueLoadVersion;
- try{if(!isLeader){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);return}}const results=await Promise.all([
+ try{if(!isLeader){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);setTimeout(()=>requestLiveSync(true,true),0);return}}const results=await Promise.all([
   db.from('queue_state').select('*').eq('id',branch).single(),
   db.from('queue_members').select('*').eq('branch_id',branch).order('position',{ascending:true,nullsFirst:false}),
   db.from('queue_service_log').select('*').eq('branch_id',branch).order('created_at',{ascending:false}).limit(500)
@@ -163,7 +230,7 @@ async function removeMasterFromQueue(name,button){
 }
 async function resetCircles(){if(!isManager)return toast('Сброс доступен только менеджеру');if(!confirm('Сбросить отметки кругов и начать очередь заново? Мастера и их позиции сохранятся.'))return;const b=$('resetCirclesBtn');if(b){b.disabled=true;b.textContent='Сбрасываем…'}try{const r=await queueRpc('manager_reset_circles',{p_manager:me});if(r.error)throw r.error;selectedServices=[];await loadAll();toast('Очередь сброшена. Мастера и позиции сохранены.')}catch(e){toast('Не удалось сбросить очередь: '+(e.message||String(e)))}finally{if(b){b.disabled=false;b.textContent='Сбросить очередь'}}}
 async function leaveQueue(){if(!confirm('Выйти из очереди и освободить своё место?'))return;try{const r=await queueRpc('leave_queue',{p_name:me});if(r.error)throw r.error;toast('Вы вышли из очереди');selectedServices=[];positionEditorOpen=false;await loadAll()}catch(e){toast('Не удалось выйти: '+e.message)}}
-async function logout(){clearContinuityForCurrentUser();resetNewUiState();orderLoadVersion++;workCart=[];editingOrderId=null;leaderSelectedMaster=null;$('orderCar').value='';$('orderDate').value=workToday();$('saveOrder').textContent='Сохранить заказ';$('cancelEdit').classList.add('hidden');drawWorkCart();if(polling)clearInterval(polling);polling=null;try{if(db)await db.auth.signOut()}catch(e){}me='';role='';isManager=false;isLeader=false;document.body.classList.remove('is-staff');profile=null;snapshot=null;workOrders=[];selectedServices=[];positionEditorOpen=false;$("app").classList.add('hidden');$("passwordChangeCard").classList.add('hidden');$("loginCard").classList.remove('hidden');$("loginEmail").value='';$("loginPassword").value='';}
+async function logout(){clearContinuityForCurrentUser();resetNewUiState();orderLoadVersion++;workCart=[];editingOrderId=null;leaderSelectedMaster=null;$('orderCar').value='';$('orderDate').value=workToday();$('saveOrder').textContent='Сохранить заказ';$('cancelEdit').classList.add('hidden');drawWorkCart();stopLiveSync();try{if(db)await db.auth.signOut()}catch(e){}me='';role='';isManager=false;isLeader=false;document.body.classList.remove('is-staff');profile=null;snapshot=null;workOrders=[];selectedServices=[];positionEditorOpen=false;$("app").classList.add('hidden');$("passwordChangeCard").classList.add('hidden');$("loginCard").classList.remove('hidden');$("loginEmail").value='';$("loginPassword").value='';}
 $("loginBtn").addEventListener('click',login);$("changePasswordBtn").addEventListener('click',changeFirstPassword);$("loginPassword").addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('boxSelect').addEventListener('change',render);$("joinBtn").addEventListener('click',joinQueue);$("leaveBtn").addEventListener('click',leaveQueue);$("logoutBtn").addEventListener('click',logout);$("resetCirclesBtn").addEventListener('click',resetCircles);$("queue").addEventListener('click',e=>{const b=e.target.closest('button[data-action="remove-service"]');if(b){removeServiceLog(b.dataset.logId,b);return}const rm=e.target.closest('button[data-action="remove-master"]');if(rm)removeMasterFromQueue(rm.dataset.master,rm)});
 $("myPanel").addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b&&b.dataset.action==='toggle-service'){toggleService(b.dataset.service);return}if(e.target.closest('#saveServicesBtn'))saveServices()});// Shared cloud order book — stored in the same Supabase project as the queue.
 // WORK_CATALOG (прайс услуг) находится в index.html
