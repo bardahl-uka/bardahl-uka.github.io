@@ -524,10 +524,10 @@ function drawServiceRecords(records,showName){
 function renderTopServiceRows(root,orders,key='personal'){
  const leader=key!=='personal';let all=summarizeServices(orders);
  if(leader){const custom=all.filter(([name])=>isCustomService(name));if(custom.length)all=[...all.filter(([name])=>!isCustomService(name)),['Услуга СТО',custom.reduce((n,x)=>n+x[1],0)]]}
- all.sort((a,b)=>b[1]-a[1]);const expanded=expandedTopLists.has(key),top=expanded?all:all.slice(0,10);
+ all.sort((a,b)=>(leader?(a[0]==='Услуга СТО')-(b[0]==='Услуга СТО'):0)||b[1]-a[1]);const expanded=expandedTopLists.has(key),top=expanded?all:all.slice(0,10);
  root.replaceChildren();
  if(!top.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За этот период услуг нет';root.append(empty);return}
- top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/top[0][1]*100)}%"></i></div>`;root.append(row);
+ top.forEach(([name,count])=>{const row=document.createElement('div');row.className='top-service-row';row.innerHTML=`<div><span>${esc(name)}</span><strong>${count}</strong></div><div class="top-service-track"><i style="width:${Math.round(count/Math.max(...top.map(x=>x[1]))*100)}%"></i></div>`;root.append(row);
   if(!leader||!isCustomService(name))return;
   const id=key+'|'+name,toggle=document.createElement('button');toggle.type='button';toggle.className='top-service-toggle';toggle.append(...row.childNodes);row.append(toggle);
   const show=()=>{const open=openServiceRecords.has(id);toggle.setAttribute('aria-expanded',String(open));row.querySelector('.service-records')?.remove();if(open)row.append(drawServiceRecords(serviceRecords(orders,isCustomService),true))};
