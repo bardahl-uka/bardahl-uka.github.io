@@ -42,6 +42,17 @@ function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&am
 function pad(n){return n<10?'0'+n:''+n}
 function monthKey(index){return Math.floor(index/12)+'-'+pad(index%12+1)}
 function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catch(e){return false}}
+// График пока составлен только для филиала «Металлургов» (id 1). Руководитель видит вкладку всегда.
+function allowed(){
+  try{
+    if(typeof profile==='undefined'||!profile) return false;
+    if(profile.role==='leader') return true;
+    return Number(profile.branch_id||1)===1;
+  }catch(e){return false}
+}
+function applyAccess(){
+  var tab=$('tabSchedule'); if(tab) tab.classList.toggle('hidden',!allowed());
+}
 function say(msg){if(typeof toast==='function')toast(msg);else alert(msg)}
 
 /* ---------- расчёт ---------- */
@@ -230,15 +241,9 @@ function myRowIndex(){
   }catch(e){}
   return -1;
 }
-function stamp(iso){
-  try{
-    return new Date(iso).toLocaleString('ru-RU',{timeZone:'Asia/Almaty',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
-  }catch(e){return ''}
-}
-
 function statusHtml(leader,sv){
   if(work) return '<span class="sched-badge warn">Есть несохранённые изменения</span>';
-  if(sv) return '<span class="sched-badge ok">Сохранён руководителем'+(sv.updated_at?' · '+esc(stamp(sv.updated_at)):'')+'</span>';
+  if(sv) return '';
   var s='<span class="sched-badge">Предварительный расчёт</span>';
   if(leader&&storageError) s+='<div class="small sched-note">Сохранение пока не подключено: выполните backend/schedule.sql в Supabase. ('+esc(storageError.message||storageError)+')</div>';
   return s;
@@ -249,7 +254,7 @@ function render(){
   var wrap=page.querySelector('.table-wrap'), keepScroll=wrap?wrap.scrollLeft:0;
   var leader=isLeaderNow();
   var year=Math.floor(current/12), month=current%12, key=monthKey(current), sv=saved[key];
-  var rows=work||getRows(current);
+  var rows=work||getRows(current), status=statusHtml(leader,sv);
   var today=todayParts(), todayDay=(today.y===year&&today.m===month)?today.d:0, mine=myRowIndex();
 
   var head='<tr><th class="name">Мастер</th>'+rows.map(function(r){
@@ -278,7 +283,7 @@ function render(){
       '<div class="sched-head"><button type="button" class="secondary" id="schedPrev" aria-label="Предыдущий месяц"'+(current<=MIN_INDEX?' disabled':'')+'>‹</button>'+
       '<h2 id="schedTitle">'+MONTHS[month]+' '+year+'</h2>'+
       '<button type="button" class="secondary" id="schedNext" aria-label="Следующий месяц"'+(current>=MAX_INDEX?' disabled':'')+'>›</button></div>'+
-      '<div class="sched-status">'+statusHtml(leader,sv)+'</div>'+
+      (status?'<div class="sched-status">'+status+'</div>':'')+
       '<div class="table-wrap"><table class="sched-table'+(leader?' sched-edit':'')+'"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
       actions+
     '</div>';
@@ -353,8 +358,9 @@ function init(){
   // Любое переключение на другие вкладки прячет график.
   if(typeof window.switchPage==='function'){
     var original=window.switchPage;
-    window.switchPage=function(){hideSchedule();return original.apply(this,arguments)};
+    window.switchPage=function(){hideSchedule();var r=original.apply(this,arguments);applyAccess();return r};
   }
+  applyAccess();
 }
 init();
 })();

@@ -51,7 +51,7 @@ function branchLabel(id){return BRANCHES[id]?.name||'Филиал '+id}
 function queueCapacity(){return BRANCHES[queueBranch]?.box_count||0}
 function rankingMasters(){return [...new Set([...leaderRoster.filter(p=>Number(p.branch_id)===Number(statsBranch)).map(p=>p.display_name),...workOrders.map(o=>o.master)])].filter(n=>n&&normalizeWorkMaster(n)!==normalizeWorkMaster('Гость'))}
 function setupBranchControls(p){
- let box=$('branchControls');if(!box){box=document.createElement('div');box.id='branchControls';box.className='card';$('app').prepend(box)}box.replaceChildren();syncJoinBranchControl(p);if(p.role!=='leader'){box.classList.add('hidden');return}
+ let box=$('branchControls');if(!box){box=document.createElement('div');box.id='branchControls';box.className='card';const queueCard=$('queueTableCard');queueCard.parentNode.insertBefore(box,queueCard)}box.replaceChildren();syncJoinBranchControl(p);if(p.role!=='leader'){box.classList.add('hidden');return}
  box.classList.remove('hidden');const title=document.createElement('strong');title.textContent=branchLabel(queueBranch);box.append(title);
  if(p.role==='manager')return;
  const label=document.createElement('label');label.textContent='Филиал';label.htmlFor='queueBranchSelect';const select=document.createElement('select');select.id='queueBranchSelect';
