@@ -1091,16 +1091,16 @@ html body #ordersPage #leaderStats details.leader-top-services .top-service-trac
 html body #ordersPage #leaderStats details.leader-top-services .top-service-track i{display:block;height:100%;background:#ffd21a}
 
 /* tab icons: one filled set for all roles */
-html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue.hidden,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders.hidden,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees.hidden{display:none!important}
-html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees::before{content:""!important;display:block!important;position:static!important;flex:0 0 20px;width:20px!important;height:20px!important;margin:0!important;padding:0!important;border:0!important;opacity:1!important;transform:none!important;background:currentColor!important;-webkit-mask:var(--tab-icon) center/contain no-repeat!important;mask:var(--tab-icon) center/contain no-repeat!important}
+html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue.hidden,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders.hidden,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees.hidden,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule.hidden{display:none!important}
+html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees::before,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule::before{content:""!important;display:block!important;position:static!important;flex:0 0 20px;width:20px!important;height:20px!important;margin:0!important;padding:0!important;border:0!important;opacity:1!important;transform:none!important;background:currentColor!important;-webkit-mask:var(--tab-icon) center/contain no-repeat!important;mask:var(--tab-icon) center/contain no-repeat!important}
 html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20transform%3D%22translate%280%2C2%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2810%2C13%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cpath%20d%3D%22M15%203l5%203-5%203zM9%2015l-5%203%205%203z%22/%3E%3C/svg%3E")}
 html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cmask%20id%3D%22m%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22%23fff%22/%3E%3Cg%20fill%3D%22%23000%22%20stroke%3D%22%23000%22%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%2210%22%20height%3D%226%22%20rx%3D%221.5%22%20stroke%3D%22none%22/%3E%3Cpath%20d%3D%22M6.5%2012l1.6%201.6%202.8-3M6.5%2018l1.6%201.6%202.8-3%22%20fill%3D%22none%22%20stroke-width%3D%221.8%22/%3E%3Cpath%20d%3D%22M13.5%2012.3h4.5M13.5%2018.3h4.5%22%20stroke-width%3D%222%22/%3E%3C/g%3E%3C/mask%3E%3Cg%20mask%3D%22url%28%23m%29%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2218%22%20height%3D%2220%22%20rx%3D%223%22/%3E%3C/g%3E%3Crect%20x%3D%228.3%22%20y%3D%220.8%22%20width%3D%227.4%22%20height%3D%225.7%22%20rx%3D%221.5%22/%3E%3C/svg%3E")}
 html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders[data-icon="stat"]{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223%22%20y%3D%2211%22%20width%3D%225%22%20height%3D%2210%22%20rx%3D%221.500%22/%3E%3Crect%20x%3D%229.500%22%20y%3D%224%22%20width%3D%225%22%20height%3D%2217%22%20rx%3D%221.500%22/%3E%3Crect%20x%3D%2216%22%20y%3D%229%22%20width%3D%225%22%20height%3D%2212%22%20rx%3D%221.500%22/%3E%3C/svg%3E")}
 html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%224%22/%3E%3Cpath%20d%3D%22M2%2021c0-4.500%203-7%207-7s7%202.500%207%207z%22/%3E%3Ccircle%20cx%3D%2217.500%22%20cy%3D%229%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M17%2013.500c3.500%200%205.500%202.300%205.500%206H18c0-2.500-.500-4.300-2-5.700z%22/%3E%3C/svg%3E")}
-html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue.secondary::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders.secondary::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees.secondary::before{background:#ffd21a!important}
-@media(max-width:420px){html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{font-size:14px!important;gap:5px;padding-left:4px!important;padding-right:4px!important}}
-@media(max-width:360px){html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{font-size:12px!important;gap:3px;padding-left:2px!important;padding-right:2px!important}html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees::before{flex-basis:16px;width:16px!important;height:16px!important}}
+html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue.secondary::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders.secondary::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees.secondary::before,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule.secondary::before{background:#ffd21a!important}
+@media(max-width:420px){html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{font-size:14px!important;gap:5px;padding-left:4px!important;padding-right:4px!important}}
+@media(max-width:360px){html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{font-size:12px!important;gap:3px;padding-left:2px!important;padding-right:2px!important}html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees::before,html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule::before{flex-basis:16px;width:16px!important;height:16px!important}}
 
 /* new icons: two cars for queue, podium for top services, checkered flag for records */
 html body #app#app>.row.row.app-tabs>#tabQueue#tabQueue::before{flex-basis:24px;width:24px!important;height:24px!important}
@@ -1130,3 +1130,45 @@ html body #ordersPage #leaderStats details.leader-top-services .service-record>d
 html body #ordersPage #leaderStats details.leader-top-services .service-record-name{color:#ffd21a;font-weight:800}
 html body #ordersPage #leaderStats details.leader-top-services .service-record-car{font-weight:700}
 html body #ordersPage #leaderStats details.leader-top-services .service-record-meta,html body #ordersPage #leaderStats details.leader-top-services .service-record-comment{color:#aeb4ba}
+
+/* schedule-tab: вкладка «График» (js/schedule.js) */
+#tabSchedule{order:10;min-height:55px;font-size:clamp(14px,2.2vw,19px);border-radius:13px}
+#tabSchedule.primary{background:linear-gradient(130deg,#ffe126,#ffc400);color:#111}
+body[data-bg-style="kittens"] #tabSchedule.primary{background:linear-gradient(90deg,#c620ed,#f43cdd)!important}
+body.is-staff #tabSchedule{font-size:17px!important;font-weight:800!important;min-height:55px!important}
+#app>.row:first-child>#tabSchedule{position:relative!important;z-index:1!important;min-width:0!important;clip-path:inset(0 round 13px)!important;outline:0!important;box-shadow:none!important}
+html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%202h2v2h6V2h2v2h3a1%201%200%200%201%201%201v15a1%201%200%200%201-1%201H4a1%201%200%200%201-1-1V5a1%201%200%200%201%201-1h3zM5%2010v9h14v-9zm2%202h3v3H7zm5%200h3v3h-3z%27/%3E%3C/svg%3E")}
+#schedulePage .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#schedulePage .sched-head h2{margin:0;flex:1}
+#schedulePage .sched-head button{flex:0 0 46px;min-width:46px;padding:0;font-size:24px;line-height:1}
+#schedulePage .sched-head button:disabled{opacity:.35;cursor:default}
+.sched-table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}
+.sched-table th,.sched-table td{min-width:34px;padding:7px 0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
+.sched-table thead th{background:#0f1011;color:var(--muted);font-size:11px;font-weight:700;line-height:1.25}
+.sched-table thead th b{display:block;color:var(--text);font-size:14px}
+.sched-table th.name{position:sticky;left:0;z-index:2;min-width:116px;padding:7px 8px;text-align:left;background:#141618;color:var(--yellow);font-size:13px;font-weight:800;border-right:2px solid #4a5056}
+.sched-table thead th.name{color:var(--muted);font-size:11px}
+.sched-table thead th.we{background:var(--yellow);color:#111}
+.sched-table thead th.we b{color:#111}
+.sched-table td.w{background:#23272a;color:var(--text);font-weight:600}
+.sched-table td.w.we{background:#4b4213;color:#ffe56b}
+.sched-table td.off{background:#15171a;color:#69707a}
+.sched-table td.pr{font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.sched-table th.today,.sched-table td.today{box-shadow:inset 0 0 0 2px var(--yellow)}
+.sched-table tr.mine th.name{background:#2d2b12}
+.sched-table tr.mine td.w{background:#34371c}
+.sched-legend{margin:10px 0 0;line-height:1.45}
+/* у руководителя четыре вкладки: чуть мельче шрифт и значки, чтобы подписи не обрезались */
+html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue#tabQueue,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOrders#tabOrders,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabEmployees#tabEmployees,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabSchedule#tabSchedule{font-size:12px!important;gap:3px!important;padding-left:2px!important;padding-right:2px!important}
+html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabEmployees#tabEmployees::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabSchedule#tabSchedule::before{flex-basis:14px!important;width:14px!important;height:14px!important}
+@media(max-width:380px){html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue#tabQueue::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOrders#tabOrders::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabEmployees#tabEmployees::before,html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabSchedule#tabSchedule::before{display:none!important}}
+.sched-status{display:flex;flex-direction:column;align-items:center;gap:6px;margin:-2px 0 12px}
+.sched-badge{display:inline-block;padding:4px 11px;border-radius:999px;background:#24272a;border:1px solid #44494e;color:var(--muted);font-size:12px;font-weight:700}
+.sched-badge.ok{background:#16382a;border-color:#277b53;color:#a2f5c9}
+.sched-badge.warn{background:#3b3411;border-color:#8a7a1d;color:#ffe56b}
+.sched-note{margin:0;text-align:center;color:#ffb4a8;line-height:1.4}
+.sched-actions{display:flex;gap:8px;margin-top:12px}
+.sched-actions button{flex:1}
+.sched-actions button:disabled{opacity:.45;cursor:default}
+.sched-edit td[data-day]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sched-edit td[data-day]:active{outline:2px solid var(--yellow);outline-offset:-2px}
