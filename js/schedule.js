@@ -281,8 +281,6 @@ function render(){
       '<div class="sched-status">'+statusHtml(leader,sv)+'</div>'+
       '<div class="table-wrap"><table class="sched-table'+(leader?' sched-edit':'')+'"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
       actions+
-      '<p class="small sched-legend">Число — часы смены, «В» — выходной. Подчёркнутое «к» — приоритет в смене. Жёлтые столбцы — суббота и воскресенье.'+
-      (leader?' <b>Чтобы изменить смену, нажмите на ячейку</b> (8 → 8к → 9 → 9к → 10 → 10к → В), затем «Сохранить».':'')+'</p>'+
     '</div>';
 
   var nw=page.querySelector('.table-wrap'); if(nw) nw.scrollLeft=keepScroll;
