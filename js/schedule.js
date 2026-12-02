@@ -1,39 +1,90 @@
-/* BARDAHL — вкладка «График»: график смен мастеров (8 / 9 / 10 часов).
+/* BARDAHL — вкладка «График»: график смен мастеров (8 / 9 / 10 часов) по филиалам.
 
    Как это работает
    - Черновик графика считается здесь, в браузере, по правилам ниже.
    - Руководитель может поправить смены (нажатием на ячейку) и сохранить месяц.
      Сохранённый месяц лежит в таблице public.master_schedule (см. backend/schedule.sql)
-     и показывается всем одинаково. Остальные роли график только смотрят.
+     отдельно для каждого филиала и показывается всем одинаково. Остальные роли график только смотрят.
+   - Мастер видит график своего филиала, менеджер график не видит. Руководитель переключает филиал над таблицей.
    - Пока месяц не сохранён, все видят предварительный расчёт.
    - Сохранённые месяцы учитываются при расчёте следующих: часы и смены считаются по факту,
      поэтому правки руководителя выравниваются в будущих месяцах.
 
-   Правила расчёта
-   - Цикл у каждого мастера: 3 рабочих дня, 2 выходных. Фаза на 31.10.2026 задана в PHASES.
-   - Будни: при 5 работающих смены 8, 8, 9, 10, 10; при 6 — 8, 8, 9, 9, 10, 10.
-     В каждой группе одинаковых смен один мастер получает приоритет («к», подчёркнуто).
+   Филиалы (BRANCHES)
+   - options — смены по кругу при нажатии на ячейку (в КШТ «к» бывает только у девяток);
+   - names — мастера по порядку; phases — день цикла каждого мастера на дату anchor
+     (0..work-1 — рабочие дни, дальше выходные); cycle — длина цикла; work — рабочих дней в цикле.
+   - Металлургов: цикл 3 рабочих + 2 выходных (cycle 5, work 3).
+   - КШТ: цикл 4 рабочих + 2 выходных (cycle 6, work 4).
+   - SEEDS — графики, которые уже были выданы мастерам до появления вкладки. Они ведут себя как
+     сохранённые месяцы, пока руководитель не сохранит этот месяц сам.
+
+   Правила расчёта (одинаковые для филиалов)
+   - Будни: смены распределяются по числу работающих. 5 человек: 8, 8, 9, 10, 10; 6: 8, 8, 9, 9, 10, 10;
+     4: 8, 9, 9, 10. В каждой группе одинаковых смен один мастер получает приоритет («к», подчёркнуто).
    - Суббота: двое по 8 часов, остальные по 9. Воскресенье: все по 9.
    - Две смены по 10 часов подряд у одного мастера не ставятся.
    - Справедливость: смены 8/9/10 и число рабочих дней выравниваются нарастающим итогом
-     с COUNT_START (1 декабря 2026). Ноябрь и раньше не учитываются.
-   - Чтобы поменять фамилии или порядок мастеров — правьте NAMES и PHASES (одинаковой длины). */
+     с COUNT_START (1 декабря 2026). Ноябрь и раньше не учитываются. */
 (function(){
 'use strict';
-var NAMES=['Ударцев А.','Афанасьев К.','Омелянчук И.','Мануйлов А.','Драгункин С.','Шатаев Я.','Овчинников Д.','Новолодский И.','Басаров С.'];
-var PHASES=[0,4,3,2,1,0,4,3,2];
-var ANCHOR=new Date(2026,9,31);
 var COUNT_START=new Date(2026,11,1);
+var BRANCHES={
+  1:{label:'Металлургов',anchor:new Date(2026,9,31),cycle:5,work:3,
+     names:['Ударцев А.','Афанасьев К.','Омелянчук И.','Мануйлов А.','Драгункин С.','Шатаев Я.','Овчинников Д.','Новолодский И.','Басаров С.'],
+     phases:[0,4,3,2,1,0,4,3,2],
+     options:['8','8к','9','9к','10','10к','В']},
+  2:{label:'КШТ',anchor:new Date(2026,11,1),cycle:6,work:4,
+     names:['Данилов','Белоусов','Титов','Тюрин','Агеев','Романов'],
+     phases:[3,5,1,2,4,0],
+     options:['8','9','9к','10','В']}
+};
+// Графики, выданные до появления вкладки: 'филиал|ГГГГ-ММ' -> {days}
+var SEEDS={
+  '2|2026-12':{days:{
+    "1":["8","В","9к","9","В","10"],
+    "2":["В","8","9","10","В","9к"],
+    "3":["В","9","10","В","9к","8"],
+    "4":["8","9к","В","В","9","10"],
+    "5":["9","8","В","9","8","В"],
+    "6":["9","В","9","9","9","В"],
+    "7":["8","В","9","9к","В","10"],
+    "8":["В","8","9к","10","В","9"],
+    "9":["В","9","10","В","8","9к"],
+    "10":["10","9к","В","В","9","8"],
+    "11":["8","10","В","9","9к","В"],
+    "12":["9","В","8","9","8","В"],
+    "13":["9","В","9","9","В","9"],
+    "14":["В","8","9к","10","В","9"],
+    "15":["В","9","10","В","8","9к"],
+    "16":["10","9к","В","В","9","8"],
+    "17":["8","9","В","9к","10","В"],
+    "18":["9к","В","10","8","9","В"],
+    "19":["9","В","9","8","В","9"],
+    "20":["В","9","9","9","В","9"],
+    "21":["В","8","9к","В","9","10"],
+    "22":["10","9","В","В","8","9к"],
+    "23":["8","10","В","9к","9","В"],
+    "24":["9к","В","9","10","8","В"],
+    "25":["8","В","10","9к","В","9"],
+    "26":["В","8","9","8","В","9"],
+    "27":["В","9","9","В","9","9"],
+    "28":["10","9","В","В","8","9к"],
+    "29":["8","9","В","10","9к","В"],
+    "30":["9к","В","8","9","10","В"],
+    "31":["8","В","9к","9","В","10"]
+  }}
+};
 var MIN_INDEX=2026*12+11, MAX_INDEX=2027*12+11; // декабрь 2026 … декабрь 2027
 var MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var WEEKDAYS=['вс','пн','вт','ср','чт','пт','сб'];
-var OPTIONS=['8','8к','9','9к','10','10к','В'];
 var TABLE='master_schedule';
 
-var cache={};        // рассчитанные месяцы: индекс -> строки
-var saved={};        // сохранённые руководителем месяцы: 'ГГГГ-ММ' -> {month,names,days,updated_at}
+var cache={};        // рассчитанные месяцы: 'филиал|индекс' -> строки
+var saved={};        // сохранённые руководителем месяцы: 'филиал|ГГГГ-ММ' -> {branch_id,month,names,days,updated_at}
 var storageError=null;
 var current=null;    // индекс месяца: год*12+месяц
+var branch=null;     // филиал, график которого показан
 var work=null;       // правки руководителя, ещё не сохранённые (копия строк месяца)
 var busy=false;
 
@@ -42,12 +93,16 @@ function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&am
 function pad(n){return n<10?'0'+n:''+n}
 function monthKey(index){return Math.floor(index/12)+'-'+pad(index%12+1)}
 function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catch(e){return false}}
-// График пока составлен только для филиала «Металлургов» (id 1). Руководитель видит вкладку всегда.
+function homeBranch(){
+  try{var b=Number(profile&&profile.branch_id||1);return BRANCHES[b]?b:null}catch(e){return null}
+}
+// График видят руководитель и мастера (своего филиала). Менеджерам он не нужен.
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
     if(profile.role==='leader') return true;
-    return Number(profile.branch_id||1)===1;
+    if(profile.role!=='master') return false;
+    return homeBranch()!==null;
   }catch(e){return false}
 }
 function applyAccess(){
@@ -61,8 +116,13 @@ function parseCell(v){
   var m=/^(8|9|10)(к?)$/.exec(String(v||''));
   return m?{s:m[1],p:!!m[2]}:{s:'',p:false};
 }
+// Сохранённый руководителем месяц; если его нет — выданный ранее график из SEEDS.
+function getSaved(b,key){
+  return saved[b+'|'+key]||SEEDS[b+'|'+key]||null;
+}
 
-function build(year,month){
+function build(b,year,month){
+  var BR=BRANCHES[b], NAMES=BR.names;
   var n=NAMES.length, days=new Date(year,month+1,0).getDate();
   var monthStart=new Date(year,month,1), monthEnd=new Date(year,month,days);
   var startDate=new Date(Math.min(COUNT_START.getTime(),monthStart.getTime()));
@@ -73,8 +133,8 @@ function build(year,month){
   var rows=[];
 
   function phaseAt(i,date){
-    var delta=Math.round((date-ANCHOR)/86400000);
-    return ((PHASES[i]+delta)%5+5)%5;
+    var delta=Math.round((date-BR.anchor)/86400000);
+    return ((BR.phases[i]+delta)%BR.cycle+BR.cycle)%BR.cycle;
   }
   // Перебор всех раздач смен среди работающих; побеждает раздача с наименьшим «перекосом».
   function assignFair(active,plan){
@@ -108,10 +168,10 @@ function build(year,month){
     var shifts=NAMES.map(function(){return ''});
     var priorities=NAMES.map(function(){return false});
 
-    var sv=!inMonth?saved[date.getFullYear()+'-'+pad(date.getMonth()+1)]:null;
+    var sv=!inMonth?getSaved(b,date.getFullYear()+'-'+pad(date.getMonth()+1)):null;
     var fixed=sv&&sv.days?sv.days[String(date.getDate())]:null;
     if(fixed&&fixed.length===n){
-      // Прошедший месяц уже сохранён руководителем: берём смены как есть, они идут в общий счёт.
+      // Прошедший месяц уже сохранён или выдан: берём смены как есть, они идут в общий счёт.
       fixed.forEach(function(v,i){
         var c=parseCell(v);
         if(!c.s) return;
@@ -121,7 +181,7 @@ function build(year,month){
       });
     } else {
       var active=[];
-      for(var i=0;i<n;i++) if(phaseAt(i,date)<3) active.push({i:i});
+      for(var i=0;i<n;i++) if(phaseAt(i,date)<BR.work) active.push({i:i});
       var assigned;
       if(wd===6){
         var plan6=active.length>=2?['8','8'].concat(new Array(active.length-2).fill('9')):active.map(function(){return '9'});
@@ -142,8 +202,8 @@ function build(year,month){
         ['8','9','10'].forEach(function(t){
           var group=active.filter(function(p){return shifts[p.i]===t});
           if(group.length>1){
-            group.sort(function(a,b){
-              return priorityCounts[a.i][t]-priorityCounts[b.i][t]||priorityCounts[a.i].total-priorityCounts[b.i].total||a.i-b.i;
+            group.sort(function(a,b2){
+              return priorityCounts[a.i][t]-priorityCounts[b2.i][t]||priorityCounts[a.i].total-priorityCounts[b2.i].total||a.i-b2.i;
             });
             var chosen=group[0];
             priorities[chosen.i]=true;
@@ -159,13 +219,14 @@ function build(year,month){
   return rows;
 }
 
-// Строки месяца: расчёт, поверх него — сохранённые руководителем смены.
-function getRows(index){
-  if(!cache[index]) cache[index]=build(Math.floor(index/12),index%12);
-  var generated=cache[index], sv=saved[monthKey(index)];
-  return generated.map(function(r){
+// Строки месяца: расчёт, поверх него — сохранённые (или выданные ранее) смены.
+function getRows(b,index){
+  var ck=b+'|'+index, names=BRANCHES[b].names;
+  if(!cache[ck]) cache[ck]=build(b,Math.floor(index/12),index%12);
+  var sv=getSaved(b,monthKey(index));
+  return cache[ck].map(function(r){
     var arr=sv&&sv.days?sv.days[String(r.day)]:null;
-    if(!arr||arr.length!==NAMES.length) return r;
+    if(!arr||arr.length!==names.length) return r;
     var shifts=[],priorities=[];
     arr.forEach(function(v){var c=parseCell(v);shifts.push(c.s);priorities.push(c.p)});
     return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:shifts,priorities:priorities};
@@ -182,42 +243,42 @@ async function loadSaved(){
   var c=client();
   if(!c){saved={};storageError=new Error('нет подключения к базе');return}
   try{
-    var r=await c.from(TABLE).select('month,names,days,updated_at').gte('month',monthKey(MIN_INDEX));
+    var r=await c.from(TABLE).select('branch_id,month,names,days,updated_at').gte('month',monthKey(MIN_INDEX));
     if(r.error) throw r.error;
     saved={};
-    (r.data||[]).forEach(function(x){saved[x.month]=x});
+    (r.data||[]).forEach(function(x){saved[Number(x.branch_id)+'|'+x.month]=x});
     storageError=null;
   }catch(e){saved={};storageError=e}
 }
-function daysObject(rows){
+function daysObject(b,rows){
   var out={};
   rows.forEach(function(r){
-    out[String(r.day)]=NAMES.map(function(_,i){return r.shifts[i]?r.shifts[i]+(r.priorities[i]?'к':''):'В'});
+    out[String(r.day)]=BRANCHES[b].names.map(function(_,i){return r.shifts[i]?r.shifts[i]+(r.priorities[i]?'к':''):'В'});
   });
   return out;
 }
 async function saveMonth(){
   var c=client(); if(!c||busy) return;
   busy=true; render();
-  var rows=work||getRows(current), key=monthKey(current);
+  var b=branch, rows=work||getRows(b,current), key=monthKey(current);
   try{
-    var row={month:key,names:NAMES,days:daysObject(rows),updated_at:new Date().toISOString()};
+    var row={branch_id:b,month:key,names:BRANCHES[b].names,days:daysObject(b,rows),updated_at:new Date().toISOString()};
     try{ if(typeof profile!=='undefined'&&profile&&profile.user_id) row.updated_by=profile.user_id }catch(e){}
-    var r=await c.from(TABLE).upsert(row,{onConflict:'month'}).select('month,names,days,updated_at').single();
+    var r=await c.from(TABLE).upsert(row,{onConflict:'branch_id,month'}).select('branch_id,month,names,days,updated_at').single();
     if(r.error) throw r.error;
-    saved[key]=r.data||row; cache={}; work=null;
+    saved[b+'|'+key]=r.data||row; cache={}; work=null;
     say('График сохранён');
   }catch(e){say('Не удалось сохранить график: '+(e&&e.message?e.message:e))}
   busy=false; render();
 }
 async function resetMonth(){
-  var c=client(), key=monthKey(current); if(!c||busy) return;
+  var c=client(), b=branch, key=monthKey(current); if(!c||busy) return;
   if(!confirm('Удалить сохранённый график за этот месяц и вернуть расчёт?')) return;
   busy=true; render();
   try{
-    var r=await c.from(TABLE).delete().eq('month',key);
+    var r=await c.from(TABLE).delete().eq('branch_id',b).eq('month',key);
     if(r.error) throw r.error;
-    delete saved[key]; cache={}; work=null;
+    delete saved[b+'|'+key]; cache={}; work=null;
     say('Возвращён расчёт');
   }catch(e){say('Не удалось сбросить график: '+(e&&e.message?e.message:e))}
   busy=false; render();
@@ -231,16 +292,17 @@ function todayParts(){
     return {y:p[0],m:p[1]-1,d:p[2]};
   }catch(e){var t=new Date();return {y:t.getFullYear(),m:t.getMonth(),d:t.getDate()}}
 }
-function myRowIndex(){
+function myRowIndex(names){
   try{
     if(typeof me!=='string'||!me) return -1;
     var name=me.toLowerCase();
-    for(var i=0;i<NAMES.length;i++){
-      if(name.indexOf(NAMES[i].split(' ')[0].toLowerCase())>=0) return i;
+    for(var i=0;i<names.length;i++){
+      if(name.indexOf(names[i].split(' ')[0].toLowerCase())>=0) return i;
     }
   }catch(e){}
   return -1;
 }
+
 function statusHtml(leader,sv){
   if(work) return '<span class="sched-badge warn">Есть несохранённые изменения</span>';
   if(sv) return '';
@@ -252,10 +314,11 @@ function statusHtml(leader,sv){
 function render(){
   var page=$('schedulePage'); if(!page) return;
   var wrap=page.querySelector('.table-wrap'), keepScroll=wrap?wrap.scrollLeft:0;
-  var leader=isLeaderNow();
-  var year=Math.floor(current/12), month=current%12, key=monthKey(current), sv=saved[key];
-  var rows=work||getRows(current), status=statusHtml(leader,sv);
-  var today=todayParts(), todayDay=(today.y===year&&today.m===month)?today.d:0, mine=myRowIndex();
+  var leader=isLeaderNow(), b=branch, NAMES=BRANCHES[b].names;
+  var year=Math.floor(current/12), month=current%12, key=monthKey(current);
+  var dbSaved=saved[b+'|'+key], sv=getSaved(b,key);
+  var rows=work||getRows(b,current), status=statusHtml(leader,sv);
+  var today=todayParts(), todayDay=(today.y===year&&today.m===month)?today.d:0, mine=myRowIndex(NAMES);
 
   var head='<tr><th class="name">Мастер</th>'+rows.map(function(r){
     return '<th class="'+(r.weekend?'we ':'')+(r.day===todayDay?'today':'')+'"><span>'+WEEKDAYS[r.weekday]+'</span><b>'+r.day+'</b></th>';
@@ -270,16 +333,23 @@ function render(){
     }).join('')+'</tr>';
   }).join('');
 
+  var picker='';
+  if(leader){
+    picker='<div class="sched-branches">'+Object.keys(BRANCHES).map(function(id){
+      return '<button type="button" class="'+(Number(id)===b?'primary':'secondary')+'" data-branch="'+id+'">'+esc(BRANCHES[id].label)+'</button>';
+    }).join('')+'</div>';
+  }
   var actions='';
   if(leader){
     actions='<div class="sched-actions">'+
-      '<button type="button" class="primary" id="schedSave"'+(busy||!client()?' disabled':'')+'>'+(sv?'Сохранить изменения':'Сохранить график')+'</button>'+
-      (sv?'<button type="button" class="secondary" id="schedReset"'+(busy?' disabled':'')+'>Вернуть расчёт</button>':'')+
+      '<button type="button" class="primary" id="schedSave"'+(busy||!client()?' disabled':'')+'>'+(dbSaved?'Сохранить изменения':'Сохранить график')+'</button>'+
+      (dbSaved?'<button type="button" class="secondary" id="schedReset"'+(busy?' disabled':'')+'>Вернуть расчёт</button>':'')+
     '</div>';
   }
 
   page.innerHTML=
     '<div class="card" id="scheduleCard">'+
+      picker+
       '<div class="sched-head"><button type="button" class="secondary" id="schedPrev" aria-label="Предыдущий месяц"'+(current<=MIN_INDEX?' disabled':'')+'>‹</button>'+
       '<h2 id="schedTitle">'+MONTHS[month]+' '+year+'</h2>'+
       '<button type="button" class="secondary" id="schedNext" aria-label="Следующий месяц"'+(current>=MAX_INDEX?' disabled':'')+'>›</button></div>'+
@@ -295,18 +365,20 @@ function render(){
     var sb=$('schedSave'); if(sb) sb.addEventListener('click',saveMonth);
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
     page.querySelectorAll('td[data-day]').forEach(function(td){td.addEventListener('click',function(){editCell(td)})});
+    page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
   }
 }
 
 function editCell(td){
   if(busy) return;
   var day=Number(td.dataset.day), i=Number(td.dataset.master);
-  if(!work) work=getRows(current).map(function(r){
+  if(!work) work=getRows(branch,current).map(function(r){
     return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:r.shifts.slice(),priorities:r.priorities.slice()};
   });
   var row=work.filter(function(r){return r.day===day})[0]; if(!row) return;
   var cur=row.shifts[i]?row.shifts[i]+(row.priorities[i]?'к':''):'В';
-  var next=OPTIONS[(OPTIONS.indexOf(cur)+1)%OPTIONS.length];
+  var options=BRANCHES[branch].options;
+  var next=options[(options.indexOf(cur)+1)%options.length];
   if(next==='В'){row.shifts[i]='';row.priorities[i]=false}
   else{row.shifts[i]=next.replace('к','');row.priorities[i]=next.slice(-1)==='к'}
   render();
@@ -317,6 +389,12 @@ function go(step){
   if(next<MIN_INDEX||next>MAX_INDEX) return;
   if(work&&!confirm('Есть несохранённые изменения. Перейти на другой месяц без сохранения?')) return;
   work=null; current=next;
+  render();
+}
+function switchBranch(id){
+  if(id===branch||!BRANCHES[id]) return;
+  if(work&&!confirm('Есть несохранённые изменения. Перейти на другой филиал без сохранения?')) return;
+  work=null; branch=id;
   render();
 }
 
@@ -342,6 +420,12 @@ async function showSchedule(){
   setTab($('tabSchedule'),true);
   var t=todayParts(), idx=t.y*12+t.m;
   if(current===null) current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx));
+  if(isLeaderNow()){
+    if(branch===null||!BRANCHES[branch]){
+      var qb=0; try{qb=Number(queueBranch)}catch(e){}
+      branch=BRANCHES[qb]?qb:1;
+    }
+  } else branch=homeBranch()||1;
   work=null;
   var page=$('schedulePage');
   page.classList.remove('hidden');

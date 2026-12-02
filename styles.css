@@ -1172,3 +1172,5 @@ html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue
 .sched-actions button:disabled{opacity:.45;cursor:default}
 .sched-edit td[data-day]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sched-edit td[data-day]:active{outline:2px solid var(--yellow);outline-offset:-2px}
+.sched-branches{display:flex;gap:8px;margin-bottom:12px}
+.sched-branches button{flex:1;min-width:0}
