@@ -1137,7 +1137,7 @@ html body #ordersPage #leaderStats details.leader-top-services .service-record-m
 body[data-bg-style="kittens"] #tabSchedule.primary{background:linear-gradient(90deg,#c620ed,#f43cdd)!important}
 body.is-staff #tabSchedule{font-size:17px!important;font-weight:800!important;min-height:55px!important}
 #app>.row:first-child>#tabSchedule{position:relative!important;z-index:1!important;min-width:0!important;clip-path:inset(0 round 13px)!important;outline:0!important;box-shadow:none!important}
-html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%202h2v2h6V2h2v2h3a1%201%200%200%201%201%201v15a1%201%200%200%201-1%201H4a1%201%200%200%201-1-1V5a1%201%200%200%201%201-1h3zM5%2010v9h14v-9zm2%202h3v3H7zm5%200h3v3h-3z%27/%3E%3C/svg%3E")}
+html body #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M7%202h2v2h6V2h2v2h2a2%202%200%200%201%202%202v13a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2zM5%2010v9h14v-9z%22/%3E%3Cpath%20d%3D%22M7%2011.5h2.4v2.2H7zm3.8%200h2.4v2.2h-2.4zm3.8%200H17v2.2h-2.4zM7%2015h2.4v2.2H7zm3.8%200h2.4v2.2h-2.4z%22/%3E%3C/svg%3E")}
 #schedulePage .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 #schedulePage .sched-head h2{margin:0;flex:1}
 #schedulePage .sched-head button{flex:0 0 46px;min-width:46px;padding:0;font-size:24px;line-height:1}
