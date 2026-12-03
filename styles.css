@@ -1174,3 +1174,12 @@ html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue
 .sched-edit td[data-day]:active{outline:2px solid var(--yellow);outline-offset:-2px}
 .sched-branches{display:flex;gap:8px;margin-bottom:12px}
 .sched-branches button{flex:1;min-width:0}
+/* Приглашение сотрудников (#employeeAccessButtons, #employeeInviteResult, #employeeInviteBox) */
+.employee-state.invited{color:var(--yellow)}
+#employeeAccessButtons{margin:4px 0 6px}
+#employeeAccessButtons .leader-period-btn{min-height:36px;padding:6px 4px;font-size:13px}
+.employee-access-hint{line-height:1.35;margin-bottom:4px}
+#employeeInviteResult{margin-top:12px}
+#employeeInviteResult code{font-size:13px;font-weight:600;letter-spacing:0;line-height:1.35}
+.employee-invite-btns{display:flex;gap:8px}.employee-invite-btns button{flex:1}
+.employee-modal input:disabled,.employee-modal select:disabled{opacity:.6}

@@ -12,6 +12,18 @@ function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+// Where the invitation link leads after Supabase verifies it. Must be listed in
+// Authentication -> URL Configuration -> Redirect URLs of the project.
+const APP_URL = Deno.env.get("BARDAHL_APP_URL") || "https://bardahl-uka.github.io/";
+
+function inviteErrorText(message: string | undefined) {
+  const m = String(message || "");
+  if (/already (been )?registered|already exists/i.test(m)) return "Пользователь с такой почтой уже зарегистрирован";
+  if (/rate limit/i.test(m)) return "Превышен лимит отправки писем. Попробуйте позже или выберите приглашение по ссылке";
+  if (/sending|smtp|email/i.test(m)) return "Не удалось отправить письмо: " + m + ". Можно выбрать приглашение по ссылке";
+  return m || "Не удалось создать приглашение";
+}
+
 function envKey(name: string, jsonName: string) {
   const direct = Deno.env.get(name);
   if (direct) return direct;
@@ -62,6 +74,24 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
 
+    // Invitation: "email" — Supabase sends the letter itself; "link" — the link is
+    // returned to the leader to pass on (works without a configured mail server).
+    // For a user who already exists but never accepted, both calls issue a fresh token.
+    async function issueInvite(email: string, delivery: string) {
+      if (delivery === "email") {
+        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: APP_URL });
+        if (error || !data.user) return { error: inviteErrorText(error?.message) };
+        return { user: data.user, link: null as string | null };
+      }
+      const { data, error } = await admin.auth.admin.generateLink({
+        type: "invite",
+        email,
+        options: { redirectTo: APP_URL },
+      });
+      if (error || !data.user || !data.properties?.action_link) return { error: inviteErrorText(error?.message) };
+      return { user: data.user, link: data.properties.action_link as string };
+    }
+
     if (action === "list") {
       const { data, error } = await admin
         .from("user_profiles")
@@ -69,7 +99,81 @@ Deno.serve(async (req: Request) => {
         .eq("role", "master")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return reply(200, { employees: data || [] });
+      // An invited employee who has not opened the link yet has no confirmed email.
+      const pendingIds = new Set<string>();
+      try {
+        for (let page = 1; page <= 20; page++) {
+          const { data: authPage, error: authError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (authError) throw authError;
+          const users = authPage?.users || [];
+          for (const u of users) if (!u.email_confirmed_at && !u.last_sign_in_at) pendingIds.add(u.id);
+          if (users.length < 1000) break;
+        }
+      } catch (e) {
+        console.error("Could not read invitation status", e);
+      }
+      const employees = (data || []).map((row) => ({ ...row, pending: pendingIds.has(row.user_id) }));
+      return reply(200, { employees });
+    }
+
+    if (action === "invite") {
+      const display_name = String(body.display_name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const branch_id = Number(body.branch_id);
+      const delivery = body.delivery === "email" ? "email" : "link";
+      if (display_name.length < 2 || display_name.length > 100) {
+        return reply(400, { error: "Укажите фамилию и имя сотрудника (2–100 символов)" });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        return reply(400, { error: "Проверьте электронную почту" });
+      }
+      if (![1, 2].includes(branch_id)) return reply(400, { error: "Выберите действующий филиал" });
+
+      const { data: branch, error: branchError } = await admin
+        .from("branches").select("id").eq("id", branch_id).maybeSingle();
+      if (branchError || !branch) return reply(400, { error: "Выбранный филиал не найден" });
+
+      // The name is the key of order/queue history, so it must be unique within a branch.
+      const { data: sameName, error: sameError } = await admin
+        .from("user_profiles").select("user_id")
+        .eq("role", "master").eq("branch_id", branch_id).is("deleted_at", null)
+        .ilike("display_name", display_name.replace(/[\\%_]/g, "\\$&"))
+        .limit(1);
+      if (sameError) throw sameError;
+      if (sameName && sameName.length) return reply(400, { error: "В этом филиале уже есть сотрудник с таким именем" });
+
+      const { data: sameEmail, error: emailError } = await admin
+        .from("user_profiles").select("user_id").ilike("email", email.replace(/[\\%_]/g, "\\$&")).limit(1);
+      if (emailError) throw emailError;
+      if (sameEmail && sameEmail.length) return reply(400, { error: "Сотрудник с такой почтой уже есть в списке" });
+
+      const invited = await issueInvite(email, delivery);
+      if (invited.error || !invited.user) return reply(400, { error: invited.error || "Не удалось создать приглашение" });
+
+      const { error: profileError } = await admin.from("user_profiles").insert({
+        user_id: invited.user.id,
+        email,
+        display_name,
+        role: "master",
+        // The invited employee sets a password on the existing first-login screen.
+        must_change_password: true,
+        branch_id,
+        queue_branch_id: branch_id,
+        is_active: true,
+        deleted_at: null,
+      });
+      if (profileError) {
+        await admin.auth.admin.deleteUser(invited.user.id);
+        return reply(500, { error: "Приглашение создано не полностью: " + profileError.message });
+      }
+
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id,
+        target_user_id: invited.user.id,
+        action: "invite",
+        details: { email, display_name, branch_id, role: "master", delivery },
+      });
+      return reply(200, { ok: true, user_id: invited.user.id, delivery, link: invited.link });
     }
 
     if (action === "create") {
@@ -178,7 +282,13 @@ Deno.serve(async (req: Request) => {
       const emailChanged = email !== String(target.email || "").toLowerCase();
       if (emailChanged || password) {
         const authChanges: Record<string, unknown> = {};
-        if (emailChanged) { authChanges.email = email; authChanges.email_confirm = true; }
+        if (emailChanged) {
+          authChanges.email = email;
+          // Keep a not-yet-accepted invitation pending: the leader then sends a new one to the fixed address.
+          const { data: current } = await admin.auth.admin.getUserById(targetId);
+          const stillInvited = current?.user && !current.user.email_confirmed_at && !current.user.last_sign_in_at;
+          if (!stillInvited || password) authChanges.email_confirm = true;
+        }
         if (password) authChanges.password = password;
         const { error: authError } = await admin.auth.admin.updateUserById(targetId, authChanges);
         if (authError) return reply(400, { error: authError.message || "Не удалось изменить учётную запись" });
@@ -229,13 +339,35 @@ Deno.serve(async (req: Request) => {
       return reply(200, { ok: true, renamed });
     }
 
+    if (action === "resend_invite") {
+      if (target.deleted_at) return reply(400, { error: "Архивированного сотрудника нельзя пригласить" });
+      if (!target.is_active) return reply(400, { error: "Сначала разблокируйте сотрудника" });
+      const delivery = body.delivery === "email" ? "email" : "link";
+      const { data: authUser, error: authError } = await admin.auth.admin.getUserById(targetId);
+      if (authError || !authUser.user) return reply(404, { error: "Учётная запись сотрудника не найдена" });
+      if (authUser.user.email_confirmed_at || authUser.user.last_sign_in_at) {
+        return reply(400, { error: "Сотрудник уже принял приглашение. Для входа используйте сброс пароля" });
+      }
+      const email = String(authUser.user.email || target.email || "").toLowerCase();
+      const invited = await issueInvite(email, delivery);
+      if (invited.error) return reply(400, { error: invited.error });
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id,
+        target_user_id: targetId,
+        action: "resend_invite",
+        details: { display_name: target.display_name, email, delivery },
+      });
+      return reply(200, { ok: true, delivery, link: invited.link });
+    }
+
     if (action === "reset_password") {
       if (target.deleted_at) return reply(400, { error: "Архивированному сотруднику нельзя сбросить пароль" });
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
       const bytes = new Uint8Array(12);
       crypto.getRandomValues(bytes);
       const password = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-      const { error: pwError } = await admin.auth.admin.updateUserById(targetId, { password });
+      // email_confirm: an employee who never opened the invitation can still sign in with this password.
+      const { error: pwError } = await admin.auth.admin.updateUserById(targetId, { password, email_confirm: true });
       if (pwError) throw pwError;
       const { error } = await admin.from("user_profiles")
         .update({ must_change_password: true }).eq("user_id", targetId);
