@@ -813,7 +813,9 @@ function initCarPicker(){
   // Слова запроса ищутся в любом порядке, дефисы и пробелы не мешают: «x5 bmw», «crv», «land cruiser 200».
   const flat=t=>t.toLocaleLowerCase('ru').replace(/[\s\-_.]+/g,'');
   const tokens=input.value.trim().toLocaleLowerCase('ru').split(/\s+/).map(flat).filter(Boolean);
-  const all=tokens.length?cars.filter(car=>{const f=flat(car);return tokens.every(t=>f.includes(t))}):cars;
+  // «Prado/Прадо» показывает и все Prado (90, 120, 150, 250), и Land Cruiser 100/200/300.
+  const extra=car=>/^Toyota Land Cruiser (?:Prado\b.*|100|200|300)$/i.test(car)?' prado прадо':'';
+  const all=tokens.length?cars.filter(car=>{const f=flat(car+extra(car));return tokens.every(t=>f.includes(t))}):cars;
   const LIMIT=100,found=all.slice(0,LIMIT);
   list.replaceChildren();
   if(!found.length){const msg=document.createElement('div');msg.className='car-picker-empty';msg.textContent='Не найдено. Можно ввести название вручную.';list.append(msg)}
