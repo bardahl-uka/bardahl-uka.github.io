@@ -471,11 +471,20 @@ function computeMasterRecords(orders){
 function recordPeriodLabel(key,month){if(!key)return '—';if(!month)return key.split('-').reverse().join('.');const [y,m]=key.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))}
 function renderRecordPair(target,records,showNames=false){if(!target)return;target.replaceChildren();for(const [label,entry,month] of [['Лучший день',records.day,false],['Лучший месяц',records.month,true]]){const tile=document.createElement('div');tile.className='record-tile';const title=document.createElement('span');title.className='record-label';title.textContent=label;const amount=document.createElement('strong');amount.textContent=entry?moneyWork(entry.amount):'—';const date=document.createElement('small');date.textContent=entry?recordPeriodLabel(entry.key,month):'Нет заказов';tile.append(title,amount,date);if(showNames&&entry){const name=document.createElement('div');name.className='record-master';name.textContent=entry.master;tile.append(name)}target.append(tile)}}
 // Ordinary totals include every saved order. Only personal records exclude these October orders.
-// Дневная статистика не считает дни, когда мастера вносили накопленную работу за прошлые периоды одним днём:
-// Драгункин и Овчинников — весь октябрь 2026, Агеев — 12.11.2026. Месяц и год эти заказы считают.
-function countsForDailyStats(o){const master=normalizeWorkMaster(o.master),date=String(o.date||'');return !((date.startsWith('2026-10')&&(master==='драгункин'||master==='овчинников'))||(date==='2026-11-12'&&master==='агеев'))}
+// Дни, когда мастера вносили накопленную работу за прошлые периоды одним днём, не считаются в дневной статистике
+// и в рекордах «лучший день». Месяц и год эти заказы считают.
+// Привязка идёт к учётной записи (user_id = вход по email), а не к имени: имя в профиле можно менять.
+//   dragunkin2027@example.com — весь октябрь 2026; ovchinnikov2027@example.com — весь октябрь 2026;
+//   ageev2027@example.com — 12.11.2026.
+const BULK_ENTRY_ACCOUNTS=new Map([
+ ['fb0667ab-2695-4c5c-be98-c94800cbf26b',{month:'2026-10'}],
+ ['7418f1f0-ab02-4f0b-b8ce-796d2c037bdc',{month:'2026-10'}],
+ ['4737c1d4-43ac-4c93-ba51-8eed2346d2d1',{date:'2026-11-12'}]
+]);
+function isBulkEntryOrder(o){const rule=BULK_ENTRY_ACCOUNTS.get(o&&o.userId);if(!rule)return false;const date=String(o.date||'');return rule.date?date===rule.date:date.startsWith(rule.month)}
+function countsForDailyStats(o){return !isBulkEntryOrder(o)}
 function countsForLeader(o){return true}
-function countsForPersonalRecord(o){const master=normalizeWorkMaster(o.master),date=String(o.date||'');return !((date.startsWith('2026-10')&&(master==='драгункин'||master==='овчинников'))||(date==='2026-11-12'&&master==='агеев'))}
+function countsForPersonalRecord(o){return !isBulkEntryOrder(o)}
 function leaderBestRecords(orders){
  const masters=new Map();
  for(const o of orders){
@@ -486,12 +495,8 @@ function leaderBestRecords(orders){
  }
  const all=[];
  for(const [masterKey,m] of masters){
-  // October 2026: Dragunkin and Ovchinnikov count toward best MONTH,
-  // but not best DAY. From November onward both records include them.
-  const eligibleDailyOrders=m.orders.filter(o=>!(
-   (masterKey==='драгункин'||masterKey==='овчинников') &&
-   String(o.date||'').startsWith('2026-10')
-  ) && !(masterKey==='агеев' && String(o.date||'')==='2026-11-12'));
+  // Дни накопленной работы не считаются в лучший день, но входят в лучший месяц.
+  const eligibleDailyOrders=m.orders.filter(o=>!isBulkEntryOrder(o));
   const day=computeMasterRecords(eligibleDailyOrders).day;
   const month=computeMasterRecords(m.orders).month;
   if(day)all.push({kind:'day',key:day[0],amount:day[1],master:m.name});
