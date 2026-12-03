@@ -1277,6 +1277,12 @@ html body.is-admin #app#app>.row.row.app-tabs>#tabAccounts#tabAccounts{order:4!i
 html body.is-admin #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{display:none!important}
 html body:not(.is-admin) #app#app>.row.row.app-tabs>#tabAccounts#tabAccounts{display:none!important}
 
-/* Header: выход слева, выбор фона справа, BARDAHL по центру */
-html body #headerLogoutBtn{right:auto!important;left:10px!important}
-@media(min-width:701px){html body #headerLogoutBtn{right:auto!important;left:24px!important}}
+/* Header: выбор фона слева, выход справа, BARDAHL по центру */
+html body #headerLogoutBtn{left:auto!important;right:10px!important}
+@media(max-width:700px){html body #bardahl-bg-picker{right:auto!important;left:10px!important}html body #bardahl-palette-menu{left:0!important;right:auto!important}}
+@media(min-width:701px){
+ html body #headerLogoutBtn{left:auto!important;right:24px!important}
+ html body header .bardahl-header-tools{left:15px!important;right:auto!important;align-items:flex-start!important}
+ html body[data-bg-style="kittens"] header .bardahl-header-tools{left:15px!important;right:auto!important}
+ html body header .bardahl-header-tools #bardahl-palette-menu{left:0!important;right:auto!important}
+}
