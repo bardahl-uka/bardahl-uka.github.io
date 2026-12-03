@@ -1212,3 +1212,7 @@ body.is-manager #app>.row.app-tabs,html body.is-manager #app#app>.row.row.app-ta
 body.is-manager header .brandmark img.wordmark{display:none!important}
 body.is-manager header .brandmark img.mgr-queue{display:block!important;width:632.95px;height:55.25px;max-width:100%;align-self:center!important;margin:0!important;flex:none!important}
 }
+
+/* Managers: Bardahl Oils background without the cut-off "80 YEARS" band; no "Service" theme */
+body.is-manager[data-bg-style="photo1"]{background-image:linear-gradient(rgba(5,8,11,.58),rgba(5,8,11,.70)),url("assets/background-oils-manager.jpg")!important}
+body.is-manager .bardahl-theme-option[data-style="photo4"],body.is-manager .bardahl-theme-option[data-style="mobile1"]{display:none!important}
