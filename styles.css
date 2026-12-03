@@ -1276,3 +1276,7 @@ html body.is-admin #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:3!i
 html body.is-admin #app#app>.row.row.app-tabs>#tabAccounts#tabAccounts{order:4!important}
 html body.is-admin #app#app>.row.row.app-tabs>#tabEmployees#tabEmployees{display:none!important}
 html body:not(.is-admin) #app#app>.row.row.app-tabs>#tabAccounts#tabAccounts{display:none!important}
+
+/* Header: выход слева, выбор фона справа, BARDAHL по центру */
+html body #headerLogoutBtn{right:auto!important;left:10px!important}
+@media(min-width:701px){html body #headerLogoutBtn{right:auto!important;left:24px!important}}
