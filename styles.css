@@ -1203,3 +1203,12 @@ body>main{padding-bottom:10px}
 #queueTableCard .service-chip .chip-copy{align-self:stretch!important;align-items:center!important}
 #queueTableCard .service-chip .chip-copy small{align-self:stretch!important;display:flex!important;align-items:center!important;margin-top:5px!important;margin-bottom:5px!important;margin-left:6px!important;left:0!important;padding-left:8px!important;border-left:1.5px solid rgba(255,255,255,.38)!important}
 }
+
+/* Менеджер, только ПК: без вкладки «Очередь» над таблицей; в шапке «BARDAHL · QUEUE» */
+.mgr-queue{display:none!important}
+@media(min-width:701px){
+html body #app#app>.row.app-tabs{}
+body.is-manager #app>.row.app-tabs,html body.is-manager #app#app>.row.row.app-tabs{display:none!important}
+body.is-manager header .brandmark img.wordmark{margin:0!important}
+body.is-manager header .brandmark img.mgr-queue{display:block!important;width:119.32px;height:18.87px;align-self:flex-end!important;margin:0 0 -1.37px 0!important;flex:none!important;order:3!important}
+}
