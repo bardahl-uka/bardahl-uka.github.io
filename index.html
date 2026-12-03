@@ -53,12 +53,6 @@
     <div class="employee-two"><div><label for="employeeFirst">Имя</label><input id="employeeFirst" maxlength="50" autocomplete="off" placeholder="Иван"></div><div><label for="employeeLast">Фамилия</label><input id="employeeLast" maxlength="50" autocomplete="off" placeholder="Петров"></div></div>
     <label for="employeeEmail">Email</label><input id="employeeEmail" type="email" autocomplete="off" maxlength="254" placeholder="master@example.com">
     <div class="employee-two"><div><label for="employeeRole">Роль</label><select id="employeeRole" disabled><option>Мастер</option></select></div><div><label for="employeeBranch">Филиал</label><select id="employeeBranch"><option value="1">Металлургов</option><option value="2">КШТ</option></select></div></div>
-    <div id="employeeAccessBlock">
-     <label>Способ доступа</label>
-     <div id="employeeAccessButtons" class="leader-periods employee-access" role="group" aria-label="Способ доступа"><button type="button" class="leader-period-btn selected" data-mode="link">Ссылка</button><button type="button" class="leader-period-btn" data-mode="email">Письмо</button><button type="button" class="leader-period-btn" data-mode="password">Пароль</button></div>
-     <div class="small employee-access-hint" id="employeeAccessHint"></div>
-    </div>
-    <div id="employeeInviteResult" class="employee-reset-result hidden"><span id="employeeInviteText">Ссылка-приглашение. Отправьте её сотруднику:</span><code id="employeeInviteValue"></code><div class="employee-invite-btns"><button type="button" class="secondary" id="employeeInviteCopy">Копировать</button><button type="button" class="secondary" id="employeeInviteShare">Поделиться</button></div></div>
     <div id="employeePasswordBlock">
     <label for="employeeTempPassword" id="employeePasswordLabel">Временный пароль</label>
     <div class="employee-pass"><input id="employeeTempPassword" type="password" autocomplete="new-password" minlength="10" placeholder="Не менее 10 символов"><button type="button" id="employeePassToggle" class="employee-pass-eye" aria-label="Показать пароль">👁</button></div>
@@ -67,10 +61,6 @@
    </div>
    <div class="employee-side-col" id="employeeSideCol">
     <div class="employee-side-box"><div class="employee-side-title">Статус сотрудника</div><label class="employee-switch"><input type="checkbox" id="employeeActiveToggle" checked><span class="employee-switch-track"></span><b id="employeeActiveText">Активен</b></label></div>
-    <div class="employee-side-box hidden" id="employeeInviteBox"><div class="employee-side-title">Приглашение не принято</div>
-     <button type="button" class="employee-action" id="employeeResendLink"><b>Новая ссылка</b><small>Создать ссылку-приглашение и передать её</small></button>
-     <button type="button" class="employee-action" id="employeeResendEmail"><b>Отправить письмо повторно</b><small>Приглашение на почту сотрудника</small></button>
-    </div>
     <div class="employee-side-box"><div class="employee-side-title">Дополнительные действия</div>
      <button type="button" class="employee-action" id="employeeResetPass"><b>Сбросить пароль</b><small>Создать новый временный пароль</small></button>
      <div id="employeeResetResult" class="employee-reset-result hidden"><span>Новый пароль. Передайте его сотруднику:</span><code id="employeeResetValue"></code><button type="button" class="secondary" id="employeeResetCopy">Копировать</button></div>
