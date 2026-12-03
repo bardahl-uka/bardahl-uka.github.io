@@ -810,11 +810,15 @@ function initCarPicker(){
  let opened=false;
  function close(){opened=false;list.hidden=true;input.setAttribute('aria-expanded','false')}
  function show(){
-  const query=input.value.trim().toLocaleLowerCase('ru');
-  const found=cars.filter(car=>car.toLocaleLowerCase('ru').includes(query));
+  // Слова запроса ищутся в любом порядке, дефисы и пробелы не мешают: «x5 bmw», «crv», «land cruiser 200».
+  const flat=t=>t.toLocaleLowerCase('ru').replace(/[\s\-_.]+/g,'');
+  const tokens=input.value.trim().toLocaleLowerCase('ru').split(/\s+/).map(flat).filter(Boolean);
+  const all=tokens.length?cars.filter(car=>{const f=flat(car);return tokens.every(t=>f.includes(t))}):cars;
+  const LIMIT=100,found=all.slice(0,LIMIT);
   list.replaceChildren();
   if(!found.length){const msg=document.createElement('div');msg.className='car-picker-empty';msg.textContent='Не найдено. Можно ввести название вручную.';list.append(msg)}
   else for(const car of found){const b=document.createElement('button');b.type='button';b.className='car-picker-option';b.textContent=car;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{input.value=car;close();input.dispatchEvent(new Event('change',{bubbles:true}))});list.append(b)}
+  if(all.length>found.length){const more=document.createElement('div');more.className='car-picker-empty';more.textContent='Показаны первые '+found.length+' из '+all.length+'. Продолжайте вводить, чтобы сузить список.';list.append(more)}
   opened=true;list.hidden=false;input.setAttribute('aria-expanded','true');
  }
  input.addEventListener('focus',show);
