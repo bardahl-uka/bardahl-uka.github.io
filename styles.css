@@ -1197,3 +1197,9 @@ body>footer{margin-top:auto;padding:14px 8px 18px;color:#8a9097;line-height:1.5}
 body>footer b{display:block;font-weight:500;font-size:13px;letter-spacing:.4px;color:inherit}
 body>footer small{display:block;font-size:10px;letter-spacing:1.2px;margin-top:2px;color:inherit}
 body>main{padding-bottom:10px}
+
+/* Плашки услуг в очереди (ПК): тонкая полоса между названием и временем */
+@media(min-width:701px){
+#queueTableCard .service-chip .chip-copy{align-self:stretch!important;align-items:center!important}
+#queueTableCard .service-chip .chip-copy small{align-self:stretch!important;display:flex!important;align-items:center!important;margin-top:5px!important;margin-bottom:5px!important;margin-left:6px!important;left:0!important;padding-left:8px!important;border-left:1.5px solid rgba(255,255,255,.38)!important}
+}
