@@ -803,6 +803,12 @@ $('exportCsv').onclick=()=>{if(role==='master')return;const rows=[['Дата','�
 $('backup').onclick=()=>downloadWork(`bardahl-backup-${workToday()}.json`,JSON.stringify({app:'BARDAHL',version:3,exportedAt:new Date().toISOString(),orders:workOrders},null,2),'application/json;charset=utf-8');
 $('restoreBtn').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(!db)throw Error('Нет соединения с общей базой');if(role!=='master')throw Error('Восстановление доступно только мастеру');if(isManager)throw Error('Менеджеру доступна только очередь. Восстановление заказов доступно мастеру для своих заказов.');const data=JSON.parse(await file.text()),items=Array.isArray(data)?data:data.orders;if(!Array.isArray(items))throw Error('Файл резервной копии не содержит список заказов');if(!confirm(`Восстановить до ${items.length} заказов для мастера ${me}? Заказы с именем другого мастера будут пропущены, а старые заказы без мастера будут записаны на вас.`))return;let imported=0,skipped=0,foreign=0,duplicates=0,invalid=0;for(const o of items){if(!o||!o.car||!Array.isArray(o.items)||!o.items.length||o.items.some(i=>!i||!String(i.name||'').trim()||!Number.isFinite(Number(i.price))||Number(i.price)<=0)){skipped++;continue}const backupMaster=String(o.master||o.master_name||'').trim();if(backupMaster&&backupMaster.toLocaleLowerCase('ru')!==String(me).trim().toLocaleLowerCase('ru')){skipped++;foreign++;continue}const payload={branch_id:queueBranch,car:String(o.car),master_name:me,queue_service:null,order_date:String(o.date||o.order_date||workToday()),items:o.items.map(i=>({name:String(i.name||''),price:Number(i.price)||0,...(i.quantity?{quantity:Number(i.quantity)}:{}),...(i.isCustomSto?{isCustomSto:true}:{})})),total:Number(o.total)||o.items.reduce((a,i)=>a+(Number(i.price)||0),0),comment:String(o.comment||'').slice(0,2000),updated_at:new Date().toISOString()};if(o.id){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(o.id)){skipped++;continue}payload.id=o.id}payload.total=payload.items.reduce((sum,i)=>sum+i.price,0);const r=await db.from('work_orders').insert(payload);if(r.error){if(r.error.code==='23505'){skipped++;duplicates++;continue}throw r.error}imported++}await loadWorkOrders();alert(`Восстановление завершено.\nИмпортировано: ${imported}\nПропущено: ${skipped}\nДругой мастер: ${foreign}\nДубликаты: ${duplicates}\nНеверный формат или ID: ${skipped-foreign-duplicates}`)}catch(err){toast('Не удалось импортировать: '+(err.message||String(err)))}finally{e.target.value=''}};
 
+// Русский ввод в подсказках авто: транслитерация + словарь частых названий.
+const CAR_CYR=/[а-яё]/i;
+const CAR_LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya'};
+const carLatin=t=>[...t].map(c=>CAR_LAT[c]!==undefined?CAR_LAT[c]:c).join('');
+const carPhonetic=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/kh/g,'h').replace(/sch|sh|zh/g,'6').replace(/ch/g,'4').replace(/ts/g,'s').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/x/g,'ks').replace(/q/g,'k').replace(/w/g,'v').replace(/z/g,'s').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
+const CAR_ALIASES={'тойота':'toyota','камри':'camry','королла':'corolla','рав':'rav4','рав4':'rav4','прадо':'prado','крузак':'land cruiser','ленд':'land','лэнд':'land','крузер':'cruiser','хайлендер':'highlander','лексус':'lexus','мерседес':'mercedes','мерс':'mercedes','мерин':'mercedes','гелик':'g-class','гелендваген':'g-class','гелентваген':'g-class','бмв':'bmw','бумер':'bmw','ауди':'audi','фольксваген':'volkswagen','фольц':'volkswagen','пассат':'passat','тигуан':'tiguan','туарег':'touareg','шкода':'skoda','октавия':'octavia','хендай':'hyundai','хундай':'hyundai','хёндэ':'hyundai','хендэ':'hyundai','солярис':'solaris','крета':'creta','элантра':'elantra','туксон':'tucson','киа':'kia','церато':'cerato','спортейдж':'sportage','соренто':'sorento','ниссан':'nissan','кашкай':'qashqai','тиида':'tiida','хонда':'honda','цр':'cr','црв':'crv','хтрейл':'x-trail','икстрейл':'x-trail','кашкай':'qashqai','кр':'cr','мазда':'mazda','субару':'subaru','митсубиси':'mitsubishi','мицубиси':'mitsubishi','паджеро':'pajero','аутлендер':'outlander','лансер':'lancer','шевроле':'chevrolet','нексия':'nexia','лачетти':'lacetti','авео':'aveo','кобальт':'cobalt','ларгус':'largus','лада':'lada','ваз':'lada','гранта':'granta','веста':'vesta','нива':'niva','калина':'kalina','приора':'priora','уаз':'uaz','буханка':'452','газель':'gazelle','форд':'ford','фокус':'focus','рено':'renault','логан':'logan','дастер':'duster','сандеро':'sandero','пежо':'peugeot','ситроен':'citroen','опель':'opel','инфинити':'infiniti','порше':'porsche','кайен':'cayenne','макан':'macan','тесла':'tesla','джили':'geely','хавал':'haval','хавейл':'haval','чери':'chery','чанган':'changan','бид':'byd','дэу':'daewoo','матиз':'matiz','вольво':'volvo','ровер':'rover','рендж':'range','ягуар':'jaguar','джип':'jeep','додж':'dodge','кадиллак':'cadillac','линкольн':'lincoln','фиат':'fiat','сузуки':'suzuki','витара':'vitara','джимни':'jimny','исузу':'isuzu','джак':'jac','джетур':'jetour','эксид':'exeed','омода':'omoda','зикр':'zeekr','танк':'tank','гак':'gac','ссангйонг':'ssangyong','сангйонг':'ssangyong'};
 // Отдельный список поверх поля: открывается по нажатию, фильтруется при вводе.
 function initCarPicker(){
  const input=$('orderCar'),list=$('carPickerList');
@@ -811,11 +817,32 @@ function initCarPicker(){
  function close(){opened=false;list.hidden=true;input.setAttribute('aria-expanded','false')}
  function show(){
   // Слова запроса ищутся в любом порядке, дефисы и пробелы не мешают: «x5 bmw», «crv», «land cruiser 200».
+  // Русский ввод («прадо», «камри», «мерс») сопоставляется с латинскими названиями.
   const flat=t=>t.toLocaleLowerCase('ru').replace(/[\s\-_.]+/g,'');
-  const tokens=input.value.trim().toLocaleLowerCase('ru').split(/\s+/).map(flat).filter(Boolean);
-  // «Prado/Прадо» показывает и все Prado (90, 120, 150, 250), и Land Cruiser 100/200/300.
   const extra=car=>/^Toyota Land Cruiser (?:Prado\b.*|100|200|300)$/i.test(car)?' prado прадо':'';
-  const all=tokens.length?cars.filter(car=>{const f=flat(car+extra(car));return tokens.every(t=>f.includes(t))}):cars;
+  const tokens=input.value.trim().toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
+  const hasCyr=tokens.some(t=>CAR_CYR.test(t));
+  let all;
+  if(!tokens.length)all=cars;
+  else if(!hasCyr){const ts=tokens.map(flat).filter(Boolean);all=cars.filter(car=>{const f=flat(car+extra(car));return ts.every(t=>f.includes(t))})}
+  else{
+   const raw=[],ph=[];
+   for(const t of tokens){
+    if(!CAR_CYR.test(t)){raw.push(flat(t));continue}
+    const al=CAR_ALIASES[t.replace(/[^а-яё0-9]/g,'')];
+    if(al)al.split(' ').forEach(x=>raw.push(flat(x)));
+    else if(/^[а-яё]{1,2}\d*$/.test(t))raw.push([...t].map(c=>({х:'x',с:'c',в:'b',е:'e',а:'a',о:'o',р:'r',к:'k',м:'m',н:'h',т:'t',у:'y'})[c]||CAR_LAT[c]||c).join(''));// модели: «х5», «а6», «рх», «сх5»
+    else ph.push(carPhonetic(carLatin(t)));
+   }
+   const run=skeleton=>cars.filter(car=>{
+    const c=car+extra(car),f=flat(c);
+    if(!raw.every(t=>f.includes(t)))return false;
+    if(!ph.length)return true;
+    const k=carPhonetic(c);const kk=skeleton?k.replace(/[aeiou]/g,''):k;
+    return ph.every(t=>{const tt=skeleton?t.replace(/[aeiou]/g,''):t;return tt.length>=(skeleton?2:1)&&kk.includes(tt)})
+   });
+   all=run(false);if(!all.length&&ph.length)all=run(true);
+  }
   const LIMIT=100,found=all.slice(0,LIMIT);
   list.replaceChildren();
   if(!found.length){const msg=document.createElement('div');msg.className='car-picker-empty';msg.textContent='Не найдено. Можно ввести название вручную.';list.append(msg)}
