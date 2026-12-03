@@ -126,8 +126,8 @@ function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&am
 function pad(n){return n<10?'0'+n:''+n}
 function monthKey(index){return Math.floor(index/12)+'-'+pad(index%12+1)}
 function isAdminNow(){try{return typeof isAdmin!=='undefined'&&!!isAdmin}catch(e){return false}}
-// Режим редактирования только у руководителя; администратор график лишь наблюдает.
-function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader&&!isAdminNow()}catch(e){return false}}
+// Редактировать график могут руководитель и администратор (у админа isLeader включён).
+function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catch(e){return false}}
 function homeBranch(){
   try{var b=Number(profile&&profile.branch_id||1);return BRANCHES[b]?b:null}catch(e){return null}
 }

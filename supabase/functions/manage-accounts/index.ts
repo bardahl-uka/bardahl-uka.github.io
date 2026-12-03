@@ -217,6 +217,17 @@ Deno.serve(async (req: Request) => {
       return reply(200, { ok: true, password });
     }
 
+    if (action === "delete") {
+      // Полное удаление аккаунта. Заказы, услуги и история очереди остаются: в них хранятся имя мастера и филиал.
+      const { data: purged, error: purgeError } = await admin.rpc("bardahl_purge_account", { p_user_id: targetId });
+      if (purgeError) throw purgeError;
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id, target_user_id: targetId, action: "purge",
+        details: { display_name: target.display_name, email: target.email, role: target.role, branch_id: target.branch_id, kept: purged, by: "admin" },
+      });
+      return reply(200, { ok: true, kept: purged });
+    }
+
     if (action === "block") {
       const { error: banError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
       if (banError) throw banError;
@@ -237,17 +248,6 @@ Deno.serve(async (req: Request) => {
         await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
         throw error;
       }
-    } else if (action === "delete") {
-      const { error: banError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
-      if (banError) throw banError;
-      const { error } = await admin.from("user_profiles")
-        .update({ is_active: false, deleted_at: new Date().toISOString() })
-        .eq("user_id", targetId).is("deleted_at", null);
-      if (error) {
-        await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
-        throw error;
-      }
-      await admin.from("queue_members").delete().eq("user_id", targetId);
     } else {
       return reply(400, { error: "Неизвестное действие" });
     }
