@@ -484,7 +484,7 @@ body[data-bg-style="photo3"],body[data-bg-style="photo4"]{background-position:ce
 }
 /* bardahl-kittens-approved-unified-v1 */
 @media(min-width:701px){
-body[data-bg-style="kittens"]{background-image:url("assets/background-a79cf83f804d.jpg")!important;background-color:#23003c!important;background-size:100% auto!important;background-repeat:no-repeat!important;background-position:center top!important}
+body[data-bg-style="kittens"]{background-image:url("assets/background-kittens-clean.jpg")!important;background-color:#23003c!important;background-size:100% auto!important;background-repeat:no-repeat!important;background-position:center top!important}
 body[data-bg-style="kittens"] header{height:clamp(98px,10.4vw,170px)!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important;position:relative!important}
 body[data-bg-style="kittens"] header .brandmark,body[data-bg-style="kittens"] header .sub{visibility:hidden!important}
 body[data-bg-style="kittens"] header .bardahl-header-tools{top:27%!important;right:15px!important}
