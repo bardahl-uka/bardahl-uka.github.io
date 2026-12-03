@@ -1174,3 +1174,9 @@ html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabQueue
 .sched-edit td[data-day]:active{outline:2px solid var(--yellow);outline-offset:-2px}
 .sched-branches{display:flex;gap:8px;margin-bottom:12px}
 .sched-branches button{flex:1;min-width:0}
+
+/* Шапка: только оригинальная надпись BARDAHL, строго по центру */
+header .brandmark{justify-content:center!important;padding:0!important;gap:0!important}
+header .brandmark img.wordmark{display:block!important;width:auto!important;height:30px!important;max-width:100%!important;order:0!important;margin:0 auto!important;object-fit:contain!important}
+@media(min-width:701px){header .brandmark img.wordmark{height:46px!important}}
+header .sub{margin-top:6px!important}
