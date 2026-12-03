@@ -1262,3 +1262,9 @@ body.is-manager[data-bg-style="kittens"]{background-image:url("assets/background
 html body:not(.is-staff):not(.is-admin) #app#app>.row.row.app-tabs>#tabOrders#tabOrders{order:1!important}
 html body:not(.is-staff):not(.is-admin) #app#app>.row.row.app-tabs>#tabQueue#tabQueue{order:2!important}
 html body:not(.is-staff):not(.is-admin) #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:3!important}
+
+/* Masters, leader, admin: BARDAHL in Montserrat Black Italic (managers keep their own header) */
+header .brandmark img.title-mark{display:none!important}
+html body:not(.is-manager) header .brandmark img.wordmark{display:none!important}
+html body:not(.is-manager) header .brandmark img.title-mark{display:block!important;width:auto!important;height:26px!important;max-width:100%!important;order:0!important;margin:0 auto!important;object-fit:contain!important}
+@media(min-width:701px){html body:not(.is-manager) header .brandmark img.title-mark{height:36px!important}}
