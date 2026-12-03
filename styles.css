@@ -1255,3 +1255,5 @@ body.is-manager[data-bg-style="photo1"] header{background:transparent!important;
 body.is-manager[data-bg-style="photo1"] header .brandmark img.mgr-queue{filter:drop-shadow(0 2px 8px rgba(0,0,0,.65))}
 body.is-manager[data-bg-style="kittens"]{background-image:url("assets/background-kittens-queue.jpg")!important}
 }
+#adminPage .admin-head-actions{display:flex;gap:8px}
+#adminModal{z-index:1200}

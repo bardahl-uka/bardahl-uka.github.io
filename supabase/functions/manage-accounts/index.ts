@@ -74,6 +74,41 @@ Deno.serve(async (req: Request) => {
       return reply(200, { accounts: data || [] });
     }
 
+    const ROLES = ["leader", "manager", "master"];
+    const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
+
+    if (action === "create") {
+      const display_name = String(body.display_name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const branch_id = Number(body.branch_id);
+      const newRole = String(body.role || "");
+      if (!ROLES.includes(newRole)) return reply(400, { error: "Выберите роль" });
+      if (display_name.length < 2 || display_name.length > 100) return reply(400, { error: "Укажите фамилию и имя (2–100 символов)" });
+      if (!emailOk(email)) return reply(400, { error: "Проверьте электронную почту" });
+      if (password.length < 10 || password.length > 128) return reply(400, { error: "Временный пароль должен содержать от 10 до 128 символов" });
+      if (![1, 2].includes(branch_id)) return reply(400, { error: "Выберите действующий филиал" });
+      const { data: dup } = await admin.from("user_profiles").select("user_id")
+        .eq("branch_id", branch_id).ilike("display_name", display_name.replace(/[\\%_]/g, "\\$&")).limit(1);
+      if (dup && dup.length) return reply(400, { error: "В этом филиале уже есть аккаунт с таким именем" });
+      const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+      if (createError || !created.user) return reply(400, { error: createError?.message || "Не удалось создать учётную запись" });
+      const { error: profileError } = await admin.from("user_profiles").insert({
+        user_id: created.user.id, email, display_name, role: newRole,
+        must_change_password: body.must_change_password !== false,
+        branch_id, queue_branch_id: branch_id, is_active: true, deleted_at: null,
+      });
+      if (profileError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return reply(500, { error: "Учётная запись создана не полностью: " + profileError.message });
+      }
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id, target_user_id: created.user.id, action: "create",
+        details: { email, display_name, branch_id, role: newRole, by: "admin" },
+      });
+      return reply(200, { ok: true, user_id: created.user.id });
+    }
+
     const targetId = String(body.user_id || "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
       return reply(400, { error: "Не выбран аккаунт" });
@@ -87,12 +122,89 @@ Deno.serve(async (req: Request) => {
       return reply(404, { error: "Аккаунт не найден" });
     }
 
+    if (action === "update") {
+      if (target.deleted_at) return reply(400, { error: "Архивный аккаунт нельзя редактировать. Сначала восстановите его" });
+      const display_name = String(body.display_name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const branch_id = Number(body.branch_id);
+      const newRole = String(body.role || target.role);
+      const password = String(body.password || "");
+      if (!ROLES.includes(newRole)) return reply(400, { error: "Выберите роль" });
+      if (display_name.length < 2 || display_name.length > 100) return reply(400, { error: "Укажите фамилию и имя (2–100 символов)" });
+      if (!emailOk(email)) return reply(400, { error: "Проверьте электронную почту" });
+      if (![1, 2].includes(branch_id)) return reply(400, { error: "Выберите действующий филиал" });
+      if (password && (password.length < 10 || password.length > 128)) return reply(400, { error: "Пароль должен содержать от 10 до 128 символов" });
+
+      const nameChanged = display_name !== String(target.display_name || "");
+      if (nameChanged || branch_id !== Number(target.branch_id)) {
+        const { data: sameName, error: sameError } = await admin.from("user_profiles").select("user_id")
+          .eq("branch_id", branch_id).ilike("display_name", display_name.replace(/[\\%_]/g, "\\$&"))
+          .neq("user_id", targetId).limit(1);
+        if (sameError) throw sameError;
+        if (sameName && sameName.length) return reply(400, { error: "В этом филиале уже есть аккаунт с таким именем" });
+      }
+      const emailChanged = email !== String(target.email || "").toLowerCase();
+      if (emailChanged || password) {
+        const authChanges: Record<string, unknown> = {};
+        if (emailChanged) { authChanges.email = email; authChanges.email_confirm = true; }
+        if (password) authChanges.password = password;
+        const { error: authError } = await admin.auth.admin.updateUserById(targetId, authChanges);
+        if (authError) return reply(400, { error: authError.message || "Не удалось изменить учётную запись" });
+      }
+      let renamed: Record<string, number> | null = null;
+      if (nameChanged && target.role === "master") {
+        const { data: renameResult, error: renameError } = await admin.rpc("bardahl_rename_master", {
+          p_user_id: targetId, p_old: String(target.display_name || ""), p_new: display_name, p_branch: Number(target.branch_id),
+        });
+        if (renameError) {
+          if (emailChanged) await admin.auth.admin.updateUserById(targetId, { email: String(target.email || ""), email_confirm: true });
+          throw renameError;
+        }
+        renamed = renameResult as Record<string, number>;
+      }
+      const changes: Record<string, unknown> = { display_name, email, branch_id, queue_branch_id: branch_id, role: newRole };
+      if (password) changes.must_change_password = body.must_change_password !== false;
+      const { error: profileError } = await admin.from("user_profiles").update(changes).eq("user_id", targetId);
+      if (profileError) {
+        if (nameChanged && target.role === "master") {
+          await admin.rpc("bardahl_rename_master", { p_user_id: targetId, p_old: display_name, p_new: String(target.display_name || ""), p_branch: Number(target.branch_id) });
+        }
+        if (emailChanged) await admin.auth.admin.updateUserById(targetId, { email: String(target.email || ""), email_confirm: true });
+        throw profileError;
+      }
+      if (target.role === "master" && newRole !== "master") await admin.from("queue_members").delete().eq("user_id", targetId);
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id, target_user_id: targetId, action: "update",
+        details: { display_name, email, branch_id, role: newRole, old_role: target.role, password_changed: Boolean(password), by: "admin",
+          ...(nameChanged ? { old_display_name: target.display_name, renamed } : {}) },
+      });
+      return reply(200, { ok: true, renamed });
+    }
+
+    if (action === "restore") {
+      if (!target.deleted_at) return reply(400, { error: "Аккаунт не в архиве" });
+      const { error: unbanError } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
+      if (unbanError) throw unbanError;
+      const { error } = await admin.from("user_profiles").update({ is_active: true, deleted_at: null }).eq("user_id", targetId);
+      if (error) {
+        await admin.auth.admin.updateUserById(targetId, { ban_duration: "876000h" });
+        throw error;
+      }
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id, target_user_id: targetId, action: "restore",
+        details: { display_name: target.display_name, role: target.role, by: "admin" },
+      });
+      return reply(200, { ok: true });
+    }
+
     if (action === "reset_password") {
       if (target.deleted_at) return reply(400, { error: "Для архивного аккаунта пароль не сбрасывается" });
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
       const bytes = new Uint8Array(12);
       crypto.getRandomValues(bytes);
-      const password = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+      const manual = String(body.password || "");
+      if (manual && (manual.length < 10 || manual.length > 128)) return reply(400, { error: "Пароль должен содержать от 10 до 128 символов" });
+      const password = manual || Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
       const { error: pwError } = await admin.auth.admin.updateUserById(targetId, { password });
       if (pwError) throw pwError;
       const { error } = await admin.from("user_profiles")

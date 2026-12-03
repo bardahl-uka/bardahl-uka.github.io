@@ -39,7 +39,7 @@
 </div>
 <div id="adminPage" class="hidden">
  <div class="card admin-card">
-  <div class="admin-head"><h2>Аккаунты <span id="adminCount" class="pill">0</span></h2><button type="button" class="secondary" id="adminRefresh">Обновить</button></div>
+  <div class="admin-head"><h2>Аккаунты <span id="adminCount" class="pill">0</span></h2><div class="admin-head-actions"><button type="button" class="secondary" id="adminRefresh">Обновить</button><button type="button" class="primary" id="adminAddBtn">＋ Добавить</button></div></div>
   <input id="adminSearch" type="search" placeholder="Поиск по имени или почте" autocomplete="off">
   <div id="adminRoleButtons" class="leader-periods" role="group" aria-label="Роль"><button type="button" class="leader-period-btn selected" data-role="all">Все</button><button type="button" class="leader-period-btn" data-role="leader">Руководитель</button><button type="button" class="leader-period-btn" data-role="manager">Менеджеры</button><button type="button" class="leader-period-btn" data-role="master">Мастера</button></div>
   <div id="adminList"><div class="small">Загрузка списка…</div></div>
@@ -78,6 +78,22 @@
    </div>
   </div>
   <div class="employee-modal-foot"><button type="button" class="secondary" id="employeeCancel">Отмена</button><button type="button" class="primary" id="employeeSave">Сохранить</button></div>
+ </div>
+</div>
+<div id="adminModal" class="employee-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+ <div class="employee-modal-box">
+  <div class="employee-modal-head"><h3 id="adminModalTitle">Аккаунт</h3><button type="button" id="adminModalClose" class="employee-icon-btn" aria-label="Закрыть">✕</button></div>
+  <div class="employee-modal-body single">
+   <div class="employee-form-col">
+    <div class="employee-two"><div><label for="adminLast">Фамилия</label><input id="adminLast" maxlength="50" autocomplete="off" placeholder="Петров"></div><div><label for="adminFirst">Имя</label><input id="adminFirst" maxlength="50" autocomplete="off" placeholder="Иван"></div></div>
+    <label for="adminEmail">Email (логин)</label><input id="adminEmail" type="email" autocomplete="off" maxlength="254" placeholder="name@example.com">
+    <div class="employee-two"><div><label for="adminRole">Роль</label><select id="adminRole"><option value="master">Мастер</option><option value="manager">Менеджер</option><option value="leader">Руководитель</option></select></div><div><label for="adminBranch">Филиал</label><select id="adminBranch"><option value="1">Металлургов</option><option value="2">КШТ</option></select></div></div>
+    <label for="adminPassword" id="adminPasswordLabel">Временный пароль</label>
+    <input id="adminPassword" type="text" autocomplete="off" minlength="10" maxlength="128" placeholder="Не менее 10 символов">
+    <label class="employee-check"><input type="checkbox" id="adminMustChange" checked><span>Обязательная смена пароля при входе</span></label>
+   </div>
+  </div>
+  <div class="employee-modal-foot"><button type="button" class="secondary" id="adminCancel">Отмена</button><button type="button" class="primary" id="adminSave">Сохранить</button></div>
  </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
