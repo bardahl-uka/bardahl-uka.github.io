@@ -92,7 +92,9 @@ function $(id){return document.getElementById(id)}
 function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pad(n){return n<10?'0'+n:''+n}
 function monthKey(index){return Math.floor(index/12)+'-'+pad(index%12+1)}
-function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catch(e){return false}}
+function isAdminNow(){try{return typeof isAdmin!=='undefined'&&!!isAdmin}catch(e){return false}}
+// Режим редактирования только у руководителя; администратор график лишь наблюдает.
+function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader&&!isAdminNow()}catch(e){return false}}
 function homeBranch(){
   try{var b=Number(profile&&profile.branch_id||1);return BRANCHES[b]?b:null}catch(e){return null}
 }
@@ -100,7 +102,7 @@ function homeBranch(){
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
-    if(profile.role==='leader') return true;
+    if(profile.role==='leader'||profile.role==='admin') return true;
     if(profile.role!=='master') return false;
     return homeBranch()!==null;
   }catch(e){return false}
@@ -258,7 +260,7 @@ function daysObject(b,rows){
   return out;
 }
 async function saveMonth(){
-  var c=client(); if(!c||busy) return;
+  var c=client(); if(!c||busy||!isLeaderNow()) return;
   busy=true; render();
   var b=branch, rows=work||getRows(b,current), key=monthKey(current);
   try{
@@ -272,7 +274,7 @@ async function saveMonth(){
   busy=false; render();
 }
 async function resetMonth(){
-  var c=client(), b=branch, key=monthKey(current); if(!c||busy) return;
+  var c=client(), b=branch, key=monthKey(current); if(!c||busy||!isLeaderNow()) return;
   if(!confirm('Удалить сохранённый график за этот месяц и вернуть расчёт?')) return;
   busy=true; render();
   try{
@@ -314,7 +316,7 @@ function statusHtml(leader,sv){
 function render(){
   var page=$('schedulePage'); if(!page) return;
   var wrap=page.querySelector('.table-wrap'), keepScroll=wrap?wrap.scrollLeft:0;
-  var leader=isLeaderNow(), b=branch, NAMES=BRANCHES[b].names;
+  var leader=isLeaderNow(), admin=isAdminNow(), b=branch, NAMES=BRANCHES[b].names;
   var year=Math.floor(current/12), month=current%12, key=monthKey(current);
   var dbSaved=saved[b+'|'+key], sv=getSaved(b,key);
   var rows=work||getRows(b,current), status=statusHtml(leader,sv);
@@ -334,7 +336,7 @@ function render(){
   }).join('');
 
   var picker='';
-  if(leader){
+  if(leader||admin){
     picker='<div class="sched-branches">'+Object.keys(BRANCHES).map(function(id){
       return '<button type="button" class="'+(Number(id)===b?'primary':'secondary')+'" data-branch="'+id+'">'+esc(BRANCHES[id].label)+'</button>';
     }).join('')+'</div>';
@@ -365,12 +367,12 @@ function render(){
     var sb=$('schedSave'); if(sb) sb.addEventListener('click',saveMonth);
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
     page.querySelectorAll('td[data-day]').forEach(function(td){td.addEventListener('click',function(){editCell(td)})});
-    page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
   }
+  if(leader||admin) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
 }
 
 function editCell(td){
-  if(busy) return;
+  if(busy||!isLeaderNow()) return;
   var day=Number(td.dataset.day), i=Number(td.dataset.master);
   if(!work) work=getRows(branch,current).map(function(r){
     return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:r.shifts.slice(),priorities:r.priorities.slice()};
@@ -400,8 +402,8 @@ function switchBranch(id){
 
 /* ---------- вкладка ---------- */
 
-var OTHER_PAGES=['queuePage','ordersPage','employeesPage'];
-var OTHER_TABS=['tabQueue','tabOrders','tabEmployees'];
+var OTHER_PAGES=['queuePage','ordersPage','employeesPage','adminPage'];
+var OTHER_TABS=['tabQueue','tabOrders','tabEmployees','tabAccounts'];
 
 function setTab(el,active){
   if(!el) return;
@@ -420,7 +422,7 @@ async function showSchedule(){
   setTab($('tabSchedule'),true);
   var t=todayParts(), idx=t.y*12+t.m;
   if(current===null) current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx));
-  if(isLeaderNow()){
+  if(isLeaderNow()||isAdminNow()){
     if(branch===null||!BRANCHES[branch]){
       var qb=0; try{qb=Number(queueBranch)}catch(e){}
       branch=BRANCHES[qb]?qb:1;
