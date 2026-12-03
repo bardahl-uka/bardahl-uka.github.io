@@ -1216,3 +1216,9 @@ body.is-manager header .brandmark img.mgr-queue{display:block!important;width:63
 /* Managers: Bardahl Oils background without the cut-off "80 YEARS" band; no "Service" theme */
 body.is-manager[data-bg-style="photo1"]{background-image:linear-gradient(rgba(5,8,11,.58),rgba(5,8,11,.70)),url("assets/background-oils-manager.jpg")!important}
 body.is-manager .bardahl-theme-option[data-style="photo4"],body.is-manager .bardahl-theme-option[data-style="mobile1"]{display:none!important}
+
+/* Leader: tabs order — График first, Очередь last */
+html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabSchedule#tabSchedule{order:1!important}
+html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabOrders#tabOrders{order:2!important}
+html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabEmployees#tabEmployees{order:3!important}
+html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabQueue#tabQueue{order:4!important}
