@@ -1222,3 +1222,29 @@ html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabSchedul
 html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabOrders#tabOrders{order:1!important}
 html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabEmployees#tabEmployees{order:2!important}
 html body #app#app>.row.row.app-tabs:has(#tabEmployees:not(.hidden))>#tabQueue#tabQueue{order:4!important}
+
+/* ===== Admin (platform owner): only the "Аккаунты" page ===== */
+body:not(.is-admin) #adminPage{display:none!important}
+body.is-admin #app>.row.app-tabs,body.is-admin #queuePage,body.is-admin #ordersPage,body.is-admin #employeesPage,body.is-admin #schedulePage,body.is-admin header .sub{display:none!important}
+#adminPage .admin-card{padding:16px}
+#adminPage .admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#adminPage .admin-head h2{margin:0}
+#adminPage #adminSearch{width:100%;margin:0 0 10px}
+#adminPage #adminRoleButtons{margin-bottom:12px}
+.admin-row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px;margin-top:8px;background:#181b1e;border:1px solid #2f3438;border-radius:14px}
+.admin-row.is-archived{opacity:.55}
+.admin-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.admin-main b{font-size:16px}
+.admin-main small{color:#aeb3b8;overflow-wrap:anywhere}
+.admin-status{justify-self:end;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid #3a4046;white-space:nowrap}
+.admin-status.st-ok{color:#36c879;border-color:#2c7a52}
+.admin-status.st-temp{color:#ffd60a;border-color:#8a7410}
+.admin-status.st-blocked{color:#ff6b6b;border-color:#8a3434}
+.admin-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.admin-actions button{flex:1 1 150px;min-height:42px;font-size:14px}
+.admin-reset{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:#101a14;border:1px solid #2c7a52;border-radius:12px}
+.admin-reset span{flex:1 1 100%;font-size:13px;color:#cfe9da}
+.admin-reset code{flex:1;font-size:20px;font-weight:800;letter-spacing:.06em;color:#ffd60a;user-select:all}
+@media(min-width:701px){.admin-row{grid-template-columns:1fr auto auto}.admin-actions{grid-column:auto;flex-wrap:nowrap}.admin-actions button{flex:none}.admin-status{justify-self:center}#adminPage{max-width:1100px;margin:0 auto}}
+#adminPage #adminRoleButtons{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px}
+@media(max-width:700px){#adminPage #adminRoleButtons{grid-template-columns:repeat(2,1fr)!important}}
