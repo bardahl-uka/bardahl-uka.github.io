@@ -1180,3 +1180,11 @@ header .brandmark{justify-content:center!important;padding:0!important;gap:0!imp
 header .brandmark img.wordmark{display:block!important;width:auto!important;height:30px!important;max-width:100%!important;order:0!important;margin:0 auto!important;object-fit:contain!important}
 @media(min-width:701px){header .brandmark img.wordmark{height:46px!important}}
 header .sub{margin-top:6px!important}
+
+/* Кнопки выхода: без стрелки. Выход из аккаунта — значок в шапке рядом с палитрой */
+#queuePage .queue-bottom-actions > #leaveBtn::before,.queue-bottom-actions .queue-exit-btn::before,.queue-bottom-actions .queue-exit-btn:before{content:none!important;display:none!important;margin:0!important}
+#headerLogoutBtn{display:none;position:absolute;right:49px;top:50%;transform:translateY(-50%);width:31px;height:31px;min-height:31px;padding:0;align-items:center;justify-content:center;background:#151a20;border:1.5px solid #ff5961;border-radius:9px;color:#ff5961;cursor:pointer;z-index:10}
+#headerLogoutBtn svg{width:17px;height:17px}
+body:has(#app:not(.hidden)) #headerLogoutBtn{display:flex}
+@media(min-width:701px){#headerLogoutBtn{right:75px;top:9px;transform:none;width:52px;height:52px;min-height:52px;background:transparent;border:0;border-radius:50%;filter:drop-shadow(0 0 7px rgba(255,89,97,.55))}#headerLogoutBtn svg{width:30px;height:30px}#headerLogoutBtn:hover,#headerLogoutBtn:focus-visible{filter:drop-shadow(0 0 12px rgba(255,89,97,.9))}}
+body[data-bg-style="kittens"] #headerLogoutBtn{top:27%}
