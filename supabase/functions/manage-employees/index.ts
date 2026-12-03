@@ -154,8 +154,8 @@ Deno.serve(async (req: Request) => {
         return reply(400, { error: "Проверьте электронную почту" });
       }
       if (![1, 2].includes(branch_id)) return reply(400, { error: "Выберите действующий филиал" });
-      if (password && (password.length < 10 || password.length > 128)) {
-        return reply(400, { error: "Пароль должен содержать от 10 до 128 символов" });
+      if (password) {
+        return reply(403, { error: "Смена паролей недоступна руководителю. Обратитесь к администратору платформы" });
       }
 
       const { data: branch, error: branchError } = await admin
@@ -230,23 +230,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "reset_password") {
-      if (target.deleted_at) return reply(400, { error: "Архивированному сотруднику нельзя сбросить пароль" });
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-      const bytes = new Uint8Array(12);
-      crypto.getRandomValues(bytes);
-      const password = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-      const { error: pwError } = await admin.auth.admin.updateUserById(targetId, { password });
-      if (pwError) throw pwError;
-      const { error } = await admin.from("user_profiles")
-        .update({ must_change_password: true }).eq("user_id", targetId);
-      if (error) throw error;
-      await admin.from("employee_audit_log").insert({
-        actor_user_id: actor.user_id,
-        target_user_id: targetId,
-        action: "reset_password",
-        details: { display_name: target.display_name },
-      });
-      return reply(200, { ok: true, password });
+      return reply(403, { error: "Сброс паролей недоступен руководителю. Обратитесь к администратору платформы" });
     }
 
     if (action === "block") {
