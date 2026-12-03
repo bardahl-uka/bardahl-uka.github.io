@@ -311,6 +311,9 @@ $('reportDate').addEventListener('change',scheduleContinuitySave);
 
 const moneyWork=n=>`${Number(n||0).toLocaleString('ru-RU')} ₸`;
 const makeWorkId=()=> (crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+// Время сохранения заказа (created_at) по Алматы, например «14:35»; пусто, если времени нет.
+function orderTimeLabel(o){const t=Date.parse(o&&o.createdAt||'');if(!Number.isFinite(t))return '';return new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Almaty',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t))}
+function orderDateTime(o){const t=orderTimeLabel(o);return t?o.date+' '+t:o.date}
 function workToday(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Almaty',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 // A report date from yesterday must never silently become the date of a new order.
 // Keep the manual date selector for intentional backdated orders during the current day.
@@ -468,7 +471,9 @@ function computeMasterRecords(orders){
 function recordPeriodLabel(key,month){if(!key)return '—';if(!month)return key.split('-').reverse().join('.');const [y,m]=key.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))}
 function renderRecordPair(target,records,showNames=false){if(!target)return;target.replaceChildren();for(const [label,entry,month] of [['Лучший день',records.day,false],['Лучший месяц',records.month,true]]){const tile=document.createElement('div');tile.className='record-tile';const title=document.createElement('span');title.className='record-label';title.textContent=label;const amount=document.createElement('strong');amount.textContent=entry?moneyWork(entry.amount):'—';const date=document.createElement('small');date.textContent=entry?recordPeriodLabel(entry.key,month):'Нет заказов';tile.append(title,amount,date);if(showNames&&entry){const name=document.createElement('div');name.className='record-master';name.textContent=entry.master;tile.append(name)}target.append(tile)}}
 // Ordinary totals include every saved order. Only personal records exclude these October orders.
-function countsForDailyStats(o){return !(String(o.date||'')==='2026-11-12' && normalizeWorkMaster(o.master)==='агеев')}
+// Дневная статистика не считает дни, когда мастера вносили накопленную работу за прошлые периоды одним днём:
+// Драгункин и Овчинников — весь октябрь 2026, Агеев — 12.11.2026. Месяц и год эти заказы считают.
+function countsForDailyStats(o){const master=normalizeWorkMaster(o.master),date=String(o.date||'');return !((date.startsWith('2026-10')&&(master==='драгункин'||master==='овчинников'))||(date==='2026-11-12'&&master==='агеев'))}
 function countsForLeader(o){return true}
 function countsForPersonalRecord(o){const master=normalizeWorkMaster(o.master),date=String(o.date||'');return !((date.startsWith('2026-10')&&(master==='драгункин'||master==='овчинников'))||(date==='2026-11-12'&&master==='агеев'))}
 function leaderBestRecords(orders){
@@ -603,7 +608,7 @@ function drawPersonalWorkReport(){
      historyList.replaceChildren();const q=historySearch.value.trim().toLocaleLowerCase('ru');
      const found=history.filter(o=>[o.car,o.date,o.comment,...(Array.isArray(o.items)?o.items:[]).map(it=>it.name)].join(' ').toLocaleLowerCase('ru').includes(q));
      if(!found.length){const empty=document.createElement('div');empty.className='empty-orders';empty.textContent='За выбранный день заказы не найдены';historyList.append(empty);return}
-     found.forEach(o=>{const card=document.createElement('article');card.className='work-order';const heading=document.createElement('h3');heading.textContent=o.car||'Автомобиль не указан';const meta=document.createElement('div');meta.className='meta';meta.textContent=o.date+' · '+branchLabel(o.branchId)+' · '+o.master+' · '+orderServiceCount(o)+' услуг(и)';const details=document.createElement('div');details.className='detail';details.style.whiteSpace='pre-wrap';details.textContent=(Array.isArray(o.items)?o.items:[]).map(it=>String(it.name||'Услуга')+(workItemCount(it)>1?' × '+workItemCount(it):'')+' — '+moneyWork(it.price)).join('\n');const sum=document.createElement('div');sum.className='sum';sum.textContent='Итого: '+moneyWork(orderSum(o));card.append(heading,meta,details);if(o.comment){const note=document.createElement('div');note.className='detail';note.style.whiteSpace='pre-wrap';note.textContent='Комментарий: '+o.comment;card.append(note)}card.append(sum);historyList.append(card)})
+     found.forEach(o=>{const card=document.createElement('article');card.className='work-order';const heading=document.createElement('h3');heading.textContent=o.car||'Автомобиль не указан';const meta=document.createElement('div');meta.className='meta';meta.textContent=orderDateTime(o)+' · '+branchLabel(o.branchId)+' · '+o.master+' · '+orderServiceCount(o)+' услуг(и)';const details=document.createElement('div');details.className='detail';details.style.whiteSpace='pre-wrap';details.textContent=(Array.isArray(o.items)?o.items:[]).map(it=>String(it.name||'Услуга')+(workItemCount(it)>1?' × '+workItemCount(it):'')+' — '+moneyWork(it.price)).join('\n');const sum=document.createElement('div');sum.className='sum';sum.textContent='Итого: '+moneyWork(orderSum(o));card.append(heading,meta,details);if(o.comment){const note=document.createElement('div');note.className='detail';note.style.whiteSpace='pre-wrap';note.textContent='Комментарий: '+o.comment;card.append(note)}card.append(sum);historyList.append(card)})
    }
    historySearch.addEventListener('input',renderMasterHistory);renderMasterHistory();
    return;
@@ -855,7 +860,7 @@ function historyHint(state,count){const scope=state.period==='all'?'за всё 
 function orderHistoryCard(o,editable){
  const card=document.createElement('article');card.className='work-order';
  const title=document.createElement('h3');title.textContent=o.car||'Автомобиль не указан';
- const meta=document.createElement('div');meta.className='meta';meta.textContent=o.date+' · '+branchLabel(o.branchId)+' · '+(o.master||'Мастер не указан')+' · '+orderServiceCount(o)+' услуг(и)';
+ const meta=document.createElement('div');meta.className='meta';meta.textContent=orderDateTime(o)+' · '+branchLabel(o.branchId)+' · '+(o.master||'Мастер не указан')+' · '+orderServiceCount(o)+' услуг(и)';
  const detail=document.createElement('div');detail.className='detail';detail.textContent=(o.items||[]).map(i=>String(i.name||'Услуга')+(workItemCount(i)>1?' × '+workItemCount(i):'')+' — '+moneyWork(i.price)).join(' • ');
  const sum=document.createElement('div');sum.className='sum';sum.textContent='Итого: '+moneyWork(orderSum(o));card.append(title,meta,detail);
  if(o.comment){const note=document.createElement('div');note.className='detail';note.style.whiteSpace='pre-wrap';note.textContent='Комментарий: '+o.comment;card.append(note)}card.append(sum);
