@@ -960,7 +960,17 @@ initializeMainHistory();
 
 initWorkForm();$('orderDate').value=workToday();
 restoreSession();
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+// Автообновление: пока приложение открыто, раз в минуту и при возврате в него проверяем новую версию.
+// Если ничего не набирается и нет черновика заказа, страница перезагружается сама; иначе показываем кнопку «Обновить».
+if('serviceWorker' in navigator){(function(){
+ let had=!!navigator.serviceWorker.controller,reloading=false,banner=null;
+ const busy=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='button'&&a.type!=='checkbox')return true;try{if(($('orderCar')&&$('orderCar').value.trim())||($('workComment')&&$('workComment').value.trim())||(typeof workCart!=='undefined'&&workCart.length))return true}catch(e){}return false};
+ const showBanner=()=>{if(banner||reloading)return;banner=document.createElement('div');banner.setAttribute('role','status');banner.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#1b1d1f;border:1px solid #ffd21a;border-radius:12px;color:#fff;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';const t=document.createElement('span');t.textContent='Доступна новая версия';const b=document.createElement('button');b.type='button';b.textContent='Обновить';b.style.cssText='min-height:34px;padding:0 14px;border:0;border-radius:9px;background:#ffd21a;color:#111;font:800 14px system-ui,sans-serif;cursor:pointer';b.onclick=()=>{reloading=true;location.reload()};banner.append(t,b);document.body.appendChild(banner)};
+ const apply=()=>{if(reloading)return;if(busy())showBanner();else{reloading=true;location.reload()}};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}apply()});
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{const check=()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})};setInterval(check,60000);document.addEventListener('visibilitychange',check);window.addEventListener('focus',check);window.addEventListener('online',check)}).catch(()=>{})});
+ setInterval(()=>{if(banner&&!busy()){reloading=true;location.reload()}},4000);
+})();}
 
 
 /* ===== Администратор платформы: страница «Аккаунты» ===== */
