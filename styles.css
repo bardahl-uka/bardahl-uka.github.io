@@ -1301,11 +1301,11 @@ html body #adminPage .admin-main b{font-size:15px!important;line-height:1.25!imp
 html body #adminPage .admin-main small{font-size:12px!important;line-height:1.3!important}
 html body #adminPage .admin-meta{color:#8d949a!important}
 html body #adminPage .admin-status{font-size:11px!important;padding:2px 8px!important}
-html body #adminPage .admin-actions{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important;grid-column:1/-1!important}
+html body #adminPage .admin-actions{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;grid-column:1/-1!important}
 html body #adminPage .admin-actions button{min-height:32px!important;height:32px!important;padding:0 2px!important;font-size:12.5px!important;border-radius:9px!important;flex:none!important}
 html body #adminPage .admin-row.is-archived .admin-actions{grid-template-columns:repeat(2,1fr)!important}
 @media(min-width:701px){
  html body #adminPage .admin-row{grid-template-columns:1fr auto auto!important}
- html body #adminPage .admin-actions{grid-column:auto!important;grid-template-columns:repeat(3,92px)!important}
+ html body #adminPage .admin-actions{grid-column:auto!important;grid-template-columns:repeat(4,92px)!important}
  html body #adminPage .admin-row.is-archived .admin-actions{grid-template-columns:repeat(2,110px)!important}
 }
