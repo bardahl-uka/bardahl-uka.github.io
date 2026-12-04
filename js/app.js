@@ -961,7 +961,6 @@ initializeMainHistory();
 initWorkForm();$('orderDate').value=workToday();
 restoreSession();
 // Номер версии внизу страницы: по нему видно, какая версия сейчас загружена.
-document.addEventListener('DOMContentLoaded',()=>{try{caches.keys().then(k=>{const n=k.filter(x=>x.startsWith('bardahl-combined-')).sort().pop();const e=document.getElementById('appVersion');if(e&&n)e.textContent='версия '+n.replace('bardahl-combined-','')}).catch(()=>{})}catch(e){}});
 // Автообновление: пока приложение открыто, раз в минуту и при возврате в него проверяем новую версию.
 // Если ничего не набирается и нет черновика заказа, страница перезагружается сама; иначе показываем кнопку «Обновить».
 if('serviceWorker' in navigator){(function(){
