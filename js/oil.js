@@ -27,7 +27,12 @@ function fmt(t){if(!t)return'';var d=new Date(t);return d.toLocaleString('ru-RU'
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
 // Кто должен отреагировать: 'acc' — бухгалтер, 'floor' — мастер/руководитель, '' — готово.
-function waitingOn(e){if(e.signed_at)return'';if(e.written_off_at)return'floor';return'acc'}
+// Накладная: бухгалтер отмечает «Прочитано» — и всё. Бочка на розлив: бухгалтер «Списал», потом мастер «Подписал».
+function isBarrel(e){return !!e.bottled_at}
+function waitingOn(e){
+  if(!isBarrel(e))return e.read_at?'':'acc';
+  if(e.signed_at)return'';if(e.written_off_at)return'floor';return'acc';
+}
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
 
 /* ---------- разметка ---------- */
@@ -45,8 +50,13 @@ function ensureDom(){
   var sched=$('schedulePage');
   if(sched&&sched.parentNode)sched.parentNode.insertBefore(page,sched.nextSibling);else tabs.parentNode.appendChild(page);
   var viewer=document.createElement('div');viewer.id='oilViewer';viewer.className='oil-viewer hidden';
-  viewer.innerHTML='<img alt="Накладная"><button type="button" class="secondary" aria-label="Закрыть">✕</button>';
-  viewer.addEventListener('click',function(){viewer.classList.add('hidden');viewer.querySelector('img').removeAttribute('src')});
+  viewer.innerHTML='<img alt="Накладная"><button type="button" class="secondary oil-viewer-close" aria-label="Закрыть">✕</button><button type="button" class="primary oil-viewer-save">📥 Сохранить фото</button>';
+  viewer.addEventListener('click',function(ev){
+    var t=ev.target;
+    if(t.classList.contains('oil-viewer-save')){savePhoto(viewer.querySelector('img').src,viewer.dataset.name||'nakladnaya.jpg',t);return}
+    if(t.tagName==='IMG')return;
+    viewer.classList.add('hidden');viewer.querySelector('img').removeAttribute('src');
+  });
   document.body.appendChild(viewer);
   return true;
 }
@@ -160,10 +170,10 @@ function render(){
 }
 function card(e){
   var w=waitingOn(e),u=urlCache[e.photo_path];
-  var st=w==='acc'?(e.read_at?'Бухгалтер прочитал, ждёт списания':'Ждёт бухгалтера'):w==='floor'?'Списано, ждёт подписи':'Готово';
+  var st=!isBarrel(e)?(e.read_at?'Прочитано':'Ждёт бухгалтера'):w==='acc'?'На розливе, ждёт списания':w==='floor'?'Списано, ждёт подписи':'Готово';
   var cls=w?'wait':'done';
   var h1='<div class="card oil-entry '+cls+'"><div class="oil-entry-top">'+
-    (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">'+(e.photo_path?'фото':'🛢')+'</div>')+
+    (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">'+(e.photo_path?'фото':'🛢')+'</div>')+
     '<div class="oil-entry-main"><b>'+h(e.note||(e.photo_path?'Накладная':'Бочка на розлив'))+'</b><div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
     '<span class="oil-status '+cls+'">'+st+'</span></div></div><ul class="oil-steps">';
   if(e.read_at)h1+='<li>👁 Прочитано — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</li>';
@@ -171,18 +181,17 @@ function card(e){
   if(e.written_off_at)h1+='<li>✅ Списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</li>';
   if(e.signed_at)h1+='<li>✍️ Подписал, на бочке «Списано» — '+h(short(e.signed_by_name))+', '+fmt(e.signed_at)+'</li>';
   h1+='</ul><div class="oil-actions">';
-  if(isAcc()&&!e.written_off_at){
-    if(!e.read_at)h1+='<button type="button" class="secondary" data-act="read" data-id="'+e.id+'">Прочитано</button>';
-    h1+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий к списанию (необязательно)"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">Списал</button>';
-  }
-  if(isFloor()&&!e.written_off_at&&!e.bottled_at)h1+='<button type="button" class="secondary" data-act="bottle" data-id="'+e.id+'">Поставили на розлив</button>';
-  if(isFloor()&&e.written_off_at&&!e.signed_at)h1+='<button type="button" class="primary" data-act="sign" data-id="'+e.id+'">Подписал (на бочке «Списано»)</button>';
+  if(isAcc()&&!isBarrel(e)&&!e.read_at)h1+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
+  if(isAcc()&&isBarrel(e)&&!e.written_off_at)h1+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий к списанию (необязательно)"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">Списал</button>';
+  if(u)h1+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
+  if(isFloor()&&isBarrel(e)&&e.written_off_at&&!e.signed_at)h1+='<button type="button" class="primary" data-act="sign" data-id="'+e.id+'">Подписал (на бочке «Списано»)</button>';
   if(myRole()==='admin')h1+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
   return h1+'</div></div>';
 }
 function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;render()})});
-  Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.classList.remove('hidden')})});
+  Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
+  Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
   var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Фото накладной'});
   var s=$('oilSend');if(s)s.addEventListener('click',function(){send(false)});
@@ -227,6 +236,21 @@ async function send(bottled){
     await load();render();
   }catch(e){say('Не удалось отправить: '+(e.message||e))}
   finally{busy=false;var b2=$(bottled?'oilBottle':'oilSend');if(b2){b2.disabled=false;b2.textContent=label}}
+}
+// Сохранить фото: на телефоне — через «Поделиться» (там есть «Сохранить изображение»), на ПК — скачивание файла.
+async function savePhoto(url,name,btn){
+  var old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Готовим…'}
+  try{
+    var res=await fetch(url);if(!res.ok)throw new Error('Фото не загрузилось');
+    var blob=await res.blob(),file=null;
+    try{file=new File([blob],name,{type:blob.type||'image/jpeg'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+      try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}
+    }
+    var a=document.createElement('a'),o=URL.createObjectURL(blob);a.href=o;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(o)},4000);
+  }catch(e){say('Не удалось сохранить: '+(e.message||e))}
+  finally{if(btn){btn.disabled=false;btn.textContent=old}}
 }
 // Уменьшаем фото до 1600 px по длинной стороне: быстрее отправка, меньше места.
 function shrink(file){

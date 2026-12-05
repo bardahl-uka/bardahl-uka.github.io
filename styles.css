@@ -1400,7 +1400,7 @@ body.is-staff #tabOil{font-size:17px;font-weight:800;min-height:55px}
 .oil-viewer{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px}
 .oil-viewer.hidden{display:none!important}
 .oil-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
-.oil-viewer button{position:absolute;top:14px;right:14px;width:44px;height:44px;min-height:44px;padding:0;font-size:20px}
+.oil-viewer .oil-viewer-close{position:absolute;top:14px;right:14px;width:44px;height:44px;min-height:44px;padding:0;font-size:20px}.oil-viewer .oil-viewer-save{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);min-height:48px;padding:0 22px;font-size:16px;font-weight:800;white-space:nowrap}
 body.is-accountant #app#app>.row.row.app-tabs>#tabOil#tabOil{min-height:55px;font-size:17px;font-weight:800}
 #adminPage #adminRoleButtons{grid-template-columns:repeat(5,1fr)!important}
 @media(max-width:700px){#adminPage #adminRoleButtons{grid-template-columns:repeat(3,1fr)!important}}
@@ -1411,3 +1411,4 @@ body.is-staff #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:17px!important
 @media(max-width:440px){html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabQueue#tabQueue,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabOrders#tabOrders,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabEmployees#tabEmployees,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabAccounts#tabAccounts,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabSchedule#tabSchedule,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{font-size:12px!important;padding-left:1px!important;padding-right:1px!important}}
 @media(max-width:700px){.oil-alert{font-size:13px;padding:10px 12px;gap:8px}.oil-alert b{display:none}}
 .oil-send-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.oil-send-row{grid-template-columns:1fr}}.oil-hint{margin:0}
+.oil-actions .oil-save{flex:0 1 auto}
