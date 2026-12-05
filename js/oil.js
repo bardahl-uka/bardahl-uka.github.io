@@ -1,8 +1,8 @@
 /* BARDAHL — раздел «Остаток масла» (вместо группы WhatsApp).
    1. Привезли со склада: мастер или руководитель отправляет фото накладной.
-   2. Бухгалтер отмечает «Прочитано», затем «Списал» (можно с комментарием).
-   3. Мастер или руководитель ставит отметку «Подписал»: на бочке написано «Списано».
-   Пока бочка не списана, мастер может отметить «Поставили на розлив».
+      Бухгалтер отмечает «Прочитано» — запись закрыта.
+   2. Поставили бочку на розлив: мастер или руководитель пишет, какую (фото не обязательно).
+      Бухгалтер отмечает «Списал» (можно с комментарием) — запись закрыта.
    Видят мастера, руководитель, бухгалтер и владелец (admin). Менеджеры раздел не видят.
    Уведомление (плашка над вкладками и счётчик на вкладке) висит у всех,
    пока по записи кто-то не отреагировал. База: backend/oil.sql. */
@@ -26,12 +26,13 @@ function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
-// Кто должен отреагировать: 'acc' — бухгалтер, 'floor' — мастер/руководитель, '' — готово.
-// Накладная: бухгалтер отмечает «Прочитано» — и всё. Бочка на розлив: бухгалтер «Списал», потом мастер «Подписал».
+// Кто должен отреагировать: 'acc' — бухгалтер, '' — готово.
+// Накладная: бухгалтер отмечает «Прочитано» — и всё. Бочка на розлив: бухгалтер «Списал» — и всё
+// (мастеру подписывать не нужно: он сам написал, что поставил бочку).
 function isBarrel(e){return !!e.bottled_at}
 function waitingOn(e){
   if(!isBarrel(e))return e.read_at?'':'acc';
-  if(e.signed_at)return'';if(e.written_off_at)return'floor';return'acc';
+  return e.written_off_at?'':'acc';
 }
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
 
@@ -126,8 +127,7 @@ function paintAlert(){
   badge.textContent=String(list.length);badge.classList.toggle('hidden',!list.length);
   if(!list.length){al.classList.add('hidden');return}
   var mine=(isAcc()&&acc)||(isFloor()&&floor);
-  var parts=[];if(acc)parts.push('бухгалтер: '+acc);if(floor)parts.push('подписать: '+floor);
-  al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+list.length+' '+word(list.length)+' ждут ответа · '+parts.join(' · ')+'</span><span class="oil-alert-go">Открыть</span>';
+  al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+list.length+' '+word(list.length)+' '+(list.length%10===1&&list.length%100!==11?'ждёт':'ждут')+' бухгалтера</span><span class="oil-alert-go">Открыть</span>';
   al.classList.toggle('mine',!!mine);
   al.classList.remove('hidden');
 }
@@ -170,7 +170,7 @@ function render(){
 }
 function card(e){
   var w=waitingOn(e),u=urlCache[e.photo_path];
-  var st=!isBarrel(e)?(e.read_at?'Прочитано':'Ждёт бухгалтера'):w==='acc'?'На розливе, ждёт списания':w==='floor'?'Списано, ждёт подписи':'Готово';
+  var st=!isBarrel(e)?(e.read_at?'Прочитано':'Ждёт бухгалтера'):w==='acc'?'На розливе, ждёт списания':'Списано';
   var cls=w?'wait':'done';
   var h1='<div class="card oil-entry '+cls+'"><div class="oil-entry-top">'+
     (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">'+(e.photo_path?'фото':'🛢')+'</div>')+
@@ -184,7 +184,6 @@ function card(e){
   if(isAcc()&&!isBarrel(e)&&!e.read_at)h1+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
   if(isAcc()&&isBarrel(e)&&!e.written_off_at)h1+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий к списанию (необязательно)"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">Списал</button>';
   if(u)h1+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(isFloor()&&isBarrel(e)&&e.written_off_at&&!e.signed_at)h1+='<button type="button" class="primary" data-act="sign" data-id="'+e.id+'">Подписал (на бочке «Списано»)</button>';
   if(myRole()==='admin')h1+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
   return h1+'</div></div>';
 }
