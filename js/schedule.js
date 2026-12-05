@@ -664,8 +664,8 @@ function renderRoster(){
 
 /* ---------- вкладка ---------- */
 
-var OTHER_PAGES=['queuePage','ordersPage','employeesPage','adminPage'];
-var OTHER_TABS=['tabQueue','tabOrders','tabEmployees','tabAccounts'];
+var OTHER_PAGES=['queuePage','ordersPage','employeesPage','adminPage','oilPage'];
+var OTHER_TABS=['tabQueue','tabOrders','tabEmployees','tabAccounts','tabOil'];
 
 function setTab(el,active){
   if(!el) return;

@@ -1350,3 +1350,63 @@ html body.is-leader:not([data-bg-style="kittens"]) header .brandmark img,html bo
 }
 /* Managers: «График мастеров» icon as large as «Очередь» */
 html body.is-manager #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule::before{flex-basis:25px!important;width:25px!important;height:25px!important}
+
+/* ===== Остаток масла ===== */
+html body #app#app>.row.row.app-tabs>#tabOil#tabOil{--tab-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M7%202h10l1.2%203.2c.5%201.3.8%202.7.8%204.1v5.4c0%201.4-.3%202.8-.8%204.1L17%2022H7l-1.2-3.2C5.3%2017.5%205%2016.1%205%2014.7V9.3c0-1.4.3-2.8.8-4.1zM5%207.6h14V9H5zM5%2015h14v1.4H5z%22/%3E%3C/svg%3E");order:5!important;position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+html body #app#app>.row.row.app-tabs>#tabOil#tabOil.hidden{display:none!important}
+html body #app#app>.row.row.app-tabs>#tabOil#tabOil::before{content:""!important;display:block!important;flex:0 0 22px;width:22px!important;height:22px!important;background:currentColor!important;-webkit-mask:var(--tab-icon) center/contain no-repeat!important;mask:var(--tab-icon) center/contain no-repeat!important}
+html body #app#app>.row.row.app-tabs>#tabOil#tabOil.secondary::before{background:#ffd21a!important}
+#tabOil .oil-tab-short{display:none}
+@media(max-width:700px){#tabOil .oil-tab-long{display:none}#tabOil .oil-tab-short{display:inline}}
+.oil-badge{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#ff3b45;color:#fff;font-size:12px;font-weight:800;line-height:22px;text-align:center;box-shadow:0 0 0 2px #0b0e11;animation:oilPulse 1.6s ease-in-out infinite}
+.oil-badge.hidden{display:none!important}
+@keyframes oilPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+html body #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{font-size:12px!important;gap:3px!important;padding-left:2px!important;padding-right:2px!important}
+html body.is-leader #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{font-size:18px!important;font-weight:800!important;gap:8px!important;padding-left:6px!important;padding-right:6px!important;min-height:58px!important}
+html body.is-leader #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil::before{flex-basis:24px!important;width:24px!important;height:24px!important}
+@media(max-width:560px){html body.is-leader #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{flex-direction:column!important;font-size:14px!important;gap:4px!important;padding:7px 2px!important;min-height:64px!important;line-height:1.1!important}}
+@media(max-width:360px){html body.is-leader #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{font-size:12.5px!important}html body.is-leader #app#app>.row.row.app-tabs:has(#tabOrders[data-icon="stat"])>#tabOil#tabOil::before{width:21px!important;height:21px!important}}
+body.is-staff #tabOil{font-size:17px;font-weight:800;min-height:55px}
+.oil-alert{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 14px;border-radius:12px;background:rgba(20,22,24,.92);border:1.5px solid #ffd21a;color:#f3f4f5;text-align:left;font-size:14px;line-height:1.3;cursor:pointer;min-height:0}
+.oil-alert.hidden{display:none!important}
+.oil-alert b{color:#ffd21a;white-space:nowrap}
+.oil-alert span:nth-of-type(2){flex:1;min-width:0}
+.oil-alert.mine{border-color:#ff3b45;background:rgba(60,14,18,.92)}
+.oil-alert.mine b{color:#ff8a90}
+.oil-alert-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#ff3b45;animation:oilPulse 1.2s ease-in-out infinite}
+.oil-alert-go{flex:none;padding:5px 10px;border-radius:8px;background:#ffd21a;color:#111;font-weight:800;font-size:13px}
+#oilPage .oil-card h2{margin-top:0}
+.oil-new{display:grid;gap:8px;margin-bottom:12px}
+.oil-file{display:flex;align-items:center;justify-content:center;min-height:52px;border:1.5px dashed #ffd21a;border-radius:12px;color:#ffd21a;font-weight:800;cursor:pointer;text-align:center}
+.oil-file input{display:none}
+.oil-filter{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.oil-entry{border-left:4px solid #ffd21a}
+.oil-entry.done{border-left-color:#36c879;opacity:.88}
+.oil-entry-top{display:flex;gap:12px;align-items:flex-start}
+.oil-thumb{flex:0 0 76px;width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid #2f3438;cursor:zoom-in;background:#101214}
+.oil-thumb-empty{display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;cursor:default}
+.oil-entry-main{flex:1;min-width:0}
+.oil-entry-main b{display:block;font-size:16px;overflow-wrap:anywhere}
+.oil-entry-main .small{margin-top:3px}
+.oil-status{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid #8a7410;color:#ffd60a}
+.oil-status.done{border-color:#2c7a52;color:#36c879}
+.oil-steps{list-style:none;margin:10px 0 0;padding:0;font-size:13px;line-height:1.5;color:#cfd3d6}
+.oil-steps li{overflow-wrap:anywhere}
+.oil-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.oil-actions:empty{display:none}
+.oil-actions button{flex:1 1 160px;min-height:42px}
+.oil-actions .oil-wo-note{flex:1 1 100%;margin:0}
+.oil-actions .oil-del{flex:0 0 auto}
+.oil-viewer{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px}
+.oil-viewer.hidden{display:none!important}
+.oil-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.oil-viewer button{position:absolute;top:14px;right:14px;width:44px;height:44px;min-height:44px;padding:0;font-size:20px}
+body.is-accountant #app#app>.row.row.app-tabs>#tabOil#tabOil{min-height:55px;font-size:17px;font-weight:800}
+#adminPage #adminRoleButtons{grid-template-columns:repeat(5,1fr)!important}
+@media(max-width:700px){#adminPage #adminRoleButtons{grid-template-columns:repeat(3,1fr)!important}}
+html body #app#app>.row.row.app-tabs>#tabOil#tabOil{min-height:55px;font-size:clamp(14px,2.2vw,19px);border-radius:13px}
+@media(max-width:420px){html body #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:14px!important;gap:5px;padding-left:4px!important;padding-right:4px!important}}
+body.is-staff #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:17px!important;font-weight:800!important}
+/* Руководитель с 5 вкладками на телефоне: поменьше текст, чтобы «Статистика» влезала */
+@media(max-width:440px){html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabQueue#tabQueue,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabOrders#tabOrders,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabEmployees#tabEmployees,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabAccounts#tabAccounts,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabSchedule#tabSchedule,html body.is-leader #app#app>.row.row.app-tabs:has(#tabOil:not(.hidden)):has(#tabOrders[data-icon="stat"])>#tabOil#tabOil{font-size:12px!important;padding-left:1px!important;padding-right:1px!important}}
+@media(max-width:700px){.oil-alert{font-size:13px;padding:10px 12px;gap:8px}.oil-alert b{display:none}}

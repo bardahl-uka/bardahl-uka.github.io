@@ -41,7 +41,7 @@
  <div class="card admin-card">
   <div class="admin-head"><h2>Аккаунты <span id="adminCount" class="pill">0</span></h2><div class="admin-head-actions"><button type="button" class="secondary" id="adminRefresh">Обновить</button><button type="button" class="primary" id="adminAddBtn">＋ Добавить</button></div></div>
   <input id="adminSearch" type="search" placeholder="Поиск по имени или почте" autocomplete="off">
-  <div id="adminRoleButtons" class="leader-periods" role="group" aria-label="Роль"><button type="button" class="leader-period-btn selected" data-role="all">Все</button><button type="button" class="leader-period-btn" data-role="leader">Руководитель</button><button type="button" class="leader-period-btn" data-role="manager">Менеджеры</button><button type="button" class="leader-period-btn" data-role="master">Мастера</button></div>
+  <div id="adminRoleButtons" class="leader-periods" role="group" aria-label="Роль"><button type="button" class="leader-period-btn selected" data-role="all">Все</button><button type="button" class="leader-period-btn" data-role="leader">Руководитель</button><button type="button" class="leader-period-btn" data-role="manager">Менеджеры</button><button type="button" class="leader-period-btn" data-role="master">Мастера</button><button type="button" class="leader-period-btn" data-role="accountant">Бухгалтер</button></div>
   <div id="adminList"><div class="small">Загрузка списка…</div></div>
  </div>
 </div>
@@ -87,7 +87,7 @@
    <div class="employee-form-col">
     <div class="employee-two"><div><label for="adminLast">Фамилия</label><input id="adminLast" maxlength="50" autocomplete="off" placeholder="Петров"></div><div><label for="adminFirst">Имя</label><input id="adminFirst" maxlength="50" autocomplete="off" placeholder="Иван"></div></div>
     <label for="adminEmail">Email (логин)</label><input id="adminEmail" type="email" autocomplete="off" maxlength="254" placeholder="name@example.com">
-    <div class="employee-two"><div><label for="adminRole">Роль</label><select id="adminRole"><option value="master">Мастер</option><option value="manager">Менеджер</option><option value="leader">Руководитель</option></select></div><div><label for="adminBranch">Филиал</label><select id="adminBranch"><option value="1">Металлургов</option><option value="2">КШТ</option></select></div></div>
+    <div class="employee-two"><div><label for="adminRole">Роль</label><select id="adminRole"><option value="master">Мастер</option><option value="manager">Менеджер</option><option value="leader">Руководитель</option><option value="accountant">Бухгалтер</option></select></div><div><label for="adminBranch">Филиал</label><select id="adminBranch"><option value="1">Металлургов</option><option value="2">КШТ</option></select></div></div>
     <label for="adminPassword" id="adminPasswordLabel">Временный пароль</label>
     <input id="adminPassword" type="text" autocomplete="off" minlength="10" maxlength="128" placeholder="Не менее 10 символов">
     <label class="employee-check"><input type="checkbox" id="adminMustChange" checked><span>Обязательная смена пароля при входе</span></label>
@@ -135,5 +135,5 @@ window.WORK_CATALOG = [
 ];
 </script>
 <script src="js/app.js"></script><script src="js/clock.js"></script><script src="js/backgrounds.js"></script><script src="js/opacity-slider.js"></script><script src="js/rounds-clip.js"></script>
-<script src="js/report-date-sync.js"></script><script src="js/no-zoom.js"></script><script src="js/schedule.js"></script>
+<script src="js/report-date-sync.js"></script><script src="js/no-zoom.js"></script><script src="js/schedule.js"></script><script src="js/oil.js"></script>
 </body></html>

@@ -25,7 +25,7 @@ function envKey(name: string, jsonName: string) {
   }
 }
 
-// Platform administrator: manages accounts of every role (password reset, block, archive).
+// Platform administrator: manages accounts of every role (password reset, block, permanent delete).
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply(405, { error: "Метод не поддерживается" });
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       return reply(200, { accounts: data || [] });
     }
 
-    const ROLES = ["leader", "manager", "master"];
+    const ROLES = ["leader", "manager", "master", "accountant"];
     const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
     if (action === "create") {
