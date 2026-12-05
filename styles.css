@@ -1360,3 +1360,9 @@ html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important
 .ros-add input,.ros-add select,.ros-fire input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .ros-add input[type=date],.ros-fire input[type=date]{display:block;-webkit-appearance:none;appearance:none;text-align:left}
 .ros-hint{color:var(--muted);line-height:1.4;margin-top:-4px}
+
+.ros-add-top{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#1b1e21}
+.ros-title{margin:0 0 8px;font-size:15px;color:var(--muted)}
+.ros-more summary{cursor:pointer;color:var(--muted);font-size:14px;padding:4px 0}
+.ros-more select{margin-top:8px}
+.ros-add-top select,.ros-add-top input[type=text]{width:100%;box-sizing:border-box}

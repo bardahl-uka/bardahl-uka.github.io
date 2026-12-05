@@ -635,18 +635,19 @@ function renderRoster(){
   }).join('');
   var cands=Object.keys(masterInfo).filter(function(id){var m=masterInfo[id]; return m.branch===b&&m.active&&!m.archived&&!inRoster[id]})
     .sort(function(x,y){return masterInfo[x].name.localeCompare(masterInfo[y].name,'ru')});
-  var accOpts='<option value="">Другое имя (ввести вручную)</option>'+cands.map(function(id){return '<option value="'+esc(id)+'">'+esc(masterInfo[id].name)+'</option>'}).join('');
-  var copyOpts='<option value="">Пустой график (выходные)</option>'+ro.names.map(function(nm,i){return '<option value="'+esc(colKey(ro.names,ro.ids,i))+'">'+esc(displayName(b,nm,ro.ids[i]))+'</option>'}).join('');
+  var accOpts=cands.map(function(id){return '<option value="'+esc(id)+'">'+esc(masterInfo[id].name)+'</option>'}).join('')+(cands.length?'<option value="">Нет в списке — ввести имя</option>':'');
+  var copyOpts='<option value="">Не копировать (пустой график)</option>'+ro.names.map(function(nm,i){return '<option value="'+esc(colKey(ro.names,ro.ids,i))+'">'+esc(displayName(b,nm,ro.ids[i]))+'</option>'}).join('');
   el.innerHTML='<div class="sched-modal-box" role="dialog" aria-modal="true" aria-label="Мастера филиала">'+
     '<div class="sched-modal-head"><b>Мастера · '+esc(BRANCHES[b].label)+'</b><button type="button" class="secondary" id="rsClose" aria-label="Закрыть">✕</button></div>'+
-    '<p class="small sched-modal-note">Состав на '+MONTHS[current%12].toLowerCase()+' '+Math.floor(current/12)+'. Изменения действуют с выбранной даты до конца графика (декабрь 2027), прошлые месяцы не меняются. Порядок ↑↓ меняется с этого месяца.</p>'+
-    '<div class="ros-list">'+rowsHtml+'</div>'+
-    '<div class="ros-add"><h3>Принять мастера</h3>'+
-    '<label>Мастер из аккаунтов<select id="rsAcc">'+accOpts+'</select></label>'+(cands.length?'':'<div class="small ros-hint">Все мастера этого филиала уже в графике. Новый мастер появится здесь после создания аккаунта во вкладке «Аккаунты».</div>')+
-    '<label id="rsNameWrap">Фамилия и имя<input type="text" id="rsName" maxlength="60" placeholder="Например: Иванов Пётр" autocomplete="off"></label>'+
-    '<label>Первый рабочий день<input type="date" id="rsDate" min="'+minD+'" max="'+maxD+'" value="'+defaultDate()+'"></label>'+
-    '<label>Смены<select id="rsCopy">'+copyOpts+'</select></label>'+
-    '<button type="button" class="primary" id="rsAdd"'+(busy?' disabled':'')+'>Добавить в график</button></div></div>';
+    '<p class="small sched-modal-note">Состав на '+MONTHS[current%12].toLowerCase()+' '+Math.floor(current/12)+'. Изменения действуют с выбранной даты до конца графика, прошлые месяцы не меняются.</p>'+
+    '<div class="ros-add ros-add-top"><h3>Добавить мастера</h3>'+
+    (cands.length?'<select id="rsAcc" aria-label="Мастер">'+accOpts+'</select>':'<input type="hidden" id="rsAcc" value="">')+
+    '<input type="text" id="rsName" maxlength="60" placeholder="Фамилия и имя, например: Иванов Пётр" autocomplete="off" aria-label="Фамилия и имя">'+
+    '<label>С какого дня<input type="date" id="rsDate" min="'+minD+'" max="'+maxD+'" value="'+defaultDate()+'"></label>'+
+    '<details class="ros-more"><summary>Скопировать смены у другого мастера</summary><select id="rsCopy" aria-label="Смены">'+copyOpts+'</select></details>'+
+    '<button type="button" class="primary" id="rsAdd"'+(busy?' disabled':'')+'>Добавить</button></div>'+
+    '<h3 class="ros-title">Сейчас в графике</h3>'+
+    '<div class="ros-list">'+rowsHtml+'</div></div>';
   el.classList.remove('hidden'); document.body.style.overflow='hidden';
   $('rsClose').addEventListener('click',closeRoster);
   el.onclick=function(ev){ if(ev.target===el) closeRoster() };
@@ -655,8 +656,8 @@ function renderRoster(){
   el.querySelectorAll('[data-fire]').forEach(function(x){x.addEventListener('click',function(){rosterFire=Number(x.dataset.fire); renderRoster()})});
   var fo=$('rsFireOk'); if(fo) fo.addEventListener('click',function(){dismissMaster(rosterFire,$('rsFireDate').value)});
   var fn=$('rsFireNo'); if(fn) fn.addEventListener('click',function(){rosterFire=null; renderRoster()});
-  var acc=$('rsAcc'), nameWrap=$('rsNameWrap');
-  function syncName(){ nameWrap.style.display=acc.value?'none':'' }
+  var acc=$('rsAcc'), nameEl=$('rsName');
+  function syncName(){ nameEl.style.display=acc.value?'none':'' }
   acc.addEventListener('change',syncName); syncName();
   $('rsAdd').addEventListener('click',function(){hireMaster($('rsAcc').value,$('rsName').value,$('rsDate').value,$('rsCopy').value)});
 }
