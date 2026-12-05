@@ -156,6 +156,15 @@ function parseCell(v){
   return m?{s:m[1],p:!!m[2]}:{s:'',p:false};
 }
 // Сохранённый руководителем месяц; если его нет — выданный ранее график из SEEDS.
+// Подписи мастеров: из последнего сохранённого графика филиала (обновляются при переименовании аккаунта), иначе из кода.
+function scheduleNames(b){
+  var base=BRANCHES[b].names, best=null;
+  Object.keys(saved).forEach(function(k){
+    var x=saved[k]; if(Number(x.branch_id)!==Number(b)||!Array.isArray(x.names)||x.names.length!==base.length) return;
+    if(!best||String(x.updated_at||'')>String(best.updated_at||'')) best=x;
+  });
+  return best?best.names.map(String):base;
+}
 function getSaved(b,key){
   return saved[b+'|'+key]||SEEDS[b+'|'+key]||null;
 }
@@ -328,7 +337,7 @@ async function saveMonth(){
   busy=true; render();
   var b=branch, rows=work||getRows(b,current), key=monthKey(current);
   try{
-    var row={branch_id:b,month:key,names:BRANCHES[b].names,days:daysObject(b,rows),updated_at:new Date().toISOString()};
+    var row={branch_id:b,month:key,names:scheduleNames(b),days:daysObject(b,rows),updated_at:new Date().toISOString()};
     try{ if(typeof profile!=='undefined'&&profile&&profile.user_id) row.updated_by=profile.user_id }catch(e){}
     var r=await c.from(TABLE).upsert(row,{onConflict:'branch_id,month'}).select('branch_id,month,names,days,updated_at').single();
     if(r.error) throw r.error;
@@ -381,7 +390,7 @@ function statusHtml(leader,sv){
 function render(){
   var page=$('schedulePage'); if(!page) return;
   var wrap=page.querySelector('.table-wrap'), keepScroll=wrap?wrap.scrollLeft:0;
-  var leader=isLeaderNow(), admin=isAdminNow(), b=branch, NAMES=BRANCHES[b].names;
+  var leader=isLeaderNow(), admin=isAdminNow(), b=branch, NAMES=scheduleNames(b);
   var year=Math.floor(current/12), month=current%12, key=monthKey(current);
   var dbSaved=saved[b+'|'+key], sv=getSaved(b,key);
   var rows=work||getRows(b,current), status=statusHtml(leader,sv);
