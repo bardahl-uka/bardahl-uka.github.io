@@ -18,7 +18,8 @@ function client(){try{return typeof db!=='undefined'&&db?db:null}catch(e){return
 function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){return null}}
 function myRole(){var p=prof();return p&&p.role||''}
 function canSee(){return ROLES_SEE.indexOf(myRole())>=0}
-function isAcc(){var r=myRole();return r==='accountant'||r==='admin'}
+// Кнопки «Прочитано» и «Списал» — только у бухгалтера (владелец их не видит).
+function isAcc(){return myRole()==='accountant'}
 function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'}
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
