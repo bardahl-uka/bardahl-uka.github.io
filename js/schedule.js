@@ -114,6 +114,7 @@ var WEEKDAYS=['вс','пн','вт','ср','чт','пт','сб'];
 var TABLE='master_schedule';
 
 var cache={};        // рассчитанные месяцы: 'филиал|индекс' -> строки
+var slotNames={};    // филиал -> {номер строки графика: имя мастера из базы}
 var fullNames={};    // полные имена мастеров из базы: филиал -> [display_name]
 var saved={};        // сохранённые руководителем месяцы: 'филиал|ГГГГ-ММ' -> {branch_id,month,names,days,updated_at}
 var storageError=null;
@@ -278,7 +279,8 @@ function client(){
 }
 function normName(v){return String(v||'').toLowerCase().replace(/ё/g,'е').trim()}
 // Короткая подпись графика («Ударцев А.») -> полное имя мастера из базы («Ударцев Александр»).
-function displayName(b,short){
+function displayName(b,short,idx){
+  if(slotNames[b]&&typeof idx==='number'&&slotNames[b][idx]) return slotNames[b][idx];
   var list=fullNames[b]||[], p=normName(short).split(/\s+/), sur=p[0]||'', ini=(p[1]||'').charAt(0);
   function parts(n){var q=normName(n).split(/\s+/);return {s:q[0]||'',i:(q[1]||'').charAt(0)}}
   var same=list.filter(function(n){return parts(n).s===sur});
@@ -288,8 +290,8 @@ function displayName(b,short){
   return near.length===1?near[0]:short;
 }
 // ПК: «Фамилия Имя» полностью, телефон: «Фамилия И.»
-function nameHtml(b,short){
-  var full=displayName(b,short), q=String(full).trim().split(/\s+/);
+function nameHtml(b,short,idx){
+  var full=displayName(b,short,idx), q=String(full).trim().split(/\s+/);
   var compact=q.length>1?q[0]+' '+q[1].charAt(0).toUpperCase()+'.':full;
   return '<span class="nm-full">'+esc(full)+'</span><span class="nm-short">'+esc(compact)+'</span>';
 }
@@ -297,9 +299,9 @@ async function loadMasterNames(){
   var c=client(); fullNames={};
   if(!c) return;
   try{
-    var r=await c.rpc('schedule_master_names');
+    slotNames={}; var r=await c.rpc('schedule_master_names');
     if(r.error||!Array.isArray(r.data)) return;
-    r.data.forEach(function(x){var b=Number(x.branch_id); (fullNames[b]=fullNames[b]||[]).push(x.display_name)});
+    r.data.forEach(function(x){var b=Number(x.branch_id); (fullNames[b]=fullNames[b]||[]).push(x.display_name); if(x.schedule_slot!==null&&x.schedule_slot!==undefined){(slotNames[b]=slotNames[b]||{})[Number(x.schedule_slot)]=x.display_name}});
   }catch(e){}
 }
 async function loadSaved(){
@@ -360,6 +362,7 @@ function myRowIndex(names){
   try{
     if(typeof me!=='string'||!me) return -1;
     var name=me.toLowerCase();
+    for(var j=0;j<names.length;j++){ if(slotNames[branch]&&slotNames[branch][j]&&slotNames[branch][j].toLowerCase()===name) return j }
     for(var i=0;i<names.length;i++){
       if(name.indexOf(names[i].split(' ')[0].toLowerCase())>=0) return i;
     }
@@ -389,7 +392,7 @@ function render(){
   }).join('')+'</tr>';
 
   var body=NAMES.map(function(name,i){
-    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+nameHtml(b,name)+'</th>'+rows.map(function(r){
+    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+nameHtml(b,name,i)+'</th>'+rows.map(function(r){
       var s=r.shifts[i], t=(r.day===todayDay?' today':'');
       var attr=leader?' data-day="'+r.day+'" data-master="'+i+'"':'';
       if(!s) return '<td class="off'+t+'"'+attr+'>В</td>';
