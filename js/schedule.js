@@ -642,7 +642,7 @@ function renderRoster(){
     '<p class="small sched-modal-note">Состав на '+MONTHS[current%12].toLowerCase()+' '+Math.floor(current/12)+'. Изменения действуют с выбранной даты до конца графика (декабрь 2027), прошлые месяцы не меняются. Порядок ↑↓ меняется с этого месяца.</p>'+
     '<div class="ros-list">'+rowsHtml+'</div>'+
     '<div class="ros-add"><h3>Принять мастера</h3>'+
-    '<label>Мастер из аккаунтов<select id="rsAcc">'+accOpts+'</select></label>'+
+    '<label>Мастер из аккаунтов<select id="rsAcc">'+accOpts+'</select></label>'+(cands.length?'':'<div class="small ros-hint">Все мастера этого филиала уже в графике. Новый мастер появится здесь после создания аккаунта во вкладке «Аккаунты».</div>')+
     '<label id="rsNameWrap">Фамилия и имя<input type="text" id="rsName" maxlength="60" placeholder="Например: Иванов Пётр" autocomplete="off"></label>'+
     '<label>Первый рабочий день<input type="date" id="rsDate" min="'+minD+'" max="'+maxD+'" value="'+defaultDate()+'"></label>'+
     '<label>Смены<select id="rsCopy">'+copyOpts+'</select></label>'+

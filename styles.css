@@ -1356,3 +1356,7 @@ html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important
 .ros-add h3{margin:0;font-size:16px}
 .ros-add .primary{min-height:46px}
 @media(max-width:480px){.ros-name{font-size:15px}.ros-btns button{padding:0 9px}.ros-main{flex-wrap:wrap}.ros-btns{width:100%;justify-content:flex-end}}
+
+.ros-add input,.ros-add select,.ros-fire input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.ros-add input[type=date],.ros-fire input[type=date]{display:block;-webkit-appearance:none;appearance:none;text-align:left}
+.ros-hint{color:var(--muted);line-height:1.4;margin-top:-4px}
