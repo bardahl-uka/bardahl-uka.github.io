@@ -80,7 +80,7 @@ async function load(){
   paintAlert();
   if(!$('oilPage').classList.contains('hidden'))render();
 }
-function stamp(e){return [e.ack_at,e.created_at].join('|')}
+function stamp(e){return [e.ack_at,e.read_at,e.written_off_at,e.created_at].join('|')}
 async function signUrls(){
   var c=client();if(!c)return;var now=Date.now();
   var need=entries.map(function(e){return e.photo_path}).filter(function(p){return p&&!(urlCache[p]&&urlCache[p].exp>now)});
@@ -175,8 +175,12 @@ function card(e){
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
   out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
     '<div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div></div></div>';
+  if(e.kind==='bottled'&&e.written_off_at)out+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
+  else if(e.kind!=='writeoff'&&e.read_at)out+='<div class="oil-acc">👁 Бухгалтер прочитал — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
   if(done)out+='<div class="oil-ack">👍 Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   out+='<div class="oil-actions">';
+  if(isAcc()&&e.kind==='invoice'&&!e.read_at)out+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
+  if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий (необязательно): например, 210L"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
   if(!done&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил</button>';
   if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
   if(myRole()==='admin')out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
@@ -197,12 +201,13 @@ async function act(b){
   if(busy)return;
   var id=Number(b.dataset.id),a=b.dataset.act,note=null;
   if(a==='delete'&&deleteArm!==id){deleteArm=id;render();setTimeout(function(){if(deleteArm===id){deleteArm=null;render()}},4000);return}
+  if(a==='write_off'){var inp=document.querySelector('.oil-wo-note[data-for="'+id+'"]');note=inp?inp.value.trim():null}
   busy=true;b.disabled=true;lastLocal=Date.now();
   try{
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'👍 Отмечено',delete:'Запись удалена'}[a]||'Готово');
+    say({ack:'👍 Отмечено',read:'Отмечено: прочитано',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}

@@ -174,3 +174,7 @@ drop function if exists public.oil_create(text, text, boolean);
 --   writeoff — только бухгалтер или владелец, текст обязателен.
 -- oil_action(p_id, 'ack'|'delete'): ack — мастер, руководитель, владелец; delete — владелец.
 -- Полный текст обеих функций — в миграции oil_feed_kinds_ack (Supabase → Database → Migrations).
+
+-- ===== Обновление (миграция oil_accountant_marks): отметки бухгалтера на записях =====
+-- oil_action: 'read' — бухгалтер отмечает накладную «Прочитано»; 'write_off' — бухгалтер списывает бочку на розливе
+--   (только kind = 'bottled', можно с комментарием). 👍 (ack) по-прежнему ставят мастер, руководитель, владелец.
