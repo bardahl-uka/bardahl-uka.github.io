@@ -126,3 +126,34 @@ do $$ begin
     alter publication supabase_realtime add table public.oil_entries;
   end if;
 end $$;
+
+-- Обновление: бочку на розлив можно отметить без фото (запись сразу «на розливе», ждёт списания бухгалтером).
+alter table public.oil_entries alter column photo_path drop not null;
+drop function if exists public.oil_create(text, text);
+create or replace function public.oil_create(p_photo_path text default null, p_note text default null, p_bottled boolean default false)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare r text := public.current_app_role(); p public.user_profiles; new_id bigint;
+  v_note text := nullif(left(trim(coalesce(p_note,'')),500),''); v_path text := nullif(trim(coalesce(p_photo_path,'')),'');
+begin
+  if r is null or r not in ('master','leader','admin') then
+    raise exception 'Добавлять записи могут мастер и руководитель' using errcode = '42501';
+  end if;
+  if v_path is not null and v_path not like auth.uid()::text || '/%' then
+    raise exception 'Фото загружено неверно, попробуйте ещё раз';
+  end if;
+  if not coalesce(p_bottled,false) and v_path is null then
+    raise exception 'Сначала сфотографируйте накладную';
+  end if;
+  if coalesce(p_bottled,false) and v_path is null and v_note is null then
+    raise exception 'Напишите, какую бочку поставили';
+  end if;
+  select * into p from public.user_profiles where user_id = auth.uid();
+  insert into public.oil_entries (branch_id, created_by, created_by_name, created_by_role, note, photo_path, bottled_at, bottled_by_name)
+  values (p.branch_id, auth.uid(), p.display_name, r, v_note, v_path,
+          case when coalesce(p_bottled,false) then now() end,
+          case when coalesce(p_bottled,false) then p.display_name end)
+  returning id into new_id;
+  return new_id;
+end $$;
+revoke all on function public.oil_create(text, text, boolean) from public, anon;
+grant execute on function public.oil_create(text, text, boolean) to authenticated;

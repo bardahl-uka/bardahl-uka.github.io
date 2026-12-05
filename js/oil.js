@@ -147,8 +147,9 @@ function render(){
   var html='<div class="card oil-card"><h2>Остаток масла</h2>';
   if(isFloor()){
     html+='<div class="oil-new"><label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Фото накладной</span></label>'+
-      '<input id="oilNote" maxlength="500" placeholder="Что пришло: например, 5W-40, 2 бочки">'+
-      '<button type="button" class="primary" id="oilSend">Отправить накладную</button></div>';
+      '<input id="oilNote" maxlength="500" placeholder="Что пришло или какую бочку поставили: например, 5W-30">'+
+      '<div class="oil-send-row"><button type="button" class="primary" id="oilSend">Отправить накладную</button><button type="button" class="secondary" id="oilBottle">🛢 Поставил бочку на розлив</button></div>'+
+      '<p class="small oil-hint">Накладная — с фото. Бочку на розлив можно отметить и без фото: просто напишите, какую поставили.</p></div>';
   }
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ответа ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='all'?' selected':'')+'" data-f="all">Все</button></div></div>';
   if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
@@ -162,8 +163,8 @@ function card(e){
   var st=w==='acc'?(e.read_at?'Бухгалтер прочитал, ждёт списания':'Ждёт бухгалтера'):w==='floor'?'Списано, ждёт подписи':'Готово';
   var cls=w?'wait':'done';
   var h1='<div class="card oil-entry '+cls+'"><div class="oil-entry-top">'+
-    (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">фото</div>')+
-    '<div class="oil-entry-main"><b>'+h(e.note||'Накладная')+'</b><div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
+    (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">'+(e.photo_path?'фото':'🛢')+'</div>')+
+    '<div class="oil-entry-main"><b>'+h(e.note||(e.photo_path?'Накладная':'Бочка на розлив'))+'</b><div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
     '<span class="oil-status '+cls+'">'+st+'</span></div></div><ul class="oil-steps">';
   if(e.read_at)h1+='<li>👁 Прочитано — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</li>';
   if(e.bottled_at)h1+='<li>🛢 Поставили на розлив — '+h(short(e.bottled_by_name))+', '+fmt(e.bottled_at)+'</li>';
@@ -184,7 +185,8 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.classList.remove('hidden')})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
   var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Фото накладной'});
-  var s=$('oilSend');if(s)s.addEventListener('click',send);
+  var s=$('oilSend');if(s)s.addEventListener('click',function(){send(false)});
+  var sb=$('oilBottle');if(sb)sb.addEventListener('click',function(){send(true)});
 }
 
 /* ---------- действия ---------- */
@@ -203,24 +205,28 @@ async function act(b){
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
 }
-async function send(){
+async function send(bottled){
   if(busy)return;
-  var f=$('oilFile'),file=f&&f.files&&f.files[0];
-  if(!file)return say('Сначала сфотографируйте накладную');
+  var f=$('oilFile'),file=f&&f.files&&f.files[0],note=$('oilNote').value.trim();
+  if(!bottled&&!file)return say('Сначала сфотографируйте накладную');
+  if(bottled&&!file&&!note)return say('Напишите, какую бочку поставили');
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
-  var btn=$('oilSend');busy=true;btn.disabled=true;btn.textContent='Отправляем…';lastLocal=Date.now();
+  var btn=$(bottled?'oilBottle':'oilSend'),label=btn.textContent;busy=true;btn.disabled=true;btn.textContent='Отправляем…';lastLocal=Date.now();
   try{
-    var blob=await shrink(file);
-    var path=p.user_id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
-    var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
-    if(up.error)throw up.error;
-    var r=await client().rpc('oil_create',{p_photo_path:path,p_note:$('oilNote').value.trim()||null});
+    var path=null;
+    if(file){
+      var blob=await shrink(file);
+      path=p.user_id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+      var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+      if(up.error)throw up.error;
+    }
+    var r=await client().rpc('oil_create',{p_photo_path:path,p_note:note||null,p_bottled:!!bottled});
     if(r.error)throw r.error;
-    say('Накладная отправлена');
+    say(bottled?'Отмечено: бочка на розливе':'Накладная отправлена');
     filter='pending';
     await load();render();
   }catch(e){say('Не удалось отправить: '+(e.message||e))}
-  finally{busy=false;var b2=$('oilSend');if(b2){b2.disabled=false;b2.textContent='Отправить накладную'}}
+  finally{busy=false;var b2=$(bottled?'oilBottle':'oilSend');if(b2){b2.disabled=false;b2.textContent=label}}
 }
 // Уменьшаем фото до 1600 px по длинной стороне: быстрее отправка, меньше места.
 function shrink(file){
