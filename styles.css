@@ -1380,3 +1380,8 @@ body.is-leader[data-bg-style="photo1"] header .brandmark img{filter:drop-shadow(
 }
 /* Transparent header must not float over the page while scrolling */
 @media(min-width:701px){body.is-leader[data-bg-style="photo1"] header,body.is-manager[data-bg-style="photo1"] header{position:relative!important;top:auto!important}}
+/* Leader & managers on PC: no black header strip on every background (kittens keeps its own header art) */
+@media(min-width:701px){
+html body.is-leader:not([data-bg-style="kittens"]) header,html body.is-manager:not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;top:auto!important}
+html body.is-leader:not([data-bg-style="kittens"]) header .brandmark img,html body.is-manager:not([data-bg-style="kittens"]) header .brandmark img{filter:drop-shadow(0 2px 8px rgba(0,0,0,.65))}
+}
