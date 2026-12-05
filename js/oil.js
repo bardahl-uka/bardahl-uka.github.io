@@ -150,7 +150,8 @@ function hideOil(){
 }
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
-function kindsForMe(){var k=[];if(isFloor())k.push('invoice','bottled');if(isAcc())k.push('writeoff');return k}
+// Бухгалтер сам записи не пишет: он отмечает «Прочитано» и «Списал» на записях мастеров.
+function kindsForMe(){return isFloor()?['invoice','bottled']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
