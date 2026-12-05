@@ -114,6 +114,8 @@ var WEEKDAYS=['вс','пн','вт','ср','чт','пт','сб'];
 var TABLE='master_schedule';
 
 var cache={};        // рассчитанные месяцы: 'филиал|индекс' -> строки
+var masterInfo={};   // user_id -> {name,branch,active,archived}
+var slotIds={};      // филиал -> {номер строки по умолчанию: user_id}
 var slotNames={};    // филиал -> {номер строки графика: имя мастера из базы}
 var fullNames={};    // полные имена мастеров из базы: филиал -> [display_name]
 var saved={};        // сохранённые руководителем месяцы: 'филиал|ГГГГ-ММ' -> {branch_id,month,names,days,updated_at}
@@ -156,17 +158,29 @@ function parseCell(v){
   return m?{s:m[1],p:!!m[2]}:{s:'',p:false};
 }
 // Сохранённый руководителем месяц; если его нет — выданный ранее график из SEEDS.
-// Подписи мастеров: из последнего сохранённого графика филиала (обновляются при переименовании аккаунта), иначе из кода.
-function scheduleNames(b){
-  var base=BRANCHES[b].names, best=null;
-  Object.keys(saved).forEach(function(k){
-    var x=saved[k]; if(Number(x.branch_id)!==Number(b)||!Array.isArray(x.names)||x.names.length!==base.length) return;
-    if(!best||String(x.updated_at||'')>String(best.updated_at||'')) best=x;
-  });
-  return best?best.names.map(String):base;
-}
 function getSaved(b,key){
   return saved[b+'|'+key]||SEEDS[b+'|'+key]||null;
+}
+// Сохранённая строка месяца подходит, если число колонок в днях совпадает с числом мастеров.
+function aligned(sv){
+  if(!sv||!Array.isArray(sv.names)||!sv.names.length||!sv.days) return false;
+  var k=Object.keys(sv.days); if(!k.length) return false;
+  return Array.isArray(sv.days[k[0]])&&sv.days[k[0]].length===sv.names.length;
+}
+function defaultIds(b){
+  var n=BRANCHES[b].names.length, out=[];
+  for(var i=0;i<n;i++) out.push((slotIds[b]&&slotIds[b][i])||null);
+  return out;
+}
+// Мастера месяца: из сохранённого графика этого месяца, иначе список по умолчанию из кода.
+function monthRoster(b,index){
+  var sv=getSaved(b,monthKey(index));
+  if(aligned(sv)){
+    var ids=Array.isArray(sv.user_ids)&&sv.user_ids.length===sv.names.length?sv.user_ids.map(function(x){return x||null}):
+      (sv.names.length===BRANCHES[b].names.length?defaultIds(b):sv.names.map(function(){return null}));
+    return {names:sv.names.map(String),ids:ids};
+  }
+  return {names:BRANCHES[b].names.slice(),ids:defaultIds(b)};
 }
 
 function build(b,year,month){
@@ -269,15 +283,19 @@ function build(b,year,month){
 
 // Строки месяца: расчёт, поверх него — сохранённые (или выданные ранее) смены.
 function getRows(b,index){
-  var ck=b+'|'+index, names=BRANCHES[b].names;
+  var ck=b+'|'+index;
   if(!cache[ck]) cache[ck]=build(b,Math.floor(index/12),index%12);
   var sv=getSaved(b,monthKey(index));
+  if(!aligned(sv)) return cache[ck];
+  var n=sv.names.length;
   return cache[ck].map(function(r){
-    var arr=sv&&sv.days?sv.days[String(r.day)]:null;
-    if(!arr||arr.length!==names.length) return r;
-    var shifts=[],priorities=[];
-    arr.forEach(function(v){var c=parseCell(v);shifts.push(c.s);priorities.push(c.p)});
-    return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:shifts,priorities:priorities};
+    var arr=sv.days[String(r.day)], shifts=[],priorities=[],off=[];
+    for(var i=0;i<n;i++){
+      var v=arr&&arr.length===n?arr[i]:'В';
+      if(v==='—'){shifts.push('');priorities.push(false);off.push(true);continue}
+      var c=parseCell(v);shifts.push(c.s);priorities.push(c.p);off.push(false);
+    }
+    return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:shifts,priorities:priorities,off:off};
   });
 }
 
@@ -288,8 +306,8 @@ function client(){
 }
 function normName(v){return String(v||'').toLowerCase().replace(/ё/g,'е').trim()}
 // Короткая подпись графика («Ударцев А.») -> полное имя мастера из базы («Ударцев Александр»).
-function displayName(b,short,idx){
-  if(slotNames[b]&&typeof idx==='number'&&slotNames[b][idx]) return slotNames[b][idx];
+function displayName(b,short,id){
+  if(id&&masterInfo[id]) return masterInfo[id].name;
   var list=fullNames[b]||[], p=normName(short).split(/\s+/), sur=p[0]||'', ini=(p[1]||'').charAt(0);
   function parts(n){var q=normName(n).split(/\s+/);return {s:q[0]||'',i:(q[1]||'').charAt(0)}}
   var same=list.filter(function(n){return parts(n).s===sur});
@@ -299,18 +317,23 @@ function displayName(b,short,idx){
   return near.length===1?near[0]:short;
 }
 // ПК: «Фамилия Имя» полностью, телефон: «Фамилия И.»
-function nameHtml(b,short,idx){
-  var full=displayName(b,short,idx), q=String(full).trim().split(/\s+/);
+function nameHtml(b,short,id){
+  var full=displayName(b,short,id), q=String(full).trim().split(/\s+/);
   var compact=q.length>1?q[0]+' '+q[1].charAt(0).toUpperCase()+'.':full;
   return '<span class="nm-full">'+esc(full)+'</span><span class="nm-short">'+esc(compact)+'</span>';
 }
 async function loadMasterNames(){
-  var c=client(); fullNames={};
+  var c=client(); fullNames={}; masterInfo={}; slotIds={}; slotNames={};
   if(!c) return;
   try{
-    slotNames={}; var r=await c.rpc('schedule_master_names');
+    var r=await c.rpc('schedule_master_names');
     if(r.error||!Array.isArray(r.data)) return;
-    r.data.forEach(function(x){var b=Number(x.branch_id); (fullNames[b]=fullNames[b]||[]).push(x.display_name); if(x.schedule_slot!==null&&x.schedule_slot!==undefined){(slotNames[b]=slotNames[b]||{})[Number(x.schedule_slot)]=x.display_name}});
+    r.data.forEach(function(x){
+      var b=Number(x.branch_id);
+      (fullNames[b]=fullNames[b]||[]).push(x.display_name);
+      if(x.user_id) masterInfo[x.user_id]={name:x.display_name,branch:b,active:x.is_active!==false,archived:!!x.archived};
+      if(x.user_id&&x.schedule_slot!==null&&x.schedule_slot!==undefined){(slotIds[b]=slotIds[b]||{})[Number(x.schedule_slot)]=x.user_id}
+    });
   }catch(e){}
 }
 async function loadSaved(){
@@ -318,28 +341,28 @@ async function loadSaved(){
   var c=client();
   if(!c){saved={};storageError=new Error('нет подключения к базе');return}
   try{
-    var r=await c.from(TABLE).select('branch_id,month,names,days,updated_at').gte('month',monthKey(MIN_INDEX));
+    var r=await c.from(TABLE).select('branch_id,month,names,user_ids,days,updated_at').gte('month',monthKey(MIN_INDEX));
     if(r.error) throw r.error;
     saved={};
     (r.data||[]).forEach(function(x){saved[Number(x.branch_id)+'|'+x.month]=x});
     storageError=null;
   }catch(e){saved={};storageError=e}
 }
-function daysObject(b,rows){
+function daysObject(rows){
   var out={};
   rows.forEach(function(r){
-    out[String(r.day)]=BRANCHES[b].names.map(function(_,i){return r.shifts[i]?r.shifts[i]+(r.priorities[i]?'к':''):'В'});
+    out[String(r.day)]=r.shifts.map(function(_,i){return r.off&&r.off[i]?'—':(r.shifts[i]?r.shifts[i]+(r.priorities[i]?'к':''):'В')});
   });
   return out;
 }
 async function saveMonth(){
   var c=client(); if(!c||busy||!isLeaderNow()) return;
   busy=true; render();
-  var b=branch, rows=work||getRows(b,current), key=monthKey(current);
+  var b=branch, rows=work||getRows(b,current), key=monthKey(current), ro=monthRoster(b,current);
   try{
-    var row={branch_id:b,month:key,names:scheduleNames(b),days:daysObject(b,rows),updated_at:new Date().toISOString()};
+    var row={branch_id:b,month:key,names:ro.names,user_ids:ro.ids,days:daysObject(rows),updated_at:new Date().toISOString()};
     try{ if(typeof profile!=='undefined'&&profile&&profile.user_id) row.updated_by=profile.user_id }catch(e){}
-    var r=await c.from(TABLE).upsert(row,{onConflict:'branch_id,month'}).select('branch_id,month,names,days,updated_at').single();
+    var r=await c.from(TABLE).upsert(row,{onConflict:'branch_id,month'}).select('branch_id,month,names,user_ids,days,updated_at').single();
     if(r.error) throw r.error;
     saved[b+'|'+key]=r.data||row; cache={}; work=null;
     say('График сохранён');
@@ -390,19 +413,22 @@ function statusHtml(leader,sv){
 function render(){
   var page=$('schedulePage'); if(!page) return;
   var wrap=page.querySelector('.table-wrap'), keepScroll=wrap?wrap.scrollLeft:0;
-  var leader=isLeaderNow(), admin=isAdminNow(), b=branch, NAMES=scheduleNames(b);
+  var leader=isLeaderNow(), admin=isAdminNow(), b=branch, RO=monthRoster(b,current), NAMES=RO.names;
   var year=Math.floor(current/12), month=current%12, key=monthKey(current);
   var dbSaved=saved[b+'|'+key], sv=getSaved(b,key);
   var rows=work||getRows(b,current), status=statusHtml(leader,sv);
-  var today=todayParts(), todayDay=(today.y===year&&today.m===month)?today.d:0, mine=myRowIndex(NAMES);
+  var today=todayParts(), todayDay=(today.y===year&&today.m===month)?today.d:0, mine=-1;
+  try{ if(typeof profile!=='undefined'&&profile&&profile.user_id) mine=RO.ids.indexOf(profile.user_id) }catch(e){}
+  if(mine<0&&!RO.ids.some(Boolean)) mine=myRowIndex(NAMES);
 
   var head='<tr><th class="name">Мастер</th>'+rows.map(function(r){
     return '<th class="'+(r.weekend?'we ':'')+(r.day===todayDay?'today':'')+'"><span>'+WEEKDAYS[r.weekday]+'</span><b>'+r.day+'</b></th>';
   }).join('')+'</tr>';
 
   var body=NAMES.map(function(name,i){
-    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+nameHtml(b,name,i)+'</th>'+rows.map(function(r){
+    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+nameHtml(b,name,RO.ids[i])+'</th>'+rows.map(function(r){
       var s=r.shifts[i], t=(r.day===todayDay?' today':'');
+      if(r.off&&r.off[i]) return '<td class="na'+t+'" title="Не работает в эти дни">—</td>';
       var attr=leader?' data-day="'+r.day+'" data-master="'+i+'"':'';
       if(!s) return '<td class="off'+t+'"'+attr+'>В</td>';
       return '<td class="w'+(r.weekend?' we':'')+(r.priorities[i]?' pr':'')+t+'"'+attr+'>'+s+(r.priorities[i]?'к':'')+'</td>';
@@ -419,7 +445,8 @@ function render(){
   if(leader){
     actions='<div class="sched-actions">'+
       '<button type="button" class="primary" id="schedSave"'+(busy||!client()?' disabled':'')+'>'+(dbSaved?'Сохранить изменения':'Сохранить график')+'</button>'+
-      (dbSaved?'<button type="button" class="secondary" id="schedReset"'+(busy?' disabled':'')+'>Вернуть расчёт</button>':'')+
+      '<button type="button" class="secondary" id="schedRoster"'+(busy?' disabled':'')+'>Мастера</button>'+
+      (dbSaved&&canReset(b,dbSaved)?'<button type="button" class="secondary" id="schedReset"'+(busy?' disabled':'')+'>Вернуть расчёт</button>':'')+
     '</div>';
   }
 
@@ -440,6 +467,7 @@ function render(){
   if(leader){
     var sb=$('schedSave'); if(sb) sb.addEventListener('click',saveMonth);
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
+    var mb=$('schedRoster'); if(mb) mb.addEventListener('click',openRoster);
     page.querySelectorAll('td[data-day]').forEach(function(td){td.addEventListener('click',function(){editCell(td)})});
   }
   if(leader||admin) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
@@ -449,7 +477,7 @@ function editCell(td){
   if(busy||!isLeaderNow()) return;
   var day=Number(td.dataset.day), i=Number(td.dataset.master);
   if(!work) work=getRows(branch,current).map(function(r){
-    return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:r.shifts.slice(),priorities:r.priorities.slice()};
+    return {day:r.day,weekday:r.weekday,weekend:r.weekend,shifts:r.shifts.slice(),priorities:r.priorities.slice(),off:(r.off||[]).slice()};
   });
   var row=work.filter(function(r){return r.day===day})[0]; if(!row) return;
   var cur=row.shifts[i]?row.shifts[i]+(row.priorities[i]?'к':''):'В';
@@ -474,6 +502,165 @@ function switchBranch(id){
   render();
 }
 
+/* ---------- состав мастеров: приём, увольнение, порядок ---------- */
+
+// «Вернуть расчёт» имеет смысл только пока состав мастеров стандартный.
+function canReset(b,row){
+  if(!aligned(row)||row.names.length!==BRANCHES[b].names.length) return false;
+  return !Object.keys(row.days).some(function(d){return row.days[d].indexOf('—')>=0});
+}
+function colKey(names,ids,i){return ids&&ids[i]?'id:'+ids[i]:'nm:'+normName(names[i])}
+function colIndex(snap,key){
+  for(var i=0;i<snap.names.length;i++) if(colKey(snap.names,snap.ids,i)===key) return i;
+  return -1;
+}
+function monthSnapshot(b,index){
+  var ro=monthRoster(b,index);
+  return {index:index,key:monthKey(index),names:ro.names.slice(),ids:ro.ids.slice(),days:daysObject(getRows(b,index))};
+}
+function dateParts(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||'')); if(!m) return null;
+  var y=+m[1], mo=+m[2]-1, d=+m[3], t=new Date(y,mo,d);
+  if(t.getFullYear()!==y||t.getMonth()!==mo||t.getDate()!==d) return null;
+  var idx=y*12+mo; if(idx<MIN_INDEX||idx>MAX_INDEX) return null;
+  return {y:y,m:mo,d:d,index:idx};
+}
+function shortLabel(full){
+  var q=String(full||'').trim().split(/\s+/);
+  return q.length>1?q[0]+' '+q[1].charAt(0).toUpperCase()+'.':q[0]||'';
+}
+// Применяет изменение состава к месяцам от startIndex до конца графика одним запросом.
+async function applyRoster(startIndex,mutate,okMsg){
+  var c=client(); if(!c||busy||!isLeaderNow()) return false;
+  busy=true; renderRoster(); var ok=false, b=branch;
+  try{
+    var snaps=[]; for(var ix=startIndex; ix<=MAX_INDEX; ix++) snaps.push(monthSnapshot(b,ix));
+    var err=null; snaps.forEach(function(sn,k){ if(!err) err=mutate(sn,k) });
+    if(err) throw new Error(err);
+    var now=new Date().toISOString(), uid=null;
+    try{ if(typeof profile!=='undefined'&&profile&&profile.user_id) uid=profile.user_id }catch(e){}
+    var rows=snaps.map(function(sn){var r={branch_id:b,month:sn.key,names:sn.names,user_ids:sn.ids,days:sn.days,updated_at:now}; if(uid) r.updated_by=uid; return r});
+    var r=await c.from(TABLE).upsert(rows,{onConflict:'branch_id,month'}).select('branch_id,month,names,user_ids,days,updated_at');
+    if(r.error) throw r.error;
+    (r.data||rows).forEach(function(x){saved[Number(x.branch_id)+'|'+x.month]=x});
+    cache={}; work=null; ok=true; say(okMsg);
+  }catch(e){say('Не удалось изменить график: '+(e&&e.message?e.message:e))}
+  busy=false; render(); renderRoster();
+  return ok;
+}
+function swapCols(sn,a,b2){
+  var t=sn.names[a]; sn.names[a]=sn.names[b2]; sn.names[b2]=t;
+  t=sn.ids[a]; sn.ids[a]=sn.ids[b2]; sn.ids[b2]=t;
+  Object.keys(sn.days).forEach(function(d){var r=sn.days[d]; t=r[a]; r[a]=r[b2]; r[b2]=t});
+}
+function moveMaster(i,dir){
+  var ro=monthRoster(branch,current), j=i+dir; if(j<0||j>=ro.names.length||busy) return;
+  var ka=colKey(ro.names,ro.ids,i), kb=colKey(ro.names,ro.ids,j);
+  applyRoster(current,function(sn){
+    var a=colIndex(sn,ka), b2=colIndex(sn,kb); if(a>=0&&b2>=0) swapCols(sn,a,b2); return null;
+  },'Порядок изменён с '+MONTHS[current%12].toLowerCase()+' '+Math.floor(current/12));
+}
+function dismissMaster(i,dateStr){
+  var dp=dateParts(dateStr); if(!dp){say('Укажите дату последнего рабочего дня (декабрь 2026 – декабрь 2027)');return}
+  var ro=monthRoster(branch,current), key=colKey(ro.names,ro.ids,i), label=displayName(branch,ro.names[i],ro.ids[i]);
+  if(!confirm('Уволить «'+label+'»?\nПоследний рабочий день: '+dp.d+' '+MONTHS[dp.m].toLowerCase()+' '+dp.y+'. После этой даты в графике будет прочерк, а в следующих месяцах мастера не будет. Прошлые месяцы не меняются. Аккаунт мастера в «Аккаунтах» нужно заблокировать отдельно.')) return;
+  applyRoster(dp.index,function(sn,k){
+    var a=colIndex(sn,key); if(a<0) return null;
+    if(k===0){
+      Object.keys(sn.days).forEach(function(d){ if(Number(d)>dp.d) sn.days[d][a]='—' });
+    } else {
+      sn.names.splice(a,1); sn.ids.splice(a,1);
+      Object.keys(sn.days).forEach(function(d){sn.days[d].splice(a,1)});
+    }
+    return null;
+  },'«'+label+'» уволен с '+(dp.d+1>new Date(dp.y,dp.m+1,0).getDate()?'следующего месяца':(dp.d+1)+' '+MONTHS[dp.m].toLowerCase()));
+}
+function hireMaster(accId,manualName,dateStr,copyKey){
+  var dp=dateParts(dateStr); if(!dp){say('Укажите первый рабочий день (декабрь 2026 – декабрь 2027)');return}
+  var name, id=null;
+  if(accId&&masterInfo[accId]){id=accId; name=shortLabel(masterInfo[accId].name)}
+  else{ name=String(manualName||'').trim().replace(/\s+/g,' '); if(name.length<2){say('Выберите мастера из списка или введите фамилию и имя');return} name=shortLabel(name)||name }
+  var key=id?'id:'+id:'nm:'+normName(name);
+  var label=id?masterInfo[id].name:name;
+  if(!confirm('Принять «'+label+'»?\nПервый рабочий день: '+dp.d+' '+MONTHS[dp.m].toLowerCase()+' '+dp.y+'. До этой даты в графике будет прочерк, мастер появится во всех месяцах до конца графика. '+(copyKey?'Смены будут скопированы у выбранного мастера.':'Смены будут пустыми (выходные), их можно проставить нажатием на ячейки.'))) return;
+  applyRoster(dp.index,function(sn,k){
+    if(k===0&&colIndex(sn,key)>=0) return 'Этот мастер уже есть в графике';
+    if(colIndex(sn,key)>=0) return null;
+    var t=copyKey?colIndex(sn,copyKey):-1;
+    sn.names.push(name); sn.ids.push(id);
+    Object.keys(sn.days).forEach(function(d){
+      var row=sn.days[d], cell='В';
+      if(t>=0&&row[t]&&row[t]!=='—') cell=row[t];
+      if(k===0&&Number(d)<dp.d) cell='—';
+      row.push(cell);
+    });
+    return null;
+  },'«'+label+'» добавлен в график');
+}
+
+var rosterOpen=false, rosterFire=null;
+function rosterHost(){
+  var el=$('schedRosterModal');
+  if(!el){el=document.createElement('div'); el.id='schedRosterModal'; el.className='sched-modal hidden'; document.body.appendChild(el)}
+  return el;
+}
+function defaultDate(){
+  var t=todayParts(), y=Math.floor(current/12), m=current%12, d=(t.y===y&&t.m===m)?t.d:1;
+  return y+'-'+pad(m+1)+'-'+pad(d);
+}
+function openRoster(){
+  if(!isLeaderNow()||busy) return;
+  if(work){say('Сначала сохраните изменения в графике');return}
+  rosterOpen=true; rosterFire=null; renderRoster();
+}
+function closeRoster(){
+  rosterOpen=false; rosterFire=null;
+  var el=rosterHost(); el.classList.add('hidden'); el.innerHTML='';
+  document.body.style.overflow='';
+}
+function renderRoster(){
+  var el=rosterHost();
+  if(!rosterOpen){return}
+  var b=branch, ro=monthRoster(b,current), minD='2026-12-01', maxD='2027-12-31';
+  var inRoster={}; ro.ids.forEach(function(x){if(x) inRoster[x]=true});
+  var rowsHtml=ro.names.map(function(nm,i){
+    var label=displayName(b,nm,ro.ids[i]);
+    var fire=rosterFire===i?
+      '<div class="ros-fire"><label>Последний рабочий день<input type="date" id="rsFireDate" min="'+minD+'" max="'+maxD+'" value="'+defaultDate()+'"></label>'+
+      '<div class="ros-fire-btns"><button type="button" class="danger" id="rsFireOk"'+(busy?' disabled':'')+'>Уволить</button><button type="button" class="secondary" id="rsFireNo">Отмена</button></div></div>':'';
+    return '<div class="ros-row"><div class="ros-main"><span class="ros-num">'+(i+1)+'</span><span class="ros-name">'+esc(label)+'</span>'+
+      '<span class="ros-btns"><button type="button" class="secondary" data-up="'+i+'" aria-label="Выше"'+(busy||i===0?' disabled':'')+'>↑</button>'+
+      '<button type="button" class="secondary" data-down="'+i+'" aria-label="Ниже"'+(busy||i===ro.names.length-1?' disabled':'')+'>↓</button>'+
+      '<button type="button" class="secondary" data-fire="'+i+'"'+(busy?' disabled':'')+'>Уволить</button></span></div>'+fire+'</div>';
+  }).join('');
+  var cands=Object.keys(masterInfo).filter(function(id){var m=masterInfo[id]; return m.branch===b&&m.active&&!m.archived&&!inRoster[id]})
+    .sort(function(x,y){return masterInfo[x].name.localeCompare(masterInfo[y].name,'ru')});
+  var accOpts='<option value="">Другое имя (ввести вручную)</option>'+cands.map(function(id){return '<option value="'+esc(id)+'">'+esc(masterInfo[id].name)+'</option>'}).join('');
+  var copyOpts='<option value="">Пустой график (выходные)</option>'+ro.names.map(function(nm,i){return '<option value="'+esc(colKey(ro.names,ro.ids,i))+'">'+esc(displayName(b,nm,ro.ids[i]))+'</option>'}).join('');
+  el.innerHTML='<div class="sched-modal-box" role="dialog" aria-modal="true" aria-label="Мастера филиала">'+
+    '<div class="sched-modal-head"><b>Мастера · '+esc(BRANCHES[b].label)+'</b><button type="button" class="secondary" id="rsClose" aria-label="Закрыть">✕</button></div>'+
+    '<p class="small sched-modal-note">Состав на '+MONTHS[current%12].toLowerCase()+' '+Math.floor(current/12)+'. Изменения действуют с выбранной даты до конца графика (декабрь 2027), прошлые месяцы не меняются. Порядок ↑↓ меняется с этого месяца.</p>'+
+    '<div class="ros-list">'+rowsHtml+'</div>'+
+    '<div class="ros-add"><h3>Принять мастера</h3>'+
+    '<label>Мастер из аккаунтов<select id="rsAcc">'+accOpts+'</select></label>'+
+    '<label id="rsNameWrap">Фамилия и имя<input type="text" id="rsName" maxlength="60" placeholder="Например: Иванов Пётр" autocomplete="off"></label>'+
+    '<label>Первый рабочий день<input type="date" id="rsDate" min="'+minD+'" max="'+maxD+'" value="'+defaultDate()+'"></label>'+
+    '<label>Смены<select id="rsCopy">'+copyOpts+'</select></label>'+
+    '<button type="button" class="primary" id="rsAdd"'+(busy?' disabled':'')+'>Добавить в график</button></div></div>';
+  el.classList.remove('hidden'); document.body.style.overflow='hidden';
+  $('rsClose').addEventListener('click',closeRoster);
+  el.onclick=function(ev){ if(ev.target===el) closeRoster() };
+  el.querySelectorAll('[data-up]').forEach(function(x){x.addEventListener('click',function(){moveMaster(Number(x.dataset.up),-1)})});
+  el.querySelectorAll('[data-down]').forEach(function(x){x.addEventListener('click',function(){moveMaster(Number(x.dataset.down),1)})});
+  el.querySelectorAll('[data-fire]').forEach(function(x){x.addEventListener('click',function(){rosterFire=Number(x.dataset.fire); renderRoster()})});
+  var fo=$('rsFireOk'); if(fo) fo.addEventListener('click',function(){dismissMaster(rosterFire,$('rsFireDate').value)});
+  var fn=$('rsFireNo'); if(fn) fn.addEventListener('click',function(){rosterFire=null; renderRoster()});
+  var acc=$('rsAcc'), nameWrap=$('rsNameWrap');
+  function syncName(){ nameWrap.style.display=acc.value?'none':'' }
+  acc.addEventListener('change',syncName); syncName();
+  $('rsAdd').addEventListener('click',function(){hireMaster($('rsAcc').value,$('rsName').value,$('rsDate').value,$('rsCopy').value)});
+}
+
 /* ---------- вкладка ---------- */
 
 var OTHER_PAGES=['queuePage','ordersPage','employeesPage','adminPage'];
@@ -485,6 +672,7 @@ function setTab(el,active){
   el.classList.toggle('secondary',!active);
 }
 function hideSchedule(){
+  try{ closeRoster() }catch(e){}
   var page=$('schedulePage'); if(page) page.classList.add('hidden');
   setTab($('tabSchedule'),false);
   work=null;

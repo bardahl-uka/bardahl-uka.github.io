@@ -1330,3 +1330,29 @@ html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important
 .sched-table thead th b{font-size:19px!important}
 .sched-table thead th.name{font-size:13px!important}
 }
+
+/* График: ячейки «не работает» и окно «Мастера» (руководитель, админ) */
+.sched-table td.na{background:#0c0d0f;color:#4a5058;font-weight:400}
+.sched-actions #schedRoster{min-width:120px}
+.sched-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.sched-modal.hidden{display:none!important}
+.sched-modal-box{width:min(620px,100%);max-height:calc(100vh - 28px);overflow:auto;background:#141618;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.sched-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sched-modal-head b{font-size:18px;color:var(--yellow)}
+.sched-modal-head button{min-width:44px}
+.sched-modal-note{margin:0 0 12px;line-height:1.4}
+.ros-list{display:flex;flex-direction:column;gap:6px}
+.ros-row{background:#1b1e21;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.ros-main{display:flex;align-items:center;gap:10px}
+.ros-num{width:22px;color:var(--muted);font-weight:700;text-align:right}
+.ros-name{flex:1;min-width:0;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ros-btns{display:flex;gap:6px}
+.ros-btns button{min-height:40px;padding:0 12px;font-size:15px}
+.ros-fire{margin-top:10px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.ros-fire label,.ros-add label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+.ros-fire input,.ros-add input,.ros-add select{min-height:42px;font-size:16px}
+.ros-fire-btns{display:flex;gap:8px}
+.ros-add{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.ros-add h3{margin:0;font-size:16px}
+.ros-add .primary{min-height:46px}
+@media(max-width:480px){.ros-name{font-size:15px}.ros-btns button{padding:0 9px}.ros-main{flex-wrap:wrap}.ros-btns{width:100%;justify-content:flex-end}}
