@@ -1348,3 +1348,5 @@ body.is-leader[data-bg-style="photo1"] header .brandmark img{filter:drop-shadow(
 html body.is-leader:not([data-bg-style="kittens"]) header,html body.is-manager:not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;top:auto!important}
 html body.is-leader:not([data-bg-style="kittens"]) header .brandmark img,html body.is-manager:not([data-bg-style="kittens"]) header .brandmark img{filter:drop-shadow(0 2px 8px rgba(0,0,0,.65))}
 }
+/* Managers: «График мастеров» icon as large as «Очередь» */
+html body.is-manager #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule::before{flex-basis:25px!important;width:25px!important;height:25px!important}
