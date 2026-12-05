@@ -144,6 +144,7 @@ function allowed(){
 }
 function applyAccess(){
   var tab=$('tabSchedule'); if(tab) tab.classList.toggle('hidden',!allowed());
+  if(tab){var t=isManagerNow()?'График мастеров':'График'; if(tab.textContent!==t) tab.textContent=t}
 }
 function say(msg){if(typeof toast==='function')toast(msg);else alert(msg)}
 
