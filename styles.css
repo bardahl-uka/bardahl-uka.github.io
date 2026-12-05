@@ -1378,3 +1378,5 @@ html body.is-leader #app#app>.row.row.app-tabs{background:transparent!important;
 body.is-leader[data-bg-style="photo1"] header{background:transparent!important;border-bottom:0!important;box-shadow:none!important}
 body.is-leader[data-bg-style="photo1"] header .brandmark img{filter:drop-shadow(0 2px 8px rgba(0,0,0,.65))}
 }
+/* Transparent header must not float over the page while scrolling */
+@media(min-width:701px){body.is-leader[data-bg-style="photo1"] header,body.is-manager[data-bg-style="photo1"] header{position:relative!important;top:auto!important}}
