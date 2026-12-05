@@ -1313,3 +1313,10 @@ html body #adminPage .admin-row.is-archived .admin-actions{grid-template-columns
 /* Менеджеры: вкладки Очередь и График (просмотр) */
 html body.is-manager #app#app>.row.row.app-tabs>#tabQueue#tabQueue{order:1!important}
 html body.is-manager #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:2!important}
+
+/* Менеджер: без чёрной подложки между вкладками «Очередь» и «График» */
+html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
+/* График: крупнее фамилии мастеров */
+.sched-table th.name{font-size:15px!important;min-width:118px!important;padding:9px 8px!important}
+.sched-table thead th.name{font-size:12px!important}
+@media(min-width:701px){.sched-table th.name{font-size:19px!important;min-width:170px!important;padding:10px 12px!important}.sched-table thead th.name{font-size:13px!important}}
