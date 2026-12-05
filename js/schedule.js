@@ -132,7 +132,7 @@ function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catc
 function homeBranch(){
   try{var b=Number(profile&&profile.branch_id||1);return BRANCHES[b]?b:null}catch(e){return null}
 }
-// График видят руководитель, админ и менеджеры (оба филиала, менеджеры только просмотр) и мастера (своего филиала).
+// График видят руководитель и админ (оба филиала), менеджеры и мастера (только своего филиала, без правок).
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
@@ -370,7 +370,7 @@ function render(){
   }).join('');
 
   var picker='';
-  if(leader||admin||isManagerNow()){
+  if(leader||admin){
     picker='<div class="sched-branches">'+Object.keys(BRANCHES).map(function(id){
       return '<button type="button" class="'+(Number(id)===b?'primary':'secondary')+'" data-branch="'+id+'">'+esc(BRANCHES[id].label)+'</button>';
     }).join('')+'</div>';
@@ -402,7 +402,7 @@ function render(){
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
     page.querySelectorAll('td[data-day]').forEach(function(td){td.addEventListener('click',function(){editCell(td)})});
   }
-  if(leader||admin||isManagerNow()) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
+  if(leader||admin) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
 }
 
 function editCell(td){
@@ -456,9 +456,9 @@ async function showSchedule(){
   setTab($('tabSchedule'),true);
   var t=todayParts(), idx=t.y*12+t.m;
   if(current===null) current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx));
-  if(isLeaderNow()||isAdminNow()||isManagerNow()){
+  if(isLeaderNow()||isAdminNow()){
     if(branch===null||!BRANCHES[branch]){
-      var qb=0; try{qb=Number(isManagerNow()?(profile&&profile.branch_id):queueBranch)}catch(e){}
+      var qb=0; try{qb=Number(queueBranch)}catch(e){}
       branch=BRANCHES[qb]?qb:1;
     }
   } else branch=homeBranch()||1;
