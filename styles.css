@@ -1322,3 +1322,11 @@ html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important
 .sched-table thead th.name{font-size:12px!important}
 @media(min-width:701px){.sched-table th.name{font-size:19px!important;min-width:170px!important;padding:10px 12px!important}.sched-table thead th.name{font-size:13px!important}}
 @media(min-width:701px){.sched-table .nm-full{display:inline}.sched-table .nm-short{display:none}}
+/* ПК: крупнее даты и часы в таблице графика (имена не меняем) */
+@media(min-width:701px){
+.sched-table{font-size:18px}
+.sched-table td{font-size:18px!important;padding:11px 0!important}
+.sched-table thead th{font-size:14px!important;padding:8px 0!important}
+.sched-table thead th b{font-size:19px!important}
+.sched-table thead th.name{font-size:13px!important}
+}
