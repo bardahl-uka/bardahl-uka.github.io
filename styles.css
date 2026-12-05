@@ -1317,6 +1317,8 @@ html body.is-manager #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:2
 /* Менеджер: без чёрной подложки между вкладками «Очередь» и «График» */
 html body.is-manager #app#app>.row.row.app-tabs{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
 /* График: крупнее фамилии мастеров */
-.sched-table th.name{font-size:15px!important;min-width:118px!important;padding:9px 8px!important}
+.sched-table th.name{font-size:15px!important;min-width:104px!important;padding:9px 8px!important;white-space:nowrap!important;line-height:1.2}
+.sched-table .nm-full{display:none}.sched-table .nm-short{display:inline}
 .sched-table thead th.name{font-size:12px!important}
 @media(min-width:701px){.sched-table th.name{font-size:19px!important;min-width:170px!important;padding:10px 12px!important}.sched-table thead th.name{font-size:13px!important}}
+@media(min-width:701px){.sched-table .nm-full{display:inline}.sched-table .nm-short{display:none}}

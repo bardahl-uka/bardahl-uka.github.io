@@ -114,6 +114,7 @@ var WEEKDAYS=['вс','пн','вт','ср','чт','пт','сб'];
 var TABLE='master_schedule';
 
 var cache={};        // рассчитанные месяцы: 'филиал|индекс' -> строки
+var fullNames={};    // полные имена мастеров из базы: филиал -> [display_name]
 var saved={};        // сохранённые руководителем месяцы: 'филиал|ГГГГ-ММ' -> {branch_id,month,names,days,updated_at}
 var storageError=null;
 var current=null;    // индекс месяца: год*12+месяц
@@ -274,6 +275,32 @@ function getRows(b,index){
 function client(){
   try{return typeof db!=='undefined'&&db?db:null}catch(e){return null}
 }
+function normName(v){return String(v||'').toLowerCase().replace(/ё/g,'е').trim()}
+// Короткая подпись графика («Ударцев А.») -> полное имя мастера из базы («Ударцев Александр»).
+function displayName(b,short){
+  var list=fullNames[b]||[], p=normName(short).split(/\s+/), sur=p[0]||'', ini=(p[1]||'').charAt(0);
+  function parts(n){var q=normName(n).split(/\s+/);return {s:q[0]||'',i:(q[1]||'').charAt(0)}}
+  var same=list.filter(function(n){return parts(n).s===sur});
+  if(same.length===1) return same[0];
+  if(same.length>1){var w=same.filter(function(n){return parts(n).i===ini});return w.length===1?w[0]:short}
+  var near=list.filter(function(n){var q=parts(n);return sur.length>=4&&q.s.slice(0,4)===sur.slice(0,4)&&q.i===ini});
+  return near.length===1?near[0]:short;
+}
+// ПК: «Фамилия Имя» полностью, телефон: «Фамилия И.»
+function nameHtml(b,short){
+  var full=displayName(b,short), q=String(full).trim().split(/\s+/);
+  var compact=q.length>1?q[0]+' '+q[1].charAt(0).toUpperCase()+'.':full;
+  return '<span class="nm-full">'+esc(full)+'</span><span class="nm-short">'+esc(compact)+'</span>';
+}
+async function loadMasterNames(){
+  var c=client(); fullNames={};
+  if(!c) return;
+  try{
+    var r=await c.rpc('schedule_master_names');
+    if(r.error||!Array.isArray(r.data)) return;
+    r.data.forEach(function(x){var b=Number(x.branch_id); (fullNames[b]=fullNames[b]||[]).push(x.display_name)});
+  }catch(e){}
+}
 async function loadSaved(){
   cache={};
   var c=client();
@@ -361,7 +388,7 @@ function render(){
   }).join('')+'</tr>';
 
   var body=NAMES.map(function(name,i){
-    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+esc(name)+'</th>'+rows.map(function(r){
+    return '<tr'+(i===mine?' class="mine"':'')+'><th class="name">'+nameHtml(b,name)+'</th>'+rows.map(function(r){
       var s=r.shifts[i], t=(r.day===todayDay?' today':'');
       var attr=leader?' data-day="'+r.day+'" data-master="'+i+'"':'';
       if(!s) return '<td class="off'+t+'"'+attr+'>В</td>';
@@ -466,7 +493,7 @@ async function showSchedule(){
   var page=$('schedulePage');
   page.classList.remove('hidden');
   page.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка графика…</p></div>';
-  await loadSaved();
+  await Promise.all([loadSaved(),loadMasterNames()]);
   if(page.classList.contains('hidden')) return; // успели уйти с вкладки
   render();
 }
