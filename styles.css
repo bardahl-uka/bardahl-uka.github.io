@@ -1208,7 +1208,7 @@ body>main{padding-bottom:10px}
 .mgr-queue{display:none!important}
 @media(min-width:701px){
 html body #app#app>.row.app-tabs{}
-body.is-manager #app>.row.app-tabs,html body.is-manager #app#app>.row.row.app-tabs{display:none!important}
+/* вкладки менеджера (Очередь, График) теперь видны и на ПК */
 body.is-manager header .brandmark img.wordmark{display:none!important}
 body.is-manager header .brandmark img.mgr-queue{display:block!important;width:632.95px;height:55.25px;max-width:100%;align-self:center!important;margin:0!important;flex:none!important}
 }
@@ -1309,3 +1309,7 @@ html body #adminPage .admin-row.is-archived .admin-actions{grid-template-columns
  html body #adminPage .admin-actions{grid-column:auto!important;grid-template-columns:repeat(4,92px)!important}
  html body #adminPage .admin-row.is-archived .admin-actions{grid-template-columns:repeat(2,110px)!important}
 }
+
+/* Менеджеры: вкладки Очередь и График (просмотр) */
+html body.is-manager #app#app>.row.row.app-tabs>#tabQueue#tabQueue{order:1!important}
+html body.is-manager #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:2!important}

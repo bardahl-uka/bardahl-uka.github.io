@@ -127,15 +127,16 @@ function pad(n){return n<10?'0'+n:''+n}
 function monthKey(index){return Math.floor(index/12)+'-'+pad(index%12+1)}
 function isAdminNow(){try{return typeof isAdmin!=='undefined'&&!!isAdmin}catch(e){return false}}
 // Редактировать график могут руководитель и администратор (у админа isLeader включён).
+function isManagerNow(){try{return typeof profile!=='undefined'&&!!profile&&profile.role==='manager'}catch(e){return false}}
 function isLeaderNow(){try{return typeof isLeader!=='undefined'&&!!isLeader}catch(e){return false}}
 function homeBranch(){
   try{var b=Number(profile&&profile.branch_id||1);return BRANCHES[b]?b:null}catch(e){return null}
 }
-// График видят руководитель и мастера (своего филиала). Менеджерам он не нужен.
+// График видят руководитель, админ и менеджеры (оба филиала, менеджеры только просмотр) и мастера (своего филиала).
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
-    if(profile.role==='leader'||profile.role==='admin') return true;
+    if(profile.role==='leader'||profile.role==='admin'||profile.role==='manager') return true;
     if(profile.role!=='master') return false;
     return homeBranch()!==null;
   }catch(e){return false}
@@ -369,7 +370,7 @@ function render(){
   }).join('');
 
   var picker='';
-  if(leader||admin){
+  if(leader||admin||isManagerNow()){
     picker='<div class="sched-branches">'+Object.keys(BRANCHES).map(function(id){
       return '<button type="button" class="'+(Number(id)===b?'primary':'secondary')+'" data-branch="'+id+'">'+esc(BRANCHES[id].label)+'</button>';
     }).join('')+'</div>';
@@ -401,7 +402,7 @@ function render(){
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
     page.querySelectorAll('td[data-day]').forEach(function(td){td.addEventListener('click',function(){editCell(td)})});
   }
-  if(leader||admin) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
+  if(leader||admin||isManagerNow()) page.querySelectorAll('[data-branch]').forEach(function(btn){btn.addEventListener('click',function(){switchBranch(Number(btn.dataset.branch))})});
 }
 
 function editCell(td){
@@ -455,9 +456,9 @@ async function showSchedule(){
   setTab($('tabSchedule'),true);
   var t=todayParts(), idx=t.y*12+t.m;
   if(current===null) current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx));
-  if(isLeaderNow()||isAdminNow()){
+  if(isLeaderNow()||isAdminNow()||isManagerNow()){
     if(branch===null||!BRANCHES[branch]){
-      var qb=0; try{qb=Number(queueBranch)}catch(e){}
+      var qb=0; try{qb=Number(isManagerNow()?(profile&&profile.branch_id):queueBranch)}catch(e){}
       branch=BRANCHES[qb]?qb:1;
     }
   } else branch=homeBranch()||1;
