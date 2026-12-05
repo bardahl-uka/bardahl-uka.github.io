@@ -9,6 +9,7 @@
 var BUCKET='oil-invoices', BR={1:'Металлургов',2:'КШТ'};
 // Пока раздел виден только владельцу (и бухгалтеру, когда владелец создаст ему вход). Мастерам и руководителю включить позже: добавить 'master','leader'.
 var ROLES_SEE=['admin','accountant'];
+var arch={month:'',kind:'all',q:'',rows:[],loaded:false,busy:false};
 var entries=[], loaded=false, filter='pending', channel=null, pollTimer=null, reloadTimer=null;
 var urlCache={}, lastLocal=0, busy=false, deleteArm=null;
 
@@ -83,12 +84,13 @@ async function load(){
   loaded=true;
   await signUrls();
   paintAlert();
+  if(filter==='archive'&&arch.loaded)await loadArchive(true);
   if(!$('oilPage').classList.contains('hidden'))render();
 }
 function stamp(e){return [e.ack_at,e.read_at,e.written_off_at,e.created_at].join('|')}
-async function signUrls(){
+async function signUrls(list){
   var c=client();if(!c)return;var now=Date.now();
-  var need=entries.map(function(e){return e.photo_path}).filter(function(p){return p&&!(urlCache[p]&&urlCache[p].exp>now)});
+  var need=(list||entries).map(function(e){return e.photo_path}).filter(function(p){return p&&!(urlCache[p]&&urlCache[p].exp>now)});
   if(!need.length)return;
   var r=await c.storage.from(BUCKET).createSignedUrls(need,3600);
   if(r.error||!r.data)return;
@@ -166,12 +168,59 @@ function render(){
     if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Например: Списали бочку Areca 5w40 (210L)">';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='all'?' selected':'')+'" data-f="all">Все</button></div></div>';
+  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive">🗂 Архив</button></div></div>';
+  if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
   if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отработано, ничего не ждёт.':'Записей пока нет.')+'</p></div>';
   list.forEach(function(e){html+=card(e)});
   page.innerHTML=html;
   bind(page);
+}
+/* ---------- архив ---------- */
+function curMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+async function loadArchive(silent){
+  var c=client();if(!c)return;
+  if(!arch.month)arch.month=curMonth();
+  var y=+arch.month.slice(0,4),m=+arch.month.slice(5,7);
+  var from=new Date(y,m-1,1),to=new Date(y,m,1);
+  arch.busy=true;
+  var r=await c.from('oil_entries').select('*').is('deleted_at',null).gte('created_at',from.toISOString()).lt('created_at',to.toISOString()).order('created_at',{ascending:false}).limit(2000);
+  arch.busy=false;
+  if(r.error){say('Архив не загрузился: '+r.error.message);return}
+  arch.rows=r.data||[];arch.loaded=true;
+  await signUrls(arch.rows);
+  if(!silent&&filter==='archive'&&!$('oilPage').classList.contains('hidden'))render();
+}
+function archFiltered(){
+  var q=arch.q.trim().toLowerCase();
+  return arch.rows.filter(function(e){
+    if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
+    if(!q)return true;
+    return [e.note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id]].join(' ').toLowerCase().indexOf(q)>=0;
+  });
+}
+function archiveHtml(){
+  if(!arch.month)arch.month=curMonth();
+  var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢 Розлив']];
+  var h1='<div class="card oil-arch"><div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
+    '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
+    '<div class="small" id="oilArchSum"></div></div><div id="oilArchList"></div>';
+  return h1;
+}
+function paintArchiveList(){
+  var box=$('oilArchList'),sum=$('oilArchSum');if(!box)return;
+  if(!arch.loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка архива…</p></div>';if(sum)sum.textContent='';return}
+  var list=archFiltered(),inv=0,bot=0;
+  arch.rows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});
+  if(sum)sum.textContent='За месяц: накладных — '+inv+', бочек на розлив — '+bot+(list.length!==arch.rows.length?' · найдено: '+list.length:'');
+  box.innerHTML=list.length?list.map(card).join(''):'<div class="card"><p class="small" style="margin:0;text-align:center">За этот месяц записей нет.</p></div>';
+  bind(box);
+}
+function bindArchive(page){
+  var m=$('oilArchMonth');if(m)m.addEventListener('change',function(){if(!m.value)return;arch.month=m.value;arch.loaded=false;paintArchiveList();loadArchive(true).then(paintArchiveList)});
+  var q=$('oilArchQ');if(q)q.addEventListener('input',function(){arch.q=q.value;paintArchiveList()});
+  Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(b){b.addEventListener('click',function(){arch.kind=b.dataset.ak;Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(x){x.classList.toggle('selected',x===b)});paintArchiveList()})});
+  paintArchiveList();
 }
 function card(e){
   var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
