@@ -186,7 +186,7 @@ function card(e){
   if(e.ack_at)out+='<div class="oil-ack">👍 Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   out+='<div class="oil-actions">';
   if(isAcc()&&e.kind==='invoice'&&!e.read_at)out+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
-  if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий (необязательно): например, 210L"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
+  if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
   if(e.kind==='writeoff'&&!e.ack_at&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил (на бочке «Списано»)</button>';
   if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
   if(myRole()==='admin')out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
