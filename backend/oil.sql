@@ -157,3 +157,20 @@ begin
 end $$;
 revoke all on function public.oil_create(text, text, boolean) from public, anon;
 grant execute on function public.oil_create(text, text, boolean) to authenticated;
+
+-- ===== Обновление: лента как в WhatsApp (миграция oil_feed_kinds_ack) =====
+-- Три вида записей: invoice (накладная, фото), bottled (поставили на розлив: что + бокс), writeoff (бухгалтер: что списали).
+-- На каждую запись мастер, руководитель или владелец ставит 👍 (ack). Пока 👍 нет — запись висит в уведомлении.
+alter table public.oil_entries add column if not exists kind text;
+alter table public.oil_entries add column if not exists box text check (char_length(box) <= 20);
+alter table public.oil_entries add column if not exists ack_at timestamptz;
+alter table public.oil_entries add column if not exists ack_by_name text;
+update public.oil_entries set kind = case when bottled_at is not null then 'bottled' else 'invoice' end where kind is null;
+alter table public.oil_entries alter column kind set not null;
+alter table public.oil_entries drop constraint if exists oil_entries_kind_check;
+alter table public.oil_entries add constraint oil_entries_kind_check check (kind in ('invoice','bottled','writeoff'));
+drop function if exists public.oil_create(text, text, boolean);
+-- oil_create(p_kind, p_photo_path, p_note, p_box): invoice — фото обязательно; bottled — текст обязателен;
+--   writeoff — только бухгалтер или владелец, текст обязателен.
+-- oil_action(p_id, 'ack'|'delete'): ack — мастер, руководитель, владелец; delete — владелец.
+-- Полный текст обеих функций — в миграции oil_feed_kinds_ack (Supabase → Database → Migrations).

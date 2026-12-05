@@ -1412,3 +1412,10 @@ body.is-staff #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:17px!important
 @media(max-width:700px){.oil-alert{font-size:13px;padding:10px 12px;gap:8px}.oil-alert b{display:none}}
 .oil-send-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.oil-send-row{grid-template-columns:1fr}}.oil-hint{margin:0}
 .oil-actions .oil-save{flex:0 1 auto}
+.oil-kinds{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.oil-two{display:grid;grid-template-columns:1fr 110px;gap:8px}
+.oil-kind{display:block;font-size:12px;font-weight:800;color:#ffd21a;letter-spacing:.3px;margin-bottom:3px}
+.oil-entry.kind-writeoff .oil-kind{color:#36c879}
+.oil-ack{margin-top:10px;font-size:13px;color:#a2f5c9}
+.oil-kinds{grid-template-columns:repeat(3,1fr)!important}
+@media(max-width:560px){.oil-kinds .leader-period-btn{font-size:12px!important;padding-left:2px!important;padding-right:2px!important}}

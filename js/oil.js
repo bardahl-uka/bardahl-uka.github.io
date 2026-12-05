@@ -1,11 +1,10 @@
-/* BARDAHL — раздел «Остаток масла» (вместо группы WhatsApp).
-   1. Привезли со склада: мастер или руководитель отправляет фото накладной.
-      Бухгалтер отмечает «Прочитано» — запись закрыта.
-   2. Поставили бочку на розлив: мастер или руководитель пишет, какую (фото не обязательно).
-      Бухгалтер отмечает «Списал» (можно с комментарием) — запись закрыта.
-   Видят мастера, руководитель, бухгалтер и владелец (admin). Менеджеры раздел не видят.
-   Уведомление (плашка над вкладками и счётчик на вкладке) висит у всех,
-   пока по записи кто-то не отреагировал. База: backend/oil.sql. */
+/* BARDAHL — раздел «Остаток масла» (вместо группы WhatsApp). Лента записей трёх видов:
+   - «Накладная» — мастер или руководитель присылает фото накладной на перемещение со склада;
+   - «Поставили на розлив» — мастер или руководитель пишет, какую бочку и в какой бокс;
+   - «Списали» — бухгалтер пишет, что списал (что, сколько, литры).
+   На каждую запись мастер, руководитель или владелец ставит 👍 «Отметил» (как реакция в WhatsApp).
+   Пока 👍 нет, висит плашка над вкладками и счётчик на вкладке.
+   Видят: ROLES_SEE ниже. База: backend/oil.sql. */
 (function(){
 'use strict';
 var BUCKET='oil-invoices', BR={1:'Металлургов',2:'КШТ'};
@@ -26,15 +25,10 @@ function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
-// Кто должен отреагировать: 'acc' — бухгалтер, '' — готово.
-// Накладная: бухгалтер отмечает «Прочитано» — и всё. Бочка на розлив: бухгалтер «Списал» — и всё
-// (мастеру подписывать не нужно: он сам написал, что поставил бочку).
-function isBarrel(e){return !!e.bottled_at}
-function waitingOn(e){
-  if(!isBarrel(e))return e.read_at?'':'acc';
-  return e.written_off_at?'':'acc';
-}
+// Запись ждёт, пока кто-то из мастеров, руководителя или владельца не поставит 👍.
+function waitingOn(e){return e.ack_at?'':'ack'}
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
+var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢',title:'Поставили на розлив'},writeoff:{icon:'✅',title:'Списали'}};
 
 /* ---------- разметка ---------- */
 function ensureDom(){
@@ -86,7 +80,7 @@ async function load(){
   paintAlert();
   if(!$('oilPage').classList.contains('hidden'))render();
 }
-function stamp(e){return [e.read_at,e.bottled_at,e.written_off_at,e.signed_at].join('|')}
+function stamp(e){return [e.ack_at,e.created_at].join('|')}
 async function signUrls(){
   var c=client();if(!c)return;var now=Date.now();
   var need=entries.map(function(e){return e.photo_path}).filter(function(p){return p&&!(urlCache[p]&&urlCache[p].exp>now)});
@@ -121,14 +115,13 @@ function ping(){
 
 /* ---------- уведомление ---------- */
 function paintAlert(){
-  var list=pendingList(),acc=0,floor=0;
-  list.forEach(function(e){if(waitingOn(e)==='acc')acc++;else floor++});
+  var list=pendingList();
   var badge=$('oilBadge'),al=$('oilAlert');
   badge.textContent=String(list.length);badge.classList.toggle('hidden',!list.length);
   if(!list.length){al.classList.add('hidden');return}
-  var mine=(isAcc()&&acc)||(isFloor()&&floor);
-  al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+list.length+' '+word(list.length)+' '+(list.length%10===1&&list.length%100!==11?'ждёт':'ждут')+' бухгалтера</span><span class="oil-alert-go">Открыть</span>';
-  al.classList.toggle('mine',!!mine);
+  var n=list.length,one=n%10===1&&n%100!==11;
+  al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+n+' '+word(n)+' без отметки 👍</span><span class="oil-alert-go">Открыть</span>';
+  al.classList.toggle('mine',isFloor());
   al.classList.remove('hidden');
 }
 function word(n){n=n%100;if(n>10&&n<20)return'записей';n=n%10;return n===1?'запись':n>=2&&n<=4?'записи':'записей'}
@@ -151,50 +144,52 @@ function hideOil(){
   var t=$('tabOil');if(t){t.classList.remove('primary');t.classList.add('secondary')}
 }
 
+var compose=null; // 'invoice' | 'bottled' | 'writeoff'
+function kindsForMe(){var k=[];if(isFloor())k.push('invoice','bottled');if(isAcc())k.push('writeoff');return k}
 function render(){
   var page=$('oilPage');if(!page)return;
+  var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
   var pend=pendingList(),list=filter==='pending'?pend:entries;
   var html='<div class="card oil-card"><h2>Остаток масла</h2>';
-  if(isFloor()){
-    html+='<div class="oil-new"><label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Фото накладной</span></label>'+
-      '<input id="oilNote" maxlength="500" placeholder="Что пришло или какую бочку поставили: например, 5W-30">'+
-      '<div class="oil-send-row"><button type="button" class="primary" id="oilSend">Отправить накладную</button><button type="button" class="secondary" id="oilBottle">🛢 Поставил бочку на розлив</button></div>'+
-      '<p class="small oil-hint">Накладная — с фото. Бочку на розлив можно отметить и без фото: просто напишите, какую поставили.</p></div>';
+  if(kinds.length){
+    if(kinds.length>1)html+='<div class="leader-periods oil-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
+    html+='<div class="oil-new">';
+    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label><input id="oilNote" maxlength="500" placeholder="Подпись (необязательно)">';
+    if(compose==='bottled')html+='<div class="oil-two"><input id="oilNote" maxlength="500" placeholder="Какую бочку: например, Areca 5w40"><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
+    if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Например: Списали бочку Areca 5w40 (210L)">';
+    html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ответа ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='all'?' selected':'')+'" data-f="all">Все</button></div></div>';
+  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Без 👍 ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='all'?' selected':'')+'" data-f="all">Все</button></div></div>';
   if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
-  else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отработано, ничего не ждёт ответа.':'Записей пока нет.')+'</p></div>';
+  else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отмечено 👍':'Записей пока нет.')+'</p></div>';
   list.forEach(function(e){html+=card(e)});
   page.innerHTML=html;
   bind(page);
 }
 function card(e){
-  var w=waitingOn(e),u=urlCache[e.photo_path];
-  var st=!isBarrel(e)?(e.read_at?'Прочитано':'Ждёт бухгалтера'):w==='acc'?'На розливе, ждёт списания':'Списано';
-  var cls=w?'wait':'done';
-  var h1='<div class="card oil-entry '+cls+'"><div class="oil-entry-top">'+
-    (u?'<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">':'<div class="oil-thumb oil-thumb-empty">'+(e.photo_path?'фото':'🛢')+'</div>')+
-    '<div class="oil-entry-main"><b>'+h(e.note||(e.photo_path?'Накладная':'Бочка на розлив'))+'</b><div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
-    '<span class="oil-status '+cls+'">'+st+'</span></div></div><ul class="oil-steps">';
-  if(e.read_at)h1+='<li>👁 Прочитано — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</li>';
-  if(e.bottled_at)h1+='<li>🛢 Поставили на розлив — '+h(short(e.bottled_by_name))+', '+fmt(e.bottled_at)+'</li>';
-  if(e.written_off_at)h1+='<li>✅ Списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</li>';
-  if(e.signed_at)h1+='<li>✍️ Подписал, на бочке «Списано» — '+h(short(e.signed_by_name))+', '+fmt(e.signed_at)+'</li>';
-  h1+='</ul><div class="oil-actions">';
-  if(isAcc()&&!isBarrel(e)&&!e.read_at)h1+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
-  if(isAcc()&&isBarrel(e)&&!e.written_off_at)h1+='<input class="oil-wo-note" data-for="'+e.id+'" maxlength="500" placeholder="Комментарий к списанию (необязательно)"><button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">Списал</button>';
-  if(u)h1+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(myRole()==='admin')h1+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
-  return h1+'</div></div>';
+  var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],done=!!e.ack_at;
+  var text=e.note||(e.kind==='invoice'?'':k.title);
+  if(e.kind==='bottled'&&e.box)text+=(text?' · ':'')+'бокс '+e.box;
+  var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-entry-top">';
+  if(u)out+='<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
+  else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
+  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
+    '<div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div></div></div>';
+  if(done)out+='<div class="oil-ack">👍 Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
+  out+='<div class="oil-actions">';
+  if(!done&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил</button>';
+  if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
+  if(myRole()==='admin')out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
+  return out+'</div></div>';
 }
 function bind(page){
+  Array.prototype.forEach.call(page.querySelectorAll('.oil-kinds button'),function(b){b.addEventListener('click',function(){compose=b.dataset.kind;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Фото накладной'});
-  var s=$('oilSend');if(s)s.addEventListener('click',function(){send(false)});
-  var sb=$('oilBottle');if(sb)sb.addEventListener('click',function(){send(true)});
+  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную'});
+  var s=$('oilSend');if(s)s.addEventListener('click',send);
 }
 
 /* ---------- действия ---------- */
@@ -202,24 +197,25 @@ async function act(b){
   if(busy)return;
   var id=Number(b.dataset.id),a=b.dataset.act,note=null;
   if(a==='delete'&&deleteArm!==id){deleteArm=id;render();setTimeout(function(){if(deleteArm===id){deleteArm=null;render()}},4000);return}
-  if(a==='write_off'){var inp=document.querySelector('.oil-wo-note[data-for="'+id+'"]');note=inp?inp.value.trim():null}
   busy=true;b.disabled=true;lastLocal=Date.now();
   try{
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({read:'Отмечено: прочитано',write_off:'Отмечено: списано',bottle:'Отмечено: на розливе',sign:'Подписано',delete:'Запись удалена'}[a]||'Готово');
+    say({ack:'👍 Отмечено',delete:'Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
 }
-async function send(bottled){
-  if(busy)return;
-  var f=$('oilFile'),file=f&&f.files&&f.files[0],note=$('oilNote').value.trim();
-  if(!bottled&&!file)return say('Сначала сфотографируйте накладную');
-  if(bottled&&!file&&!note)return say('Напишите, какую бочку поставили');
+async function send(){
+  if(busy||!compose)return;
+  var kind=compose,f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
+  if(kind==='invoice'&&!file)return say('Сначала сфотографируйте накладную');
+  if(kind==='bottled'&&!note)return say('Напишите, какую бочку поставили');
+  if(kind==='bottled'&&!box)return say('Укажите номер бокса');
+  if(kind==='writeoff'&&!note)return say('Напишите, что списали');
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
-  var btn=$(bottled?'oilBottle':'oilSend'),label=btn.textContent;busy=true;btn.disabled=true;btn.textContent='Отправляем…';lastLocal=Date.now();
+  var btn=$('oilSend');busy=true;btn.disabled=true;btn.textContent='Отправляем…';lastLocal=Date.now();
   try{
     var path=null;
     if(file){
@@ -228,13 +224,13 @@ async function send(bottled){
       var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
       if(up.error)throw up.error;
     }
-    var r=await client().rpc('oil_create',{p_photo_path:path,p_note:note||null,p_bottled:!!bottled});
+    var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:note||null,p_box:box||null});
     if(r.error)throw r.error;
-    say(bottled?'Отмечено: бочка на розливе':'Накладная отправлена');
+    say('Отправлено');
     filter='pending';
     await load();render();
   }catch(e){say('Не удалось отправить: '+(e.message||e))}
-  finally{busy=false;var b2=$(bottled?'oilBottle':'oilSend');if(b2){b2.disabled=false;b2.textContent=label}}
+  finally{busy=false;var b2=$('oilSend');if(b2){b2.disabled=false;b2.textContent='Отправить'}}
 }
 // Сохранить фото: на телефоне — через «Поделиться» (там есть «Сохранить изображение»), на ПК — скачивание файла.
 async function savePhoto(url,name,btn){
