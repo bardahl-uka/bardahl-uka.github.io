@@ -153,8 +153,8 @@ function hideOil(){
 }
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
-// Бухгалтер сам записи не пишет: он отмечает «Прочитано» и «Списал» на записях мастеров.
-function kindsForMe(){return isFloor()?['invoice','bottled']:[]}
+// Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Прочитано»/«Списал» на записях мастеров.
+function kindsForMe(){return isFloor()?['invoice','bottled']:isAcc()?['writeoff']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
@@ -165,7 +165,7 @@ function render(){
     html+='<div class="oil-new">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>';
     if(compose==='bottled')html+='<div class="oil-two"><input id="oilNote" maxlength="500" placeholder="Какую бочку: например, Areca 5w40"><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
-    if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Например: Списали бочку Areca 5w40 (210L)">';
+    if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Что списали: например, бочку Areca 5w40 (210L)">';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive">🗂 Архив</button></div></div>';
