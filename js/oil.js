@@ -1,5 +1,5 @@
 /* BARDAHL — раздел «Остаток масла» (вместо группы WhatsApp). Лента записей трёх видов:
-   - «Накладная» — мастер или руководитель присылает фото накладной; бухгалтер отмечает «👁 Прочитано»;
+   - «Накладная» — мастер или руководитель присылает фото накладной; бухгалтер отмечает «✅ Принял»;
    - «Поставили на розлив» — мастер или руководитель пишет, какую бочку и в какой бокс; бухгалтер отмечает «✅ Списал»;
    - «Списали» — бухгалтер пишет сам, что списал; мастер, руководитель или владелец ставит 👍 (на бочке написали «Списано»).
    Пока запись ждёт реакции, висит плашка над вкладками и счётчик на вкладке.
@@ -153,7 +153,7 @@ function hideOil(){
 }
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
-// Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Прочитано»/«Списал» на записях мастеров.
+// Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
 function kindsForMe(){return isFloor()?['invoice','bottled']:isAcc()?['writeoff']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
@@ -233,10 +233,10 @@ function card(e){
     '<div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
     (w?'<span class="oil-status">'+(w==='acc'?'Ждёт бухгалтера':'Ждёт отметки 👍')+'</span>':'')+'</div></div>';
   if(e.kind==='bottled'&&e.written_off_at)out+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
-  else if(e.kind!=='writeoff'&&e.read_at)out+='<div class="oil-acc">👁 Бухгалтер прочитал — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
+  else if(e.kind!=='writeoff'&&e.read_at)out+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
   if(e.ack_at)out+='<div class="oil-ack">👍 Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   out+='<div class="oil-actions">';
-  if(isAcc()&&e.kind==='invoice'&&!e.read_at)out+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">👁 Прочитано</button>';
+  if(isAcc()&&e.kind==='invoice'&&!e.read_at)out+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">✅ Принял</button>';
   if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
   if(e.kind==='writeoff'&&!e.ack_at&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил (на бочке «Списано»)</button>';
   if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
@@ -264,7 +264,7 @@ async function act(b){
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'👍 Отмечено',read:'Отмечено: прочитано',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
+    say({ack:'👍 Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
