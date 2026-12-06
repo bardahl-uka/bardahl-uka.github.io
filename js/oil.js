@@ -154,7 +154,7 @@ function hideOil(){
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
-function kindsForMe(){return isFloor()?['invoice','bottled']:isAcc()?['writeoff']:[]}
+function kindsForMe(){return isFloor()?['bottled','invoice']:isAcc()?['writeoff']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
