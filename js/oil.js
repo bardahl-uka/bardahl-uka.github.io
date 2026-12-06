@@ -224,6 +224,8 @@ function bindArchive(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(b){b.addEventListener('click',function(){arch.kind=b.dataset.ak;Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(x){x.classList.toggle('selected',x===b)});paintArchiveList()})});
   paintArchiveList();
 }
+// «Удалить» — только у того, кто отправил запись, и только 1 час после отправки.
+function canDelete(e){var p=prof();return !!(p&&e.created_by&&e.created_by===p.user_id&&Date.now()-new Date(e.created_at).getTime()<3600000)}
 function card(e){
   var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
   var text=e.note||(e.kind==='invoice'?'':k.title);
@@ -242,7 +244,7 @@ function card(e){
   if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
   if(e.kind==='writeoff'&&!e.ack_at&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил (на бочке «Списано»)</button>';
   if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(myRole()==='admin')out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
+  if(canDelete(e))out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
   return out+'</div></div>';
 }
 function bind(page){
