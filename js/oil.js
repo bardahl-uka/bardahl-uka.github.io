@@ -194,6 +194,7 @@ async function loadArchive(silent){
 function archFiltered(){
   var q=arch.q.trim().toLowerCase();
   return arch.rows.filter(function(e){
+    if(waitingOn(e))return false; // в архиве только отработанные записи
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
     return [e.note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id]].join(' ').toLowerCase().indexOf(q)>=0;
@@ -211,8 +212,9 @@ function paintArchiveList(){
   var box=$('oilArchList'),sum=$('oilArchSum');if(!box)return;
   if(!arch.loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка архива…</p></div>';if(sum)sum.textContent='';return}
   var list=archFiltered(),inv=0,bot=0;
-  arch.rows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});
-  if(sum)sum.textContent='За месяц: накладных — '+inv+', бочек на розлив — '+bot+(list.length!==arch.rows.length?' · найдено: '+list.length:'');
+  var doneRows=arch.rows.filter(function(e){return !waitingOn(e)});
+  doneRows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});
+  if(sum)sum.textContent='За месяц: накладных — '+inv+', бочек на розлив — '+bot+(list.length!==doneRows.length?' · найдено: '+list.length:'');
   box.innerHTML=list.length?list.map(card).join(''):'<div class="card"><p class="small" style="margin:0;text-align:center">За этот месяц записей нет.</p></div>';
   bind(box);
 }

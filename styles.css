@@ -1424,3 +1424,5 @@ body.is-staff #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:17px!important
 .oil-arch-row input{margin:0}
 .oil-arch-kinds{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 @media(max-width:560px){.oil-arch-row{grid-template-columns:1fr}.oil-arch-kinds .leader-period-btn{font-size:12px!important;padding-left:2px!important;padding-right:2px!important}}
+#oilArchMonth{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
+.oil-arch-row>*{min-width:0}
