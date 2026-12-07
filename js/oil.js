@@ -85,7 +85,7 @@ async function load(){
   await signUrls();
   paintAlert();
   if(filter==='archive'&&arch.loaded)await loadArchive(true);
-  if(!$('oilPage').classList.contains('hidden'))render();
+  softRefresh();
 }
 function stamp(e){return [e.ack_at,e.read_at,e.written_off_at,e.created_at].join('|')}
 async function signUrls(list){
@@ -169,13 +169,26 @@ function render(){
     if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Что списали: например, бочку Areca 5w40 (210L)">';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
+  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending" id="oilPendBtn">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
-  if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
-  else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отработано, ничего не ждёт.':'Записей пока нет.')+'</p></div>';
-  list.forEach(function(e){html+=card(e)});
+  html+='<div id="oilMainList">'+mainListHtml()+'</div>';
   page.innerHTML=html;
   bind(page);
+}
+function mainListHtml(){
+  if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
+  var list=pendingList();
+  if(!list.length)return '<div class="card"><p class="small" style="margin:0;text-align:center">Всё отработано, ничего не ждёт.</p></div>';
+  return list.map(card).join('');
+}
+// Фоновое обновление: меняем только список и счётчики, форму ввода не трогаем (текст не стирается).
+function softRefresh(){
+  var page=$('oilPage');if(!page||page.classList.contains('hidden'))return;
+  if(!page.querySelector('.oil-card')){render();return}
+  var pb=$('oilPendBtn');if(pb)pb.textContent='Активные ('+pendingList().length+')';
+  if(filter==='archive'){paintArchiveList();return}
+  var box=$('oilMainList');if(!box){render();return}
+  box.innerHTML=mainListHtml();bind(box);
 }
 /* ---------- архив ---------- */
 function curMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
