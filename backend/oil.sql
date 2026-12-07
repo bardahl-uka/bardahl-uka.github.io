@@ -190,3 +190,8 @@ drop function if exists public.oil_create(text, text, boolean);
 -- Ключи VAPID и секрет хука хранятся в Supabase Vault: oil_vapid_public, oil_vapid_private, oil_push_hook.
 --   Читает их только функция public.push_config() (service_role). В репозиторий секреты не попадают.
 -- Получатели: все, кто видит раздел (роли admin/accountant + отдельные сотрудники), кроме автора записи.
+
+-- Хранение фото накладных: 1 месяц (миграция oil_invoices_keep_1_month).
+-- Раз в сутки (cron 'post-reports-cleanup', 22:10 UTC) post_reports_cleanup_call() обнуляет photo_path
+-- у записей старше месяца, а функция post-reports-cleanup удаляет файлы из «oil-invoices» старше месяца
+-- (список даёт oil_invoices_old_files(), только service_role). Запись в архиве остаётся, без фото.
