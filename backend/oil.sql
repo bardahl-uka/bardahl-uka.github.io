@@ -182,3 +182,11 @@ drop function if exists public.oil_create(text, text, boolean);
 -- ===== Обновление (миграция oil_delete_own_1h) =====
 -- oil_action 'delete': удалить запись может только тот, кто её отправил (created_by = auth.uid()),
 --   и только в течение 1 часа после отправки. Владелец чужие записи не удаляет.
+
+-- ===== Push-уведомления (миграция oil_push_notifications) =====
+-- push_subscriptions — подписки устройств (только через RPC push_subscribe / push_unsubscribe).
+-- Триггер oil_entries_push (after insert) через pg_net вызывает Edge Function «oil-push»
+--   (supabase/functions/oil-push), заголовок x-hook-secret.
+-- Ключи VAPID и секрет хука хранятся в Supabase Vault: oil_vapid_public, oil_vapid_private, oil_push_hook.
+--   Читает их только функция public.push_config() (service_role). В репозиторий секреты не попадают.
+-- Получатели: все, кто видит раздел (роли admin/accountant + отдельные сотрудники), кроме автора записи.

@@ -72,6 +72,8 @@ function applyAccess(){
   tab.style.setProperty('display',ok?'':'none','important');
   if(!ok){$('oilPage').classList.add('hidden');$('oilAlert').classList.add('hidden');stop();return}
   start();
+  subscribePush();
+  if(openOilFromUrl){openOilFromUrl=false;try{history.replaceState(null,'',location.pathname)}catch(e){}showOil()}
 }
 
 /* ---------- данные ---------- */
@@ -110,7 +112,7 @@ function start(){
 function stop(){
   var c=client();
   if(channel&&c){try{c.removeChannel(channel)}catch(e){}}
-  channel=null;clearInterval(pollTimer);pollTimer=null;entries=[];loaded=false;
+  channel=null;clearInterval(pollTimer);pollTimer=null;entries=[];loaded=false;pushDone=false;
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
 
@@ -459,9 +461,26 @@ function init(){
 function askBadgePermission(){
   try{
     if(!canSee()||!window.Notification||Notification.permission!=='default')return;
-    var p=Notification.requestPermission();if(p&&p.then)p.then(function(){paintAlert()}).catch(function(){});
+    var p=Notification.requestPermission();if(p&&p.then)p.then(function(){paintAlert();subscribePush()}).catch(function(){});
   }catch(e){}
 }
+// Подписка на push: уведомления и цифра на значке приходят, даже когда приложение закрыто.
+var VAPID_PUBLIC='BNDXjVGqKXjQLvuJ-VPcIO9FSd_4NrZpk6XyfXACyObh04lgv9IndYb9s-Lub0LtnmQJE0JhYF-xGGEpxZV8-AY',pushDone=false;
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+async function subscribePush(){
+  try{
+    if(pushDone||!canSee()||!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification||Notification.permission!=='granted')return;
+    var reg=await navigator.serviceWorker.ready;
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    var j=sub.toJSON();
+    var r=await client().rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,300)});
+    if(!r.error)pushDone=true;
+  }catch(e){}
+}
+// Нажали на уведомление — открыть раздел «Масло».
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.type==='open-oil'&&canSee()){filter='pending';showOil()}});
+var openOilFromUrl=/[?&]tab=oil\b/.test(location.search);
 document.addEventListener('pointerup',function once(){if(canSee()){askBadgePermission();document.removeEventListener('pointerup',once)}},true);
 init();
 })();
