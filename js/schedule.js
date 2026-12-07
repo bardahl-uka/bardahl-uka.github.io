@@ -121,6 +121,7 @@ var fullNames={};    // полные имена мастеров из базы: 
 var saved={};        // сохранённые руководителем месяцы: 'филиал|ГГГГ-ММ' -> {branch_id,month,names,days,updated_at}
 var storageError=null;
 var current=null;    // индекс месяца: год*12+месяц
+var toToday=false;   // при открытии вкладки прокрутить так, чтобы сегодня шло первым после имён
 var branch=null;     // филиал, график которого показан
 var work=null;       // правки руководителя, ещё не сохранённые (копия строк месяца)
 var busy=false;
@@ -461,7 +462,12 @@ function render(){
       actions+
     '</div>';
 
-  var nw=page.querySelector('.table-wrap'); if(nw) nw.scrollLeft=keepScroll;
+  var nw=page.querySelector('.table-wrap');
+  if(nw){
+    var th=toToday&&nw.querySelector('thead th.today'), nm=nw.querySelector('thead th.name');
+    nw.scrollLeft=th?Math.max(0,th.offsetLeft-(nm?nm.offsetWidth:0)):(toToday?0:keepScroll);
+    toToday=false;
+  }
   $('schedPrev').addEventListener('click',function(){go(-1)});
   $('schedNext').addEventListener('click',function(){go(1)});
   if(leader){
@@ -492,7 +498,7 @@ function go(step){
   var next=current+step;
   if(next<MIN_INDEX||next>MAX_INDEX) return;
   if(work&&!confirm('Есть несохранённые изменения. Перейти на другой месяц без сохранения?')) return;
-  work=null; current=next;
+  work=null; current=next; toToday=true;
   render();
 }
 function switchBranch(id){
@@ -684,7 +690,7 @@ async function showSchedule(){
   OTHER_TABS.forEach(function(id){setTab($(id),false)});
   setTab($('tabSchedule'),true);
   var t=todayParts(), idx=t.y*12+t.m;
-  if(current===null) current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx));
+  current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,idx)); toToday=true;
   if(isLeaderNow()||isAdminNow()){
     if(branch===null||!BRANCHES[branch]){
       var qb=0; try{qb=Number(queueBranch)}catch(e){}
