@@ -1,7 +1,7 @@
 /* BARDAHL — раздел «Фотоотчёт поста» (вместо группы WhatsApp «Фото отчёт поста»).
    Мастер на смене отправляет любые фото своего поста; руководитель и владелец смотрят.
    Всё (фото и записи) автоматически удаляется через 3 дня — функция post-reports-cleanup, pg_cron.
-   Доступ: SEE_ROLES смотрят все филиалы (выбор КШТ / Металлургов); любой мастер отправляет и тоже видит все отчёты. */
+   Доступ: SEE_ROLES смотрят все филиалы (выбор КШТ / Металлургов); любой мастер отправляет и видит отчёты своего филиала. */
 (function(){
 'use strict';
 var BUCKET='post-reports',BR={1:'Металлургов',2:'КШТ'};
@@ -131,7 +131,7 @@ function render(){
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
+  else html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
   html+='<div id="postsList"></div>';
   page.innerHTML=html;
   if(canSend()){
@@ -160,7 +160,7 @@ function paintList(){
   var box=$('postsList');if(!box)return;
   if(!loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';return}
   var html='',day='';
-  var cur=curBr();
+  var cur=canSend()?0:curBr();
   rows.forEach(function(r){
     if(cur&&r.branch_id!==cur)return;
     var d=dayLabel(r.created_at);
