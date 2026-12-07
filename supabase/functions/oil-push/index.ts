@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     const count = (open || []).filter((x) => (forAccountant ? x.kind !== "writeoff" : x.kind === "writeoff") && waiting(x)).length;
 
     const text = [e.note, e.kind === "bottled" && e.box ? `бокс ${e.box}` : ""].filter(Boolean).join(" · ");
-    const title = e.kind === "invoice" ? "📄 Новая накладная" : e.kind === "bottled" ? "🛢 Поставили на розлив" : "✅ Списали";
+    const title = e.kind === "invoice" ? "📄 Новая накладная" : e.kind === "bottled" ? "🛢 Поставили на розлив" : "✅ Списано в розлив";
     const payload = JSON.stringify({
       title, body: text, count, tag: `oil-${e.id}`, url: "./?tab=oil",
     });

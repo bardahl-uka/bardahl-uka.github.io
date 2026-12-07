@@ -36,7 +36,7 @@ function waitingOn(e){
   return e.ack_at?'':'ack';
 }
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
-var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢️',title:'Поставили на розлив'},writeoff:{icon:'✅',title:'Списали'}};
+var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢️',title:'Поставили на розлив'},writeoff:{icon:'✅',title:'Списано в розлив'}};
 
 /* ---------- разметка ---------- */
 function ensureDom(){
