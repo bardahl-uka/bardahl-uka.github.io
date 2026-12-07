@@ -125,7 +125,8 @@ function paintAlert(){
   var list=pendingList();
   var badge=$('oilBadge'),al=$('oilAlert');
   badge.textContent=String(list.length);badge.classList.toggle('hidden',!list.length);
-  if(!list.length){al.classList.add('hidden');return}
+  // Плашку над вкладками не показываем: уведомление — только красный счётчик на вкладке.
+  al.classList.add('hidden');return;
   var n=list.length,acc=0,ack=0;list.forEach(function(e){if(waitingOn(e)==='acc')acc++;else ack++});
   var parts=[];if(acc)parts.push('бухгалтер: '+acc);if(ack)parts.push('отметить 👍: '+ack);
   al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+n+' '+word(n)+' ждут · '+parts.join(' · ')+'</span><span class="oil-alert-go">Открыть</span>';
