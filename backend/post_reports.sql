@@ -3,12 +3,11 @@
 -- Через 3 дня удаляется всё: записи (сама база, pg_cron в 03:10 по Алматы) и файлы
 --   (Edge Function supabase/functions/post-reports-cleanup, вызывается той же задачей).
 --
--- feature_users(feature, user_id)  — кому раздел открыт поимённо; сейчас: post_reports → Мануйлов Андрей.
--- post_reports_can_send()          — мастер из feature_users;  post_reports_can_see() — admin, leader или отправитель.
+-- post_reports_can_send()      — любой мастер (миграция post_reports_all_masters; feature_users больше не нужна).
+-- post_reports_can_see_all()   — admin, leader: видят все отчёты (на сайте — выбор филиала КШТ / Металлургов).
+-- Мастер видит только свои отчёты и свои фото (RLS post_reports_read и storage post_reports_select).
 -- post_reports(id, created_at, created_by, master_name, branch_id, photos text[], note) — чтение по RLS.
 -- post_report_create(p_photos, p_note) — только отправитель, пути фото в своей папке, до 20 фото.
 -- post_report_delete(p_id) — только автор и только 1 час; возвращает пути фото (клиент удаляет файлы).
 -- Хранилище post-reports: закрытое, до 5 МБ на файл; загрузка — в свою папку; чтение — кто видит раздел.
--- Открыть раздел ещё одному мастеру:
---   insert into public.feature_users(feature, user_id) values ('post_reports', '<user_id>');
---   и добавить его user_id в SEND_USERS в js/posts.js.
+

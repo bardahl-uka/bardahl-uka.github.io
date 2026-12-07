@@ -1,12 +1,11 @@
 /* BARDAHL — раздел «Фотоотчёт поста» (вместо группы WhatsApp «Фото отчёт поста»).
    Мастер на смене отправляет любые фото своего поста; руководитель и владелец смотрят.
    Всё (фото и записи) автоматически удаляется через 3 дня — функция post-reports-cleanup, pg_cron.
-   Доступ: SEE_ROLES смотрят; мастера из SEND_USERS отправляют (в базе — таблица feature_users). */
+   Доступ: SEE_ROLES смотрят все филиалы (выбор КШТ / Металлургов); любой мастер отправляет и видит свои. */
 (function(){
 'use strict';
 var BUCKET='post-reports',BR={1:'Металлургов',2:'КШТ'};
 var SEE_ROLES=['admin','leader'];
-var SEND_USERS=['c251937e-f168-4492-8e2c-124ce4fd10af']; // Мануйлов Андрей
 var phArm=null,phTimer=null;
 var rows=[],loaded=false,channel=null,pollTimer=null,reloadTimer=null,urlCache={},busy=false,picked=[],delArm=null,viewer={list:[],i:0};
 
@@ -15,7 +14,7 @@ function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return 
 function client(){try{return typeof db!=='undefined'&&db?db:null}catch(e){return null}}
 function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){return null}}
 function role(){var p=prof();return p&&p.role||''}
-function canSend(){var p=prof();return role()==='master'&&!!p&&SEND_USERS.indexOf(p.user_id)>=0}
+function canSend(){return role()==='master'&&!!prof()}
 function canSee(){return SEE_ROLES.indexOf(role())>=0||canSend()}
 function say(m){if(typeof toast==='function')toast(m)}
 function short(n){var p=String(n||'').trim().split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':String(n||'')}
@@ -25,9 +24,15 @@ function dayLabel(t){
   var n=Math.round((a-b)/86400000);
   return n===0?'Сегодня':n===1?'Вчера':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 }
-function seenKey(){var p=prof();return 'bardahl-posts-seen-'+(p&&p.user_id||'')}
-function lastSeen(){try{return +localStorage.getItem(seenKey())||0}catch(e){return 0}}
-function markSeen(){try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}paintBadge()}
+/* Филиал для руководителя/владельца: КШТ или Металлургов; «просмотрено» хранится по каждому филиалу. */
+var BR_ORDER=[2,1];
+function brKey(){var p=prof();return 'bardahl-posts-br-'+(p&&p.user_id||'')}
+function curBr(){var v=0;try{v=+localStorage.getItem(brKey())||0}catch(e){}if(!BR[v]){var p=prof();v=p&&BR[p.branch_id]?p.branch_id:BR_ORDER[0]}return v}
+function setBr(v){try{localStorage.setItem(brKey(),String(v))}catch(e){}}
+function seenKey(b){var p=prof();return 'bardahl-posts-seen-'+(p&&p.user_id||'')+'-'+b}
+function lastSeen(b){try{var v=localStorage.getItem(seenKey(b));if(v==null){var p=prof();v=localStorage.getItem('bardahl-posts-seen-'+(p&&p.user_id||''))}return +v||0}catch(e){return 0}}
+function markSeen(){if(!canSend())try{localStorage.setItem(seenKey(curBr()),String(Date.now()))}catch(e){}paintBadge()}
+function newIn(b){var t=lastSeen(b);return rows.filter(function(r){return r.branch_id===b&&new Date(r.created_at).getTime()>t}).length}
 
 /* ---------- разметка ---------- */
 function ensureDom(){
@@ -99,8 +104,9 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 /* Счётчик на вкладке: новые отчёты для тех, кто смотрит (руководитель, владелец). */
 function paintBadge(){
   var b=$('postsBadge');if(!b)return;
-  var n=canSend()?0:rows.filter(function(r){return new Date(r.created_at).getTime()>lastSeen()}).length;
+  var n=canSend()?0:BR_ORDER.reduce(function(a,x){return a+newIn(x)},0);
   b.textContent=String(n);b.classList.toggle('hidden',!n);
+  paintBrs();
 }
 
 /* ---------- страница ---------- */
@@ -125,6 +131,7 @@ function render(){
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
+  else html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
   html+='<div id="postsList"></div>';
   page.innerHTML=html;
   if(canSend()){
@@ -132,6 +139,7 @@ function render(){
     $('postsCam').addEventListener('click',openCamera);
     paintPicked();
   }
+  paintBrs();
   paintList();
 }
 function paintPicked(){
@@ -141,16 +149,25 @@ function paintPicked(){
   if(btn&&!busy)btn.textContent=picked.length?'Отправить ('+picked.length+' фото)':'Отправить';
   if(btn)btn.classList.toggle('hidden',!picked.length&&!busy);
 }
+function paintBrs(){
+  var box=$('postsBrs');if(!box)return;var cur=curBr();
+  box.innerHTML=BR_ORDER.map(function(b){var n=b===cur?0:newIn(b);
+    return '<button type="button" class="leader-period-btn'+(b===cur?' selected':'')+'" data-br="'+b+'">'+h(BR[b])+(n?' <i class="posts-brn">'+n+'</i>':'')+'</button>'}).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-br]'),function(el){el.addEventListener('click',function(){
+    var b=+el.dataset.br;if(b===curBr())return;setBr(b);markSeen();paintBrs();paintList()})});
+}
 function paintList(){
   var box=$('postsList');if(!box)return;
   if(!loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';return}
   var html='',day='';
+  var cur=canSend()?0:curBr();
   rows.forEach(function(r){
+    if(cur&&r.branch_id!==cur)return;
     var d=dayLabel(r.created_at);
     if(d!==day){day=d;html+='<div class="posts-day">'+h(d)+'</div>'}
     html+=card(r);
   });
-  box.innerHTML=html||'';
+  box.innerHTML=html||(canSend()?'':'<p class="small posts-empty">Нет отчётов</p>');
   Array.prototype.forEach.call(box.querySelectorAll('[data-open]'),function(el){el.addEventListener('click',function(){
     var r=rows.find(function(x){return String(x.id)===el.dataset.rid});if(!r)return;openViewer(r.photos,+el.dataset.open)})});
   Array.prototype.forEach.call(box.querySelectorAll('[data-rmph]'),function(el){el.addEventListener('click',function(ev){
