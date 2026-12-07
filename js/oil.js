@@ -159,7 +159,7 @@ function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
   var pend=pendingList(),list=filter==='pending'?pend:entries;
-  var html='<div class="card oil-card"><h2>Остаток масла</h2>';
+  var html='<div class="card oil-card">';
   if(kinds.length){
     if(kinds.length>1)html+='<div class="leader-periods oil-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new">';
@@ -168,7 +168,7 @@ function render(){
     if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Что списали: например, бочку Areca 5w40 (210L)">';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
+  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
   if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отработано, ничего не ждёт.':'Записей пока нет.')+'</p></div>';
