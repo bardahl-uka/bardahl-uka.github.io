@@ -1461,3 +1461,5 @@ html body.is-accountant:not([data-bg-style="kittens"]) header .brandmark img{fil
 #oilPage .oil-actions .oil-mini{flex:0 0 auto;min-height:34px;padding:0 12px;font-size:13px}
 #oilPage .oil-mini-del{color:#ff8a90!important;border-color:#6b2a2f!important}
 #oilPage .oil-confirm{margin-top:8px}
+/* Кнопка отметки — квадратный чекбокс */
+.oil-check{border-radius:12px!important}
