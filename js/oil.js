@@ -8,7 +8,7 @@
 'use strict';
 var BUCKET='oil-invoices', BR={1:'Металлургов',2:'КШТ'};
 // Пока раздел виден только владельцу (и бухгалтеру, когда владелец создаст ему вход). Мастерам и руководителю включить позже: добавить 'master','leader'.
-var ROLES_SEE=['admin','accountant'];
+var ROLES_SEE=['admin','accountant','leader'];
 var arch={month:'',kind:'all',q:'',rows:[],loaded:false,busy:false};
 var entries=[], loaded=false, filter='pending', channel=null, pollTimer=null, reloadTimer=null;
 var urlCache={}, lastLocal=0, busy=false, deleteArm=null;

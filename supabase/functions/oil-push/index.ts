@@ -5,16 +5,12 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 // Кто видит раздел (как ROLES_SEE / USERS_SEE в js/oil.js).
-const ROLES_SEE = ["admin", "accountant"];
+const ROLES_SEE = ["admin", "accountant", "leader"];
 const USERS_SEE = ["c251937e-f168-4492-8e2c-124ce4fd10af"]; // Мануйлов Андрей
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function short(n: string) {
-  const p = String(n || "").trim().split(/\s+/);
-  return p.length > 1 ? `${p[0]} ${p[1][0]}.` : String(n || "");
-}
 function waiting(e: Record<string, unknown>) {
   if (e.kind === "invoice") return !e.read_at;
   if (e.kind === "bottled") return !e.written_off_at;
