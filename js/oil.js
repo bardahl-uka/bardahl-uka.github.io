@@ -245,7 +245,12 @@ function card(e){
   if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
   if(e.kind==='writeoff'&&!e.ack_at&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил (на бочке «Списано»)</button>';
   if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(canDelete(e))out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">'+(deleteArm===e.id?'Точно удалить?':'Удалить')+'</button>';
+  if(canDelete(e)&&deleteArm!==e.id)out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">🗑️ Удалить</button>';
+  if(canDelete(e)&&deleteArm===e.id){
+    var what=k.title+(text?': «'+text+'»':'');
+    out+='</div><div class="oil-confirm"><div class="oil-confirm-text"><b>Удалить запись?</b><span>'+h(what)+'</span><small>Запись пропадёт у всех. Отменить удаление нельзя.</small></div>'+
+      '<div class="oil-confirm-btns"><button type="button" class="secondary" data-cancel-del="1">Отмена</button><button type="button" class="danger" data-act="delete" data-id="'+e.id+'">Да, удалить</button></div>';
+  }
   return out+'</div></div>';
 }
 function bind(page){
@@ -253,23 +258,25 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
+  Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
   var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную'});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
 }
 
 /* ---------- действия ---------- */
+function rerender(){if(filter==='archive'&&$('oilArchList'))paintArchiveList();else render()}
 async function act(b){
   if(busy)return;
   var id=Number(b.dataset.id),a=b.dataset.act,note=null;
-  if(a==='delete'&&deleteArm!==id){deleteArm=id;render();setTimeout(function(){if(deleteArm===id){deleteArm=null;render()}},4000);return}
+  if(a==='delete'&&deleteArm!==id){deleteArm=id;rerender();return}
   if(a==='write_off'){var inp=document.querySelector('.oil-wo-note[data-for="'+id+'"]');note=inp?inp.value.trim():null}
   busy=true;b.disabled=true;lastLocal=Date.now();
   try{
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'👍 Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
+    say({ack:'👍 Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'🗑️ Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
