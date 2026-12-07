@@ -118,9 +118,8 @@ function stop(){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
 
-// Новое действие от другого человека: короткий сигнал и всплывающая подсказка.
+// Новая запись, которая ждёт меня: короткий сигнал и вибрация (без всплывающей надписи).
 function ping(){
-  say('Остаток масла: новое действие');
   try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
   try{var A=window.AudioContext||window.webkitAudioContext;if(A){var a=new A(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}}catch(e){}
   try{if(document.visibilityState!=='visible'&&window.Notification&&Notification.permission==='granted')new Notification('BARDAHL · Остаток масла',{body:'Новое действие — откройте раздел',icon:'icon-192.png'})}catch(e){}
