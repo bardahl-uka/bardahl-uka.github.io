@@ -9,7 +9,7 @@ let db=null,me="",role="",isManager=false,isLeader=false,isAdmin=false,profile=n
 const $=id=>document.getElementById(id);
 function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function connect(){if(!window.supabase){$("notice").textContent="Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.";return false}if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return true}
+async function connect(){if(!window.supabase){$("notice").textContent="Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.";$("notice").classList.remove("hidden");$("loginCard").classList.remove("hidden");return false}if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return true}
 // Refresh an expired access token once before retrying a failed read.
 let sessionRefreshPromise=null;
 function isExpiredJwtError(error){return /(?:jwt\s+expired|token\s+(?:has\s+)?expired|invalid\s+jwt)/i.test(String(error?.message||error||''))}
@@ -30,11 +30,13 @@ let restoringSession=false;
 async function restoreSession(){
  if(restoringSession||(me&&continuityReady))return;
  restoringSession=true;
+ // «Загрузка…» показываем только если вход затянулся; форму входа — только когда точно нет сессии.
+ const slowTimer=setTimeout(()=>{if($('app').classList.contains('hidden')&&$('passwordChangeCard').classList.contains('hidden')){$('notice').textContent='Загрузка…';$('notice').classList.remove('hidden')}},1500);
  try{
   if(!await connect())return;
   const {data,error}=await db.auth.getSession();
   if(error)throw error;
-  if(!data?.session){$('notice').classList.add('hidden');return}
+  if(!data?.session){$('notice').classList.add('hidden');$('loginCard').classList.remove('hidden');return}
   const restoredProfile=await getProfile();
   if(restoredProfile.must_change_password){profile=restoredProfile;$('loginCard').classList.add('hidden');$('passwordChangeCard').classList.remove('hidden')}
   else await bootApp(restoredProfile);
@@ -42,7 +44,8 @@ async function restoreSession(){
   // A temporary connection or profile error must never log out an otherwise valid user.
   $('notice').classList.remove('hidden');
   $('notice').textContent='Не удалось восстановить данные. Проверьте соединение: '+(e.message||String(e));
- }finally{restoringSession=false}
+  if($('app').classList.contains('hidden'))$('loginCard').classList.remove('hidden');
+ }finally{clearTimeout(slowTimer);restoringSession=false}
 }
 window.addEventListener('online',()=>{if(!continuityReady&&!restoringSession)restoreSession()});
 const BRANCHES={1:{name:'Металлургов',box_count:8},2:{name:'КШТ',box_count:4}};
@@ -972,8 +975,12 @@ if('serviceWorker' in navigator){(function(){
  let had=!!navigator.serviceWorker.controller,reloading=false,banner=null;
  const busy=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='button'&&a.type!=='checkbox')return true;try{if(($('orderCar')&&$('orderCar').value.trim())||($('workComment')&&$('workComment').value.trim())||(typeof workCart!=='undefined'&&workCart.length))return true}catch(e){}return false};
  const showBanner=()=>{if(banner||reloading)return;banner=document.createElement('div');banner.setAttribute('role','status');banner.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#1b1d1f;border:1px solid #ffd21a;border-radius:12px;color:#fff;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';const t=document.createElement('span');t.textContent='Доступна новая версия';const b=document.createElement('button');b.type='button';b.textContent='Обновить';b.style.cssText='min-height:34px;padding:0 14px;border:0;border-radius:9px;background:#ffd21a;color:#111;font:800 14px system-ui,sans-serif;cursor:pointer';b.onclick=()=>{reloading=true;location.reload()};banner.append(t,b);document.body.appendChild(banner)};
- const apply=()=>{if(reloading)return;if(document.visibilityState==='hidden'){reloading=true;location.reload()}else showBanner()};
- document.addEventListener('visibilitychange',()=>{if(banner&&!reloading&&document.visibilityState==='hidden'){reloading=true;location.reload()}});
+ // Новая версия сайта: никаких перезагрузок и плашек, пока приложением пользуются.
+ // Если приложение свернуто больше 5 минут — тихо подхватываем новую версию в фоне; иначе — при следующем запуске.
+ let pending=false,hideTimer=null;
+ const quiet=()=>{clearTimeout(hideTimer);if(pending&&!reloading&&document.visibilityState==='hidden')hideTimer=setTimeout(()=>{if(document.visibilityState==='hidden'&&!reloading){reloading=true;location.reload()}},300000)};
+ const apply=()=>{pending=true;quiet()};
+ document.addEventListener('visibilitychange',quiet);
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}apply()});
  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{const check=()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})};setInterval(check,60000);document.addEventListener('visibilitychange',check);window.addEventListener('focus',check);window.addEventListener('online',check)}).catch(()=>{})});
  // Новая версия ставится в фоне: страница обновится, когда приложение свернут, или по кнопке «Обновить».
