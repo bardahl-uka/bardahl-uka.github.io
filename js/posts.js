@@ -1,7 +1,7 @@
 /* BARDAHL — раздел «Фотоотчёт поста» (вместо группы WhatsApp «Фото отчёт поста»).
    Мастер на смене отправляет любые фото своего поста; руководитель и владелец смотрят.
    Всё (фото и записи) автоматически удаляется через 3 дня — функция post-reports-cleanup, pg_cron.
-   Доступ: SEE_ROLES смотрят все филиалы (выбор КШТ / Металлургов); любой мастер отправляет и видит свои. */
+   Доступ: SEE_ROLES смотрят все филиалы (выбор КШТ / Металлургов); любой мастер отправляет и тоже видит все отчёты. */
 (function(){
 'use strict';
 var BUCKET='post-reports',BR={1:'Металлургов',2:'КШТ'};
@@ -131,7 +131,7 @@ function render(){
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
-  else html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
+  html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
   html+='<div id="postsList"></div>';
   page.innerHTML=html;
   if(canSend()){
@@ -151,7 +151,7 @@ function paintPicked(){
 }
 function paintBrs(){
   var box=$('postsBrs');if(!box)return;var cur=curBr();
-  box.innerHTML=BR_ORDER.map(function(b){var n=b===cur?0:newIn(b);
+  box.innerHTML=BR_ORDER.map(function(b){var n=b===cur||canSend()?0:newIn(b);
     return '<button type="button" class="leader-period-btn'+(b===cur?' selected':'')+'" data-br="'+b+'">'+h(BR[b])+(n?' <i class="posts-brn">'+n+'</i>':'')+'</button>'}).join('');
   Array.prototype.forEach.call(box.querySelectorAll('[data-br]'),function(el){el.addEventListener('click',function(){
     var b=+el.dataset.br;if(b===curBr())return;setBr(b);markSeen();paintBrs();paintList()})});
@@ -160,14 +160,14 @@ function paintList(){
   var box=$('postsList');if(!box)return;
   if(!loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';return}
   var html='',day='';
-  var cur=canSend()?0:curBr();
+  var cur=curBr();
   rows.forEach(function(r){
     if(cur&&r.branch_id!==cur)return;
     var d=dayLabel(r.created_at);
     if(d!==day){day=d;html+='<div class="posts-day">'+h(d)+'</div>'}
     html+=card(r);
   });
-  box.innerHTML=html||(canSend()?'':'<p class="small posts-empty">Нет отчётов</p>');
+  box.innerHTML=html||('<p class="small posts-empty">Нет отчётов</p>');
   Array.prototype.forEach.call(box.querySelectorAll('[data-open]'),function(el){el.addEventListener('click',function(){
     var r=rows.find(function(x){return String(x.id)===el.dataset.rid});if(!r)return;openViewer(r.photos,+el.dataset.open)})});
   Array.prototype.forEach.call(box.querySelectorAll('[data-rmph]'),function(el){el.addEventListener('click',function(ev){
