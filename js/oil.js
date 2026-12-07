@@ -18,7 +18,9 @@ function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return 
 function client(){try{return typeof db!=='undefined'&&db?db:null}catch(e){return null}}
 function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){return null}}
 function myRole(){var p=prof();return p&&p.role||''}
-function canSee(){return ROLES_SEE.indexOf(myRole())>=0}
+// Отдельные сотрудники, которым раздел уже открыт (пробный доступ до открытия всем мастерам).
+var USERS_SEE=['c251937e-f168-4492-8e2c-124ce4fd10af']; // Мануйлов Андрей (мастер, Металлургов)
+function canSee(){var p=prof();return ROLES_SEE.indexOf(myRole())>=0||!!(p&&USERS_SEE.indexOf(p.user_id)>=0)}
 // Кнопки «Прочитано» и «Списал» — только у бухгалтера (владелец их не видит).
 function isAcc(){return myRole()==='accountant'}
 function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'}
