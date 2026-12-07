@@ -167,9 +167,9 @@ function render(){
     if(kinds.length>1)html+='<div class="leader-periods oil-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>';
-    if(compose==='bottled')html+='<div class="oil-two"><input id="oilNote" maxlength="500" placeholder="Какую бочку: например, Areca 5w40"><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
-    if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Что списали: например, бочку Areca 5w40 (210L)">';
-    html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
+    if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="Какую бочку: Areca 5w40. Несколько — с новой строки"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
+    if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали: бочку Areca 5w40 (210L). Несколько — с новой строки"></textarea>';
+    html+='<button type="button" class="primary" id="oilSend">Отправить</button></div><div id="oilSplit"></div>';
   }
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending" id="oilPendBtn">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
@@ -279,6 +279,7 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
   var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную'});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
+  var ta=$('oilNote');if(ta&&ta.tagName==='TEXTAREA'){var grow=function(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,160)+'px'};ta.addEventListener('input',function(){grow();var sp=$('oilSplit');if(sp)sp.innerHTML=''});grow()}
 }
 
 /* ---------- действия ---------- */
@@ -298,6 +299,22 @@ async function act(b){
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
 }
+// Делим строку на отдельные масла: «Арека 5-30 бардаль 5-40 митасу 5-30» → 3 части.
+function splitOils(text){
+  var out=[],STOP=/^(бочк[аиуе]|канистр[аыу]|штук[аи]?|литр(ов|а)?|масл[оа]|списали|поставили|поставил)$/i;
+  var VISC=/^\d{1,2}\s*[wWвВ\-\/]\s*-?\d{2}/;
+  String(text||'').split(/,(?!\d)|[;\n+]|\s+и\s+/i).forEach(function(part){
+    var toks=part.trim().split(/\s+/).filter(Boolean),cur=[],has=false;
+    toks.forEach(function(t){
+      var brand=/^[A-Za-zА-Яа-яЁё]{4,}$/.test(t)&&t!==t.toUpperCase()&&!STOP.test(t);
+      var lead=/^(бочк[аиуе]|канистр[аыу])$/i.test(t);
+      if(has&&(brand||lead)){out.push(cur.join(' '));cur=[];has=false}
+      cur.push(t);if(VISC.test(t))has=true;
+    });
+    if(cur.length)out.push(cur.join(' '));
+  });
+  return out.map(function(s){return s.trim()}).filter(Boolean);
+}
 async function send(){
   if(busy||!compose)return;
   var kind=compose,f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
@@ -305,8 +322,22 @@ async function send(){
   if(kind==='bottled'&&!note)return say('Напишите, какую бочку поставили');
   if(kind==='bottled'&&!box)return say('Укажите номер бокса');
   if(kind==='writeoff'&&!note)return say('Напишите, что списали');
+  var parts=kind==='invoice'?[note]:splitOils(note);
+  // Несколько масел в одной строке или столбиком — показываем, как разделили, и спрашиваем.
+  if(parts.length>1){
+    var sp=$('oilSplit');
+    sp.innerHTML='<div class="oil-split"><b>Это '+parts.length+' '+word(parts.length)+':</b><ul>'+parts.map(function(x){return '<li>'+h(x)+(kind==='bottled'?' · бокс '+h(box):'')+'</li>'}).join('')+'</ul>'+
+      '<div class="oil-split-btns"><button type="button" class="primary" id="oilSplitYes">Отправить '+parts.length+' '+word(parts.length)+'</button><button type="button" class="secondary" id="oilSplitNo">Одной записью</button></div></div>';
+    $('oilSplitYes').onclick=function(){sp.innerHTML='';doSend(kind,null,parts,box)};
+    $('oilSplitNo').onclick=function(){sp.innerHTML='';doSend(kind,null,[note.replace(/\s*\n\s*/g,', ')],box)};
+    return;
+  }
+  doSend(kind,file,[note],box);
+}
+async function doSend(kind,file,notes,box){
+  if(busy)return;
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
-  var btn=$('oilSend');busy=true;btn.disabled=true;btn.textContent='Отправляем…';lastLocal=Date.now();
+  var btn=$('oilSend');busy=true;if(btn){btn.disabled=true;btn.textContent='Отправляем…'}lastLocal=Date.now();
   try{
     var path=null;
     if(file){
@@ -315,9 +346,11 @@ async function send(){
       var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
       if(up.error)throw up.error;
     }
-    var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:note||null,p_box:box||null});
-    if(r.error)throw r.error;
-    say('Отправлено');
+    for(var i=0;i<notes.length;i++){
+      var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:notes[i]||null,p_box:box||null});
+      if(r.error)throw r.error;
+    }
+    say(notes.length>1?'Отправлено записей: '+notes.length:'Отправлено');
     filter='pending';
     await load();render();
   }catch(e){say('Не удалось отправить: '+(e.message||e))}

@@ -1493,3 +1493,10 @@ html body.is-accountant:not([data-bg-style="kittens"]) header .brandmark img{fil
  #oilPage .oil-filter{max-width:520px}
 }
 @media(min-width:701px){#oilPage .oil-new{display:grid;grid-template-columns:1fr 180px;align-items:stretch}#oilPage .oil-new>*{margin:0!important}}
+#oilPage textarea#oilNote{min-height:40px;resize:none;overflow:hidden;line-height:1.35;padding:9px 12px;margin:0;font:inherit;font-size:15px;width:100%;box-sizing:border-box}
+.oil-split{margin:0 0 8px;padding:10px 12px;border:1.5px solid #ffd21a;border-radius:12px;background:rgba(255,210,26,.07)}
+.oil-split b{display:block;margin-bottom:4px;color:#ffd21a}
+.oil-split ul{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.45}
+.oil-split-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oil-split-btns button{min-height:40px}
+#oilPage textarea#oilNote{background:rgb(15,16,17)!important;color:rgb(246,246,246)!important;border:1px solid rgb(68,73,78)!important;border-radius:10px!important;outline:none}#oilPage textarea#oilNote::placeholder{color:#8b9196}#oilPage textarea#oilNote:focus{border-color:#ffd21a!important}
