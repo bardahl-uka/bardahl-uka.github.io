@@ -261,13 +261,9 @@ function card(e){
   if(e.ack_at)out+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
   if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">🗑️ Удалить</button>';
+  if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">Удалить</button>';
+  if(canDelete(e)&&deleteArm===e.id)extra+='<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-act="delete" data-id="'+e.id+'">Да</button><button type="button" class="secondary oil-mini" data-cancel-del="1">Нет</button>';
   if(extra)out+='<div class="oil-actions">'+extra+'</div>';
-  if(canDelete(e)&&deleteArm===e.id){
-    var what=k.title+(text?': «'+text+'»':'');
-    out+='<div class="oil-confirm"><div class="oil-confirm-text"><b>Удалить запись?</b><span>'+h(what)+'</span><small>Запись пропадёт у всех. Отменить удаление нельзя.</small></div>'+
-      '<div class="oil-confirm-btns"><button type="button" class="secondary" data-cancel-del="1">Отмена</button><button type="button" class="danger" data-act="delete" data-id="'+e.id+'">Да, удалить</button></div></div>';
-  }
   return out+'</div>';
 }
 function bind(page){
@@ -293,7 +289,7 @@ async function act(b){
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'✓ Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'🗑️ Запись удалена'}[a]||'Готово');
+    say({ack:'✓ Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
