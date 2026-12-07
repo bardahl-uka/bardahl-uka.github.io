@@ -1446,3 +1446,18 @@ html body.is-accountant:not([data-bg-style="kittens"]) header .brandmark img{fil
 .oil-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .oil-confirm-btns button{min-height:44px;font-weight:800}
 .oil-confirm-btns .danger{background:#e5343f!important;color:#fff!important;border-color:#e5343f!important}
+/* Компактная запись: всё в одну строку, круглая ✓ справа */
+#oilPage .oil-entry{padding:10px 12px!important;margin-bottom:8px!important}
+.oil-row{display:flex;align-items:center;gap:10px}
+.oil-row .oil-thumb{flex:0 0 52px;width:52px;height:52px;border-radius:8px}
+.oil-row .oil-entry-main b{font-size:16px;line-height:1.25;margin-top:1px}
+.oil-row .oil-kind{font-size:12px;margin:0;font-weight:700}
+.oil-row .oil-kind em{font-style:normal;color:#ffb347}
+.oil-check{flex:0 0 46px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:transparent;border:2px solid #ffd21a;color:#ffd21a;font-size:24px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.oil-check:active{background:#ffd21a;color:#111}
+.oil-check:disabled{opacity:.5}
+#oilPage .oil-acc,#oilPage .oil-ack{margin-top:6px;font-size:12.5px}
+#oilPage .oil-actions{margin-top:8px;gap:6px}
+#oilPage .oil-actions .oil-mini{flex:0 0 auto;min-height:34px;padding:0 12px;font-size:13px}
+#oilPage .oil-mini-del{color:#ff8a90!important;border-color:#6b2a2f!important}
+#oilPage .oil-confirm{margin-top:8px}

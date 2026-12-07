@@ -23,7 +23,7 @@ function canSee(){return ROLES_SEE.indexOf(myRole())>=0}
 function isAcc(){return myRole()==='accountant'}
 function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'}
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
-function fmt(t){if(!t)return'';var d=new Date(t);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
+function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
 // Кто должен отреагировать: 'acc' — бухгалтер (накладную прочитать, бочку списать),
@@ -244,27 +244,31 @@ function card(e){
   var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
   var text=e.note||(e.kind==='invoice'?'':k.title);
   if(e.kind==='bottled'&&e.box)text+=(text?' · ':'')+'бокс '+e.box;
-  var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-entry-top">';
+  // Круглая кнопка ✓ справа — единственное действие, которое ждёт этот человек.
+  var mark=null;
+  if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Принял накладную'];
+  else if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)mark=['write_off','Списал бочку'];
+  else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Отработано: на бочке написали «Списано»'];
+  var status=w==='acc'?'ждёт бухгалтера':w==='ack'?'ждёт ✓':'';
+  var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
   if(u)out+='<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
-  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
-    '<div class="small">'+h(short(e.created_by_name))+' · '+h(BR[e.branch_id]||'')+' · '+fmt(e.created_at)+'</div>'+
-    (w?'<span class="oil-status">'+(w==='acc'?'Ждёт бухгалтера':'Ждёт отметки 👍')+'</span>':'')+'</div></div>';
+  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · '+fmt(e.created_at)+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+'</div>';
+  if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
+  out+='</div>';
   if(e.kind==='bottled'&&e.written_off_at)out+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
   else if(e.kind!=='writeoff'&&e.read_at)out+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
-  if(e.ack_at)out+='<div class="oil-ack">👍 Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
-  out+='<div class="oil-actions">';
-  if(isAcc()&&e.kind==='invoice'&&!e.read_at)out+='<button type="button" class="primary" data-act="read" data-id="'+e.id+'">✅ Принял</button>';
-  if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)out+='<button type="button" class="primary" data-act="write_off" data-id="'+e.id+'">✅ Списал</button>';
-  if(e.kind==='writeoff'&&!e.ack_at&&isFloor())out+='<button type="button" class="primary" data-act="ack" data-id="'+e.id+'">👍 Отметил (на бочке «Списано»)</button>';
-  if(u)out+='<button type="button" class="secondary oil-save" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
-  if(canDelete(e)&&deleteArm!==e.id)out+='<button type="button" class="danger oil-del" data-act="delete" data-id="'+e.id+'">🗑️ Удалить</button>';
+  if(e.ack_at)out+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
+  var extra='';
+  if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
+  if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">🗑️ Удалить</button>';
+  if(extra)out+='<div class="oil-actions">'+extra+'</div>';
   if(canDelete(e)&&deleteArm===e.id){
     var what=k.title+(text?': «'+text+'»':'');
-    out+='</div><div class="oil-confirm"><div class="oil-confirm-text"><b>Удалить запись?</b><span>'+h(what)+'</span><small>Запись пропадёт у всех. Отменить удаление нельзя.</small></div>'+
-      '<div class="oil-confirm-btns"><button type="button" class="secondary" data-cancel-del="1">Отмена</button><button type="button" class="danger" data-act="delete" data-id="'+e.id+'">Да, удалить</button></div>';
+    out+='<div class="oil-confirm"><div class="oil-confirm-text"><b>Удалить запись?</b><span>'+h(what)+'</span><small>Запись пропадёт у всех. Отменить удаление нельзя.</small></div>'+
+      '<div class="oil-confirm-btns"><button type="button" class="secondary" data-cancel-del="1">Отмена</button><button type="button" class="danger" data-act="delete" data-id="'+e.id+'">Да, удалить</button></div></div>';
   }
-  return out+'</div></div>';
+  return out+'</div>';
 }
 function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('.oil-kinds button'),function(b){b.addEventListener('click',function(){compose=b.dataset.kind;render()})});
@@ -289,7 +293,7 @@ async function act(b){
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'👍 Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'🗑️ Запись удалена'}[a]||'Готово');
+    say({ack:'✓ Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'🗑️ Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
