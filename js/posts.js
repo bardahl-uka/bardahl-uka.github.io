@@ -120,17 +120,13 @@ function render(){
   var html='';
   if(canSend()){
     html+='<div class="card posts-send"><div class="posts-add"><button type="button" class="primary" id="postsCam">📷 Сделать снимок</button>'+
-      '<label class="secondary posts-gal"><input type="file" id="postsFiles" accept="image/*" multiple>🖼️ Из галереи</label></div>'+
+      '</div>'+
       '<div class="posts-picked" id="postsPicked"></div>'+
-      '<div class="posts-send-row"><input id="postsNote" maxlength="300" placeholder="Комментарий (необязательно)"><button type="button" class="primary" id="postsSend">Отправить</button></div></div>';
+      '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
   html+='<div id="postsList"></div><p class="small posts-hint">Фото хранятся 3 дня, потом удаляются автоматически.</p>';
   page.innerHTML=html;
   if(canSend()){
-    $('postsFiles').addEventListener('change',function(ev){
-      Array.prototype.forEach.call(ev.target.files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});
-      ev.target.value='';paintPicked();
-    });
     $('postsSend').addEventListener('click',send);
     $('postsCam').addEventListener('click',openCamera);
     paintPicked();
@@ -274,10 +270,10 @@ async function send(){
       if(up.error)throw up.error;
       paths.push(path);
     }
-    var r=await client().rpc('post_report_create',{p_photos:paths,p_note:($('postsNote').value||'').trim()||null});
+    var r=await client().rpc('post_report_create',{p_photos:paths,p_note:null});
     if(r.error)throw r.error;
     picked.forEach(function(x){URL.revokeObjectURL(x.url)});picked=[];
-    $('postsNote').value='';say('Фотоотчёт отправлен');
+    say('Фотоотчёт отправлен');
     await load();paintPicked();
   }catch(e){
     if(paths.length)try{await client().storage.from(BUCKET).remove(paths)}catch(e2){}
