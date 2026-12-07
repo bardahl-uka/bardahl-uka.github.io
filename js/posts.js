@@ -7,6 +7,7 @@
 var BUCKET='post-reports',BR={1:'Металлургов',2:'КШТ'};
 var SEE_ROLES=['admin','leader'];
 var SEND_USERS=['c251937e-f168-4492-8e2c-124ce4fd10af']; // Мануйлов Андрей
+var phArm=null,phTimer=null;
 var rows=[],loaded=false,channel=null,pollTimer=null,reloadTimer=null,urlCache={},busy=false,picked=[],delArm=null,viewer={list:[],i:0};
 
 function $(id){return document.getElementById(id)}
@@ -124,7 +125,7 @@ function render(){
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
-  html+='<div id="postsList"></div><p class="small posts-hint">Фото хранятся 3 дня, потом удаляются автоматически.</p>';
+  html+='<div id="postsList"></div>';
   page.innerHTML=html;
   if(canSend()){
     $('postsSend').addEventListener('click',send);
@@ -138,6 +139,7 @@ function paintPicked(){
   box.innerHTML=picked.map(function(p,i){return '<div class="pp"><img src="'+p.url+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Убрать">✕</button></div>'}).join('');
   Array.prototype.forEach.call(box.querySelectorAll('[data-rm]'),function(b){b.addEventListener('click',function(){var i=+b.dataset.rm;URL.revokeObjectURL(picked[i].url);picked.splice(i,1);paintPicked()})});
   if(btn&&!busy)btn.textContent=picked.length?'Отправить ('+picked.length+' фото)':'Отправить';
+  if(btn)btn.classList.toggle('hidden',!picked.length&&!busy);
 }
 function paintList(){
   var box=$('postsList');if(!box)return;
@@ -151,17 +153,24 @@ function paintList(){
   box.innerHTML=html||'';
   Array.prototype.forEach.call(box.querySelectorAll('[data-open]'),function(el){el.addEventListener('click',function(){
     var r=rows.find(function(x){return String(x.id)===el.dataset.rid});if(!r)return;openViewer(r.photos,+el.dataset.open)})});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-rmph]'),function(el){el.addEventListener('click',function(ev){
+    ev.stopPropagation();var path=el.dataset.rmph;
+    if(phArm!==path){phArm=path;clearTimeout(phTimer);phTimer=setTimeout(function(){phArm=null;paintList()},4000);paintList();return}
+    phArm=null;removePhoto(+el.dataset.rid,path);
+  })});
   Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(b){b.addEventListener('click',function(){var id=+b.dataset.del;if(delArm!==id){delArm=id;paintList();return}del(id,b)})});
   Array.prototype.forEach.call(box.querySelectorAll('[data-nodel]'),function(b){b.addEventListener('click',function(){delArm=null;paintList()})});
 }
 function card(r){
-  var ph=r.photos||[],show=ph.slice(0,4),more=ph.length-show.length;
   var p=prof(),mine=p&&r.created_by===p.user_id&&Date.now()-new Date(r.created_at).getTime()<3600000;
+  // Свой отчёт в первый час — показываем все фото с крестиком, чтобы убрать лишнее по одному.
+  var ph=r.photos||[],show=mine?ph:ph.slice(0,4),more=ph.length-show.length;
   var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+h(BR[r.branch_id]||'')+' · '+time(r.created_at)+' · '+ph.length+' фото</span></div>';
   if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
   out+='<div class="posts-grid n'+Math.min(show.length,4)+'">'+show.map(function(path,i){
     var u=urlCache[path];
-    return '<button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===3&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>';
+    var x=mine?'<span class="posts-x'+(phArm===path?' armed':'')+'" role="button" data-rmph="'+h(path)+'" data-rid="'+r.id+'" aria-label="Удалить фото">'+(phArm===path?'Удалить?':'✕')+'</span>':'';
+    return '<div class="posts-cell"><button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===3&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>'+x+'</div>';
   }).join('')+'</div>';
   if(mine)out+='<div class="oil-actions">'+(delArm===r.id?'<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-del="'+r.id+'">Да</button><button type="button" class="secondary oil-mini" data-nodel="1">Нет</button>':'<button type="button" class="secondary oil-mini oil-mini-del" data-del="'+r.id+'">Удалить</button>')+'</div>';
   return out+'</div>';
@@ -279,6 +288,16 @@ async function send(){
     if(paths.length)try{await client().storage.from(BUCKET).remove(paths)}catch(e2){}
     say('Не удалось отправить: '+(e.message||e));
   }finally{busy=false;btn.disabled=false;paintPicked()}
+}
+async function removePhoto(id,path){
+  if(busy)return;busy=true;
+  try{
+    var r=await client().rpc('post_report_remove_photo',{p_id:id,p_path:path});
+    if(r.error)throw r.error;
+    await client().storage.from(BUCKET).remove([path]);
+    say('Фото удалено');await load();
+  }catch(e){say('Не получилось: '+(e.message||e))}
+  finally{busy=false}
 }
 async function del(id,b){
   if(busy)return;busy=true;b.disabled=true;

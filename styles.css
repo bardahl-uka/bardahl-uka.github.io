@@ -1591,3 +1591,7 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 .pc-shot:active{transform:scale(.92)}
 .pc-done{justify-self:end;min-height:44px;padding:0 16px;font-weight:800}
 .posts-add{grid-template-columns:1fr!important}#postsSend{min-height:46px}
+.posts-cell{position:relative;min-width:0}
+.posts-cell .posts-ph{width:100%}
+.posts-x{position:absolute;top:4px;right:4px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
+.posts-x.armed{background:#e5343f;font-size:11px}
