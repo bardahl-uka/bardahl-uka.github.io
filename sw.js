@@ -1,9 +1,11 @@
-const CACHE_NAME = 'bardahl-combined-v173-oil-leader';
+const CACHE_NAME = 'bardahl-combined-v174-light';
 const CACHE_PREFIX = 'bardahl-combined-';
-const CORE = ['./', './index.html', './styles.css', './js/app.js', './js/clock.js', './js/backgrounds.js', './js/opacity-slider.js', './js/rounds-clip.js', './js/report-date-sync.js', './js/no-zoom.js', './js/schedule.js', './js/oil.js', './js/posts.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './wordmark.svg', './bardahl-title.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
+const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './wordmark.svg', './bardahl-title.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
 const CORE_URLS = new Set(CORE.map(path => new URL(path, self.registration.scope).href));
 // Supabase client library from CDN: cache it so the app shell can start offline.
+// kept across app updates (name does not start with CACHE_PREFIX)
+const LIB_CACHE = 'bardahl-lib-supabase-2.120.0';
 const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -15,13 +17,13 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   if (request.url.startsWith(SUPABASE_LIB)) {
-    // network first, fall back to the cached copy when offline
-    event.respondWith(fetch(request).then(async response => {
-      if (response && (response.ok || response.type === 'opaque')) { const cache = await caches.open(CACHE_NAME); cache.put(request, response.clone()); }
+    // fixed library version: serve from cache, download once
+    event.respondWith(caches.open(LIB_CACHE).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone());
       return response;
-    }).catch(async () => {
-      const cached = await (await caches.open(CACHE_NAME)).match(request);
-      return cached || Response.error();
     }));
     return;
   }
