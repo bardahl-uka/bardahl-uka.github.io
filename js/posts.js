@@ -138,7 +138,6 @@ function render(){
   if(canSend()){
     $('postsSend').addEventListener('click',send);
     $('postsCam').addEventListener('click',openCamera);
-    $('postsNative').addEventListener('change',function(){addFiles(this.files);this.value=''});
     paintPicked();
   }
   paintBrs();
