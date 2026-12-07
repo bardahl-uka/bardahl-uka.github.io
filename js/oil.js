@@ -178,7 +178,7 @@ function render(){
 function mainListHtml(){
   if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   var list=pendingList();
-  if(!list.length)return '<div class="card"><p class="small" style="margin:0;text-align:center">Всё отработано, ничего не ждёт.</p></div>';
+  if(!list.length)return '';
   return list.map(card).join('');
 }
 // Фоновое обновление: меняем только список и счётчики, форму ввода не трогаем (текст не стирается).
