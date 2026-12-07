@@ -258,14 +258,16 @@ function card(e){
   out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · '+fmt(e.created_at)+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+'</div>';
   if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
   out+='</div>';
-  if(e.kind==='bottled'&&e.written_off_at)out+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
-  else if(e.kind!=='writeoff'&&e.read_at)out+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
-  if(e.ack_at)out+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
+  var lines='';
+  if(e.kind==='bottled'&&e.written_off_at)lines+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
+  else if(e.kind!=='writeoff'&&e.read_at)lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
+  if(e.ack_at)lines+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
   if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
   if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">Удалить</button>';
   if(canDelete(e)&&deleteArm===e.id)extra+='<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-act="delete" data-id="'+e.id+'">Да</button><button type="button" class="secondary oil-mini" data-cancel-del="1">Нет</button>';
-  if(extra)out+='<div class="oil-actions">'+extra+'</div>';
+  // Отметки и мелкие кнопки — одной строкой под записью.
+  if(lines||extra)out+='<div class="oil-foot"><div class="oil-foot-lines">'+lines+'</div>'+(extra?'<div class="oil-actions">'+extra+'</div>':'')+'</div>';
   return out+'</div>';
 }
 function bind(page){
