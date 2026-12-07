@@ -183,7 +183,7 @@ function stamp(t){var d=new Date(t);function z(n){return (n<10?'0':'')+n}return 
 function card(r){
   var p=prof(),mine=p&&r.created_by===p.user_id&&Date.now()-new Date(r.created_at).getTime()<3600000;
   var ph=r.photos||[],show=ph.slice(0,5),more=ph.length-show.length;
-  var out='<div class="card posts-card"><div class="posts-head"><b>'+h(String(r.master_name||'').trim().split(/\s+/)[0])+'</b><span>'+stamp(r.created_at)+'</span></div>';
+  var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+stamp(r.created_at)+'</span></div>';
   if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
   out+='<div class="posts-grid n'+Math.min(show.length,5)+'">'+show.map(function(path,i){
     var u=urlCache[path];
