@@ -176,8 +176,8 @@ function word(n){n=n%100;if(n>10&&n<20)return'записей';n=n%10;return n===
 function showOil(){
   if(!canSee())return;
   ensureDom();
-  ['queuePage','ordersPage','employeesPage','adminPage','schedulePage'].forEach(function(id){var el=$(id);if(el)el.classList.add('hidden')});
-  ['tabQueue','tabOrders','tabEmployees','tabAccounts','tabSchedule'].forEach(function(id){var el=$(id);if(el){el.classList.remove('primary');el.classList.add('secondary')}});
+  ['queuePage','ordersPage','employeesPage','adminPage','schedulePage','postsPage'].forEach(function(id){var el=$(id);if(el)el.classList.add('hidden')});
+  ['tabQueue','tabOrders','tabEmployees','tabAccounts','tabSchedule','tabPosts'].forEach(function(id){var el=$(id);if(el){el.classList.remove('primary');el.classList.add('secondary')}});
   var bc=$('branchControls');if(bc)bc.classList.add('hidden');
   var t=$('tabOil');t.classList.remove('secondary');t.classList.add('primary');
   $('oilPage').classList.remove('hidden');

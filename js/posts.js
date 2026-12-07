@@ -1,0 +1,256 @@
+/* BARDAHL — раздел «Фотоотчёт поста» (вместо группы WhatsApp «Фото отчёт поста»).
+   Мастер на смене отправляет любые фото своего поста; руководитель и владелец смотрят.
+   Всё (фото и записи) автоматически удаляется через 3 дня — функция post-reports-cleanup, pg_cron.
+   Доступ: SEE_ROLES смотрят; мастера из SEND_USERS отправляют (в базе — таблица feature_users). */
+(function(){
+'use strict';
+var BUCKET='post-reports',BR={1:'Металлургов',2:'КШТ'};
+var SEE_ROLES=['admin','leader'];
+var SEND_USERS=['c251937e-f168-4492-8e2c-124ce4fd10af']; // Мануйлов Андрей
+var rows=[],loaded=false,channel=null,pollTimer=null,reloadTimer=null,urlCache={},busy=false,picked=[],delArm=null,viewer={list:[],i:0};
+
+function $(id){return document.getElementById(id)}
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function client(){try{return typeof db!=='undefined'&&db?db:null}catch(e){return null}}
+function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){return null}}
+function role(){var p=prof();return p&&p.role||''}
+function canSend(){var p=prof();return role()==='master'&&!!p&&SEND_USERS.indexOf(p.user_id)>=0}
+function canSee(){return SEE_ROLES.indexOf(role())>=0||canSend()}
+function say(m){if(typeof toast==='function')toast(m)}
+function short(n){var p=String(n||'').trim().split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':String(n||'')}
+function time(t){return new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+function dayLabel(t){
+  var d=new Date(t),a=new Date();a.setHours(0,0,0,0);var b=new Date(d);b.setHours(0,0,0,0);
+  var n=Math.round((a-b)/86400000);
+  return n===0?'Сегодня':n===1?'Вчера':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+}
+function seenKey(){var p=prof();return 'bardahl-posts-seen-'+(p&&p.user_id||'')}
+function lastSeen(){try{return +localStorage.getItem(seenKey())||0}catch(e){return 0}}
+function markSeen(){try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}paintBadge()}
+
+/* ---------- разметка ---------- */
+function ensureDom(){
+  var tabs=document.querySelector('#app .app-tabs');
+  if(!tabs||$('tabPosts'))return !!tabs;
+  var b=document.createElement('button');b.type='button';b.id='tabPosts';b.className='secondary hidden';
+  b.innerHTML='<span class="posts-tab-long">Фотоотчёт</span><span class="posts-tab-short">Фото</span><span class="oil-badge hidden" id="postsBadge">0</span>';
+  b.addEventListener('click',showPosts);
+  tabs.appendChild(b);
+  var page=document.createElement('div');page.id='postsPage';page.className='hidden';
+  var after=$('oilPage')||$('schedulePage');
+  if(after&&after.parentNode)after.parentNode.insertBefore(page,after.nextSibling);else tabs.parentNode.appendChild(page);
+  var v=document.createElement('div');v.id='postsViewer';v.className='posts-viewer hidden';
+  v.innerHTML='<img alt="Фото поста"><button type="button" class="secondary pv-close" aria-label="Закрыть">✕</button>'+
+    '<button type="button" class="secondary pv-prev" aria-label="Назад">‹</button><button type="button" class="secondary pv-next" aria-label="Вперёд">›</button>'+
+    '<div class="pv-bar"><span class="pv-count"></span><button type="button" class="primary pv-save">📥 Сохранить</button></div>';
+  v.addEventListener('click',function(ev){
+    var t=ev.target;
+    if(t.classList.contains('pv-prev'))return step(-1);
+    if(t.classList.contains('pv-next'))return step(1);
+    if(t.classList.contains('pv-save'))return save(viewer.list[viewer.i],t);
+    if(t.tagName==='IMG'||t.closest('.pv-bar'))return;
+    closeViewer();
+  });
+  var sx=null;
+  v.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+  v.addEventListener('touchend',function(e){if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)step(dx<0?1:-1)});
+  document.addEventListener('keydown',function(e){if(v.classList.contains('hidden'))return;if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);else if(e.key==='Escape')closeViewer()});
+  document.body.appendChild(v);
+  return true;
+}
+function applyAccess(){
+  if(!ensureDom())return;
+  var ok=canSee()&&!$('app').classList.contains('hidden');
+  var tab=$('tabPosts');
+  tab.classList.toggle('hidden',!ok);
+  tab.style.setProperty('display',ok?'':'none','important');
+  if(!ok){$('postsPage').classList.add('hidden');stop();return}
+  start();
+}
+
+/* ---------- данные ---------- */
+async function load(){
+  var c=client();if(!c||!canSee())return;
+  var r=await c.from('post_reports').select('*').order('created_at',{ascending:false}).limit(300);
+  if(r.error)return;
+  rows=r.data||[];loaded=true;
+  await signAll();
+  paintBadge();
+  if(!$('postsPage').classList.contains('hidden')){paintList();markSeen()}
+}
+async function signAll(){
+  var c=client(),now=Date.now(),need=[];
+  rows.forEach(function(r){(r.photos||[]).forEach(function(p){if(!(urlCache[p]&&urlCache[p].exp>now))need.push(p)})});
+  for(var i=0;i<need.length;i+=100){
+    var res=await c.storage.from(BUCKET).createSignedUrls(need.slice(i,i+100),3600);
+    (res.data||[]).forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000}});
+  }
+}
+function start(){
+  if(!loaded)load();
+  var c=client();
+  if(c&&!channel){try{channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).subscribe()}catch(e){channel=null}}
+  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},90000);
+}
+function stop(){var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[]}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
+
+/* Счётчик на вкладке: новые отчёты для тех, кто смотрит (руководитель, владелец). */
+function paintBadge(){
+  var b=$('postsBadge');if(!b)return;
+  var n=canSend()?0:rows.filter(function(r){return new Date(r.created_at).getTime()>lastSeen()}).length;
+  b.textContent=String(n);b.classList.toggle('hidden',!n);
+}
+
+/* ---------- страница ---------- */
+function showPosts(){
+  if(!canSee())return;ensureDom();
+  ['queuePage','ordersPage','employeesPage','adminPage','schedulePage','oilPage'].forEach(function(id){var el=$(id);if(el)el.classList.add('hidden')});
+  ['tabQueue','tabOrders','tabEmployees','tabAccounts','tabSchedule','tabOil'].forEach(function(id){var el=$(id);if(el){el.classList.remove('primary');el.classList.add('secondary')}});
+  var bc=$('branchControls');if(bc)bc.classList.add('hidden');
+  var t=$('tabPosts');t.classList.remove('secondary');t.classList.add('primary');
+  $('postsPage').classList.remove('hidden');
+  render();markSeen();
+  if(!loaded)load();
+}
+function hidePosts(){var p=$('postsPage');if(p)p.classList.add('hidden');var t=$('tabPosts');if(t){t.classList.remove('primary');t.classList.add('secondary')}}
+
+function render(){
+  var page=$('postsPage');if(!page)return;
+  var html='';
+  if(canSend()){
+    html+='<div class="card posts-send"><label class="oil-file"><input type="file" id="postsFiles" accept="image/*" multiple><span>📷 Добавить фото поста</span></label>'+
+      '<div class="posts-picked" id="postsPicked"></div>'+
+      '<div class="posts-send-row"><input id="postsNote" maxlength="300" placeholder="Комментарий (необязательно)"><button type="button" class="primary" id="postsSend">Отправить</button></div></div>';
+  }
+  html+='<div id="postsList"></div><p class="small posts-hint">Фото хранятся 3 дня, потом удаляются автоматически.</p>';
+  page.innerHTML=html;
+  if(canSend()){
+    $('postsFiles').addEventListener('change',function(ev){
+      Array.prototype.forEach.call(ev.target.files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});
+      ev.target.value='';paintPicked();
+    });
+    $('postsSend').addEventListener('click',send);
+    paintPicked();
+  }
+  paintList();
+}
+function paintPicked(){
+  var box=$('postsPicked'),btn=$('postsSend');if(!box)return;
+  box.innerHTML=picked.map(function(p,i){return '<div class="pp"><img src="'+p.url+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Убрать">✕</button></div>'}).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-rm]'),function(b){b.addEventListener('click',function(){var i=+b.dataset.rm;URL.revokeObjectURL(picked[i].url);picked.splice(i,1);paintPicked()})});
+  if(btn&&!busy)btn.textContent=picked.length?'Отправить ('+picked.length+' фото)':'Отправить';
+}
+function paintList(){
+  var box=$('postsList');if(!box)return;
+  if(!loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';return}
+  var html='',day='';
+  rows.forEach(function(r){
+    var d=dayLabel(r.created_at);
+    if(d!==day){day=d;html+='<div class="posts-day">'+h(d)+'</div>'}
+    html+=card(r);
+  });
+  box.innerHTML=html||'';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-open]'),function(el){el.addEventListener('click',function(){
+    var r=rows.find(function(x){return String(x.id)===el.dataset.rid});if(!r)return;openViewer(r.photos,+el.dataset.open)})});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(b){b.addEventListener('click',function(){var id=+b.dataset.del;if(delArm!==id){delArm=id;paintList();return}del(id,b)})});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-nodel]'),function(b){b.addEventListener('click',function(){delArm=null;paintList()})});
+}
+function card(r){
+  var ph=r.photos||[],show=ph.slice(0,4),more=ph.length-show.length;
+  var p=prof(),mine=p&&r.created_by===p.user_id&&Date.now()-new Date(r.created_at).getTime()<3600000;
+  var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+h(BR[r.branch_id]||'')+' · '+time(r.created_at)+' · '+ph.length+' фото</span></div>';
+  if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
+  out+='<div class="posts-grid n'+Math.min(show.length,4)+'">'+show.map(function(path,i){
+    var u=urlCache[path];
+    return '<button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===3&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>';
+  }).join('')+'</div>';
+  if(mine)out+='<div class="oil-actions">'+(delArm===r.id?'<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-del="'+r.id+'">Да</button><button type="button" class="secondary oil-mini" data-nodel="1">Нет</button>':'<button type="button" class="secondary oil-mini oil-mini-del" data-del="'+r.id+'">Удалить</button>')+'</div>';
+  return out+'</div>';
+}
+
+/* ---------- просмотр фото ---------- */
+function openViewer(list,i){viewer.list=list||[];viewer.i=i||0;$('postsViewer').classList.remove('hidden');showCur()}
+function closeViewer(){var v=$('postsViewer');v.classList.add('hidden');v.querySelector('img').removeAttribute('src')}
+function step(d){if(!viewer.list.length)return;viewer.i=(viewer.i+d+viewer.list.length)%viewer.list.length;showCur()}
+function showCur(){
+  var v=$('postsViewer'),u=urlCache[viewer.list[viewer.i]];
+  v.querySelector('img').src=u?u.url:'';
+  v.querySelector('.pv-count').textContent=(viewer.i+1)+' / '+viewer.list.length;
+  var many=viewer.list.length>1;v.querySelector('.pv-prev').style.display=many?'':'none';v.querySelector('.pv-next').style.display=many?'':'none';
+}
+async function save(path,btn){
+  var u=urlCache[path];if(!u)return;var old=btn.textContent;btn.disabled=true;btn.textContent='…';
+  try{
+    var blob=await (await fetch(u.url)).blob(),name='post-'+Date.now()+'.jpg',file=null;
+    try{file=new File([blob],name,{type:'image/jpeg'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+    var a=document.createElement('a'),o=URL.createObjectURL(blob);a.href=o;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(o)},4000);
+  }catch(e){say('Не удалось сохранить')}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
+/* ---------- отправка ---------- */
+function shrink(file){
+  return new Promise(function(resolve,reject){
+    var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){
+      var k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',.75);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('Это не фото'))};
+    img.src=url;
+  });
+}
+async function send(){
+  if(busy)return;
+  if(!picked.length)return say('Добавьте фото поста');
+  var p=prof();if(!p)return;
+  var btn=$('postsSend');busy=true;btn.disabled=true;
+  var paths=[];
+  try{
+    for(var i=0;i<picked.length;i++){
+      btn.textContent='Отправляем '+(i+1)+' из '+picked.length+'…';
+      var blob=await shrink(picked[i].file);
+      var path=p.user_id+'/'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+      var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+      if(up.error)throw up.error;
+      paths.push(path);
+    }
+    var r=await client().rpc('post_report_create',{p_photos:paths,p_note:($('postsNote').value||'').trim()||null});
+    if(r.error)throw r.error;
+    picked.forEach(function(x){URL.revokeObjectURL(x.url)});picked=[];
+    $('postsNote').value='';say('Фотоотчёт отправлен');
+    await load();paintPicked();
+  }catch(e){
+    if(paths.length)try{await client().storage.from(BUCKET).remove(paths)}catch(e2){}
+    say('Не удалось отправить: '+(e.message||e));
+  }finally{busy=false;btn.disabled=false;paintPicked()}
+}
+async function del(id,b){
+  if(busy)return;busy=true;b.disabled=true;
+  try{
+    var r=await client().rpc('post_report_delete',{p_id:id});
+    if(r.error)throw r.error;
+    if(r.data&&r.data.length)await client().storage.from(BUCKET).remove(r.data);
+    delArm=null;say('Удалено');await load();
+  }catch(e){say('Не получилось: '+(e.message||e))}
+  finally{busy=false}
+}
+
+/* ---------- подключение ---------- */
+function init(){
+  ensureDom();
+  if(typeof window.switchPage==='function'){var o=window.switchPage;window.switchPage=function(){hidePosts();return o.apply(this,arguments)}}
+  ['tabSchedule','tabOil'].forEach(function(id){var el=$(id);if(el)el.addEventListener('click',hidePosts)});
+  // «Масло» может появиться позже — ловим нажатие на него через делегирование.
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#tabOil,#tabSchedule');if(t)hidePosts()},true);
+  if(typeof window.bootApp==='function'){var ob=window.bootApp;window.bootApp=async function(p){var r=await ob.apply(this,arguments);applyAccess();return r}}
+  var app=$('app');
+  if(app&&window.MutationObserver)new MutationObserver(function(){if(app.classList.contains('hidden')){hidePosts();applyAccess()}else if(canSee())applyAccess()}).observe(app,{attributes:true,attributeFilter:['class']});
+  applyAccess();
+}
+init();
+})();
