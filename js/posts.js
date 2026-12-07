@@ -127,7 +127,7 @@ function render(){
   var html='';
   if(canSend()){
     html+='<div class="card posts-send"><div class="posts-add"><button type="button" class="primary" id="postsCam">📷 Сделать снимок</button>'+
-      '<input type="file" id="postsNative" accept="image/*" capture="environment" hidden>'+
+      
       '</div>'+
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
@@ -137,8 +137,7 @@ function render(){
   page.innerHTML=html;
   if(canSend()){
     $('postsSend').addEventListener('click',send);
-    // Обычная камера телефона: полное качество, вспышка и зум. Каждый снимок добавляется миниатюрой.
-    $('postsCam').addEventListener('click',function(){if(picked.length>=20)return say('Не больше 20 фото');$('postsNative').click()});
+    $('postsCam').addEventListener('click',openCamera);
     $('postsNative').addEventListener('change',function(){addFiles(this.files);this.value=''});
     paintPicked();
   }
@@ -249,7 +248,9 @@ var ZOOMS=[1,2,3];
 function track(){return cam.stream&&cam.stream.getVideoTracks()[0]}
 function caps(){var t=track();try{return t&&t.getCapabilities?t.getCapabilities():{}}catch(e){return {}}}
 function setupControls(){
-  cam.zoom=1;cam.torch=false;var c=caps();
+  cam.zoom=1;cam.torch=false;cam.ic=null;cam.noPhoto=false;var c=caps();
+  // Непрерывная автофокусировка и экспозиция, если камера это поддерживает.
+  try{var adv={};if(c.focusMode&&c.focusMode.indexOf('continuous')>=0)adv.focusMode='continuous';if(c.exposureMode&&c.exposureMode.indexOf('continuous')>=0)adv.exposureMode='continuous';if(Object.keys(adv).length)track().applyConstraints({advanced:[adv]}).catch(function(){})}catch(e){}
   cam.hwZoom=!!(c.zoom&&c.zoom.max>1);
   cam.el.querySelector('.pc-torch').classList.toggle('hidden',!c.torch);
   cam.el.querySelector('.pc-torch').classList.remove('on');
@@ -282,17 +283,29 @@ function fallbackCamera(){
   i.onchange=function(){addFiles(i.files)};
   i.click();
 }
-function shoot(){
+async function shoot(){
   if(picked.length>=20)return say('Не больше 20 фото');
   var v=cam.el.querySelector('video');if(!v.videoWidth)return;
+  // Где браузер умеет (Android Chrome) — настоящий снимок с матрицы, а не кадр из видео.
+  if(window.ImageCapture&&(cam.hwZoom||cam.zoom===1)&&!cam.noPhoto){
+    try{
+      var ic=cam.ic||(cam.ic=new ImageCapture(track()));
+      flashFx();
+      var raw=await ic.takePhoto(cam.torch?{fillLightMode:'flash'}:{});
+      var b=await shrink(raw);picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked();return;
+    }catch(e){cam.noPhoto=true}
+  }
   // Цифровой зум: берём центр кадра. Кадр видео обычно меньше, чем фото, поэтому лишний раз не уменьшаем.
   var dz=cam.hwZoom?1:cam.zoom,sw=v.videoWidth/dz,sh=v.videoHeight/dz,sx=(v.videoWidth-sw)/2,sy=(v.videoHeight-sh)/2;
   var k=Math.min(1,MAX_SIDE/Math.max(sw,sh)),c=document.createElement('canvas');
   c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
+  flashFx();
+  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',JPEG_Q);
+}
+function flashFx(){
   var f=cam.el.querySelector('.pc-flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
   try{if(navigator.vibrate)navigator.vibrate(30)}catch(e){}
-  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',JPEG_Q);
 }
 function paintCam(){
   if(!cam.el)return;
