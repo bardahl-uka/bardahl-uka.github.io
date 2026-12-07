@@ -34,7 +34,7 @@ function waitingOn(e){
   return e.ack_at?'':'ack';
 }
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
-var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢',title:'Поставили на розлив'},writeoff:{icon:'✅',title:'Списали'}};
+var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢️',title:'Поставили на розлив'},writeoff:{icon:'✅',title:'Списали'}};
 
 /* ---------- разметка ---------- */
 function ensureDom(){
@@ -168,7 +168,7 @@ function render(){
     if(compose==='writeoff')html+='<input id="oilNote" maxlength="500" placeholder="Что списали: например, бочку Areca 5w40 (210L)">';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div>';
   }
-  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive">🗂 Архив</button></div></div>';
+  html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending">Ждут ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive">🗂️ Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
   if(!loaded)html+='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   else if(!list.length)html+='<div class="card"><p class="small" style="margin:0;text-align:center">'+(filter==='pending'?'Всё отработано, ничего не ждёт.':'Записей пока нет.')+'</p></div>';
@@ -202,7 +202,7 @@ function archFiltered(){
 }
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
-  var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢 Розлив']];
+  var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢️ Розлив']];
   var h1='<div class="card oil-arch"><div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
     '<div class="small" id="oilArchSum"></div></div><div id="oilArchList"></div>';
