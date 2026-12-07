@@ -199,7 +199,7 @@ function render(){
   var pend=pendingList();
   var html='<div class="card oil-card">';
   if(kinds.length){
-    if(kinds.length>1)html+='<div class="leader-periods oil-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
+    html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';

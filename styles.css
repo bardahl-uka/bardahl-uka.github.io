@@ -1603,3 +1603,6 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 #postsPage .posts-brs button{min-height:40px!important;padding:6px 10px!important}
 #postsPage .posts-brn{display:inline-block;min-width:18px;height:18px;line-height:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:#e53935;color:#fff;font-style:normal;font-size:11px;font-weight:800}
 #postsPage .posts-empty{text-align:center;opacity:.7;margin:18px 0}
+/* Масло: у бухгалтера один вид записи — заголовок на всю ширину */
+#oilPage .oil-kinds.oil-kinds-one{grid-template-columns:1fr!important}
+#oilPage .oil-kinds.oil-kinds-one button{pointer-events:none}
