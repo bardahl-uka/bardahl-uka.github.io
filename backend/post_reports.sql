@@ -5,7 +5,8 @@
 --
 -- post_reports_can_send()      — любой мастер (миграция post_reports_all_masters; feature_users больше не нужна).
 -- post_reports_can_see_all()   — admin, leader: видят все отчёты (на сайте — выбор филиала КШТ / Металлургов).
--- Мастер видит отчёты и фото только своего филиала (миграция post_reports_masters_own_branch); удалить может только автор в течение часа.
+-- Филиал мастера = очередь, в которой он стоит (если ни в одной — филиал из профиля): post_reports_my_branch(),
+--   миграция post_reports_branch_from_queue. В этот филиал уходит отчёт; мастер видит отчёты и фото только этого филиала; удалить может только автор в течение часа.
 -- post_reports(id, created_at, created_by, master_name, branch_id, photos text[], note) — чтение по RLS.
 -- post_report_create(p_photos, p_note) — только отправитель, пути фото в своей папке, до 20 фото.
 -- post_report_delete(p_id) — только автор и только 1 час; возвращает пути фото (клиент удаляет файлы).
