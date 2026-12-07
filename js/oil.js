@@ -43,7 +43,7 @@ function ensureDom(){
   var tabs=document.querySelector('#app .app-tabs');
   if(!tabs||$('tabOil'))return !!tabs;
   var b=document.createElement('button');b.type='button';b.id='tabOil';b.className='secondary hidden';
-  b.innerHTML='<span class="oil-tab-long">Остаток масла</span><span class="oil-tab-short">Масло</span><span class="oil-badge hidden" id="oilBadge">0</span>';
+  b.innerHTML='<span>Масло</span><span class="oil-badge hidden" id="oilBadge">0</span>';
   b.addEventListener('click',function(){showOil()});
   tabs.appendChild(b);
   var alert=document.createElement('button');alert.type='button';alert.id='oilAlert';alert.className='oil-alert hidden';
