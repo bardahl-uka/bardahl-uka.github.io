@@ -1430,3 +1430,9 @@ body.is-staff #app#app>.row.row.app-tabs>#tabOil#tabOil{font-size:17px!important
 html body #app#app>.row.row.app-tabs>#tabOil#tabOil::before{flex-basis:28px!important;width:28px!important;height:28px!important}
 /* Эмодзи в разделе «Масло» — цветные на ПК (Windows), как на телефоне */
 #oilPage button,#oilPage .oil-kind,#oilPage .oil-acc,#oilPage .oil-ack,#oilPage .oil-file,#oilAlert{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+/* Бухгалтер на ПК: шапка и фон как у менеджеров (без чёрной полосы) */
+body.is-accountant[data-bg-style="photo1"]{background-image:linear-gradient(rgba(5,8,11,.58),rgba(5,8,11,.70)),url("assets/background-oils-manager.jpg")!important}
+@media(min-width:701px){
+html body.is-accountant:not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;top:auto!important}
+html body.is-accountant:not([data-bg-style="kittens"]) header .brandmark img{filter:drop-shadow(0 2px 8px rgba(0,0,0,.65))}
+}
