@@ -127,7 +127,7 @@ function render(){
   var html='';
   if(canSend()){
     html+='<div class="card posts-send"><div class="posts-add"><button type="button" class="primary" id="postsCam">📷 Сделать снимок</button>'+
-      '<label class="posts-gal"><input type="file" id="postsNative" accept="image/*" capture="environment" multiple>📱 Камера телефона</label>'+
+      '<input type="file" id="postsNative" accept="image/*" capture="environment" hidden>'+
       '</div>'+
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
@@ -137,7 +137,8 @@ function render(){
   page.innerHTML=html;
   if(canSend()){
     $('postsSend').addEventListener('click',send);
-    $('postsCam').addEventListener('click',openCamera);
+    // Обычная камера телефона: полное качество, вспышка и зум. Каждый снимок добавляется миниатюрой.
+    $('postsCam').addEventListener('click',function(){if(picked.length>=20)return say('Не больше 20 фото');$('postsNative').click()});
     $('postsNative').addEventListener('change',function(){addFiles(this.files);this.value=''});
     paintPicked();
   }

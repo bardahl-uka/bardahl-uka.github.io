@@ -1590,7 +1590,7 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 .pc-shot{width:74px;height:74px;min-height:74px;padding:0;border-radius:50%;background:#fff;border:6px solid #ffd21a;box-shadow:0 0 0 3px #000 inset}
 .pc-shot:active{transform:scale(.92)}
 .pc-done{justify-self:end;min-height:44px;padding:0 16px;font-weight:800}
-#postsSend{min-height:46px}
+.posts-add{grid-template-columns:1fr!important}#postsSend{min-height:46px}
 .posts-camera{overflow:hidden}
 .posts-camera video{transform-origin:center;transition:transform .15s}
 .pc-torch{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:3;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;background:rgba(0,0,0,.5);color:#fff;border:0}
