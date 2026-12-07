@@ -454,5 +454,14 @@ function init(){
   if(window.__pendingAccountant){var pa=window.__pendingAccountant;window.__pendingAccountant=null;bootAccountant(pa)}
   else applyAccess();
 }
+// Цифра на значке приложения (iPhone, Android, ПК) работает только с разрешением на уведомления.
+// iPhone спрашивает разрешение только после нажатия пальцем — просим при первом касании экрана.
+function askBadgePermission(){
+  try{
+    if(!canSee()||!window.Notification||Notification.permission!=='default')return;
+    var p=Notification.requestPermission();if(p&&p.then)p.then(function(){paintAlert()}).catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('pointerup',function once(){if(canSee()){askBadgePermission();document.removeEventListener('pointerup',once)}},true);
 init();
 })();
