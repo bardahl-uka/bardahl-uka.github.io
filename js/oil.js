@@ -127,6 +127,7 @@ function paintAlert(){
   var list=pendingList();
   var badge=$('oilBadge'),al=$('oilAlert');
   badge.textContent=String(list.length);badge.classList.toggle('hidden',!list.length);
+  tabNotify(list.length);
   // Плашку над вкладками не показываем: уведомление — только красный счётчик на вкладке.
   al.classList.add('hidden');return;
   var n=list.length,acc=0,ack=0;list.forEach(function(e){if(waitingOn(e)==='acc')acc++;else ack++});
@@ -134,6 +135,31 @@ function paintAlert(){
   al.innerHTML='<span class="oil-alert-dot"></span><b>Остаток масла</b><span>'+n+' '+word(n)+' ждут · '+parts.join(' · ')+'</span><span class="oil-alert-go">Открыть</span>';
   al.classList.toggle('mine',!!((isAcc()&&acc)||(isFloor()&&ack)));
   al.classList.remove('hidden');
+}
+// Уведомление на вкладке браузера (ПК): «(2) BARDAHL…» и красный кружок с цифрой на значке сайта.
+var baseTitle=document.title,baseIcon=null,iconCache={};
+function tabNotify(n){
+  try{
+    document.title=(n?'('+n+') ':'')+baseTitle.replace(/^\(\d+\)\s*/,'');
+    if(navigator.setAppBadge){n?navigator.setAppBadge(n).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
+    var link=document.querySelector('link[rel="icon"]');if(!link)return;
+    if(!baseIcon)baseIcon=link.href;
+    if(!n){link.href=baseIcon;return}
+    var key=n>9?'9+':String(n);
+    if(iconCache[key]){link.href=iconCache[key];return}
+    var draw=function(img){
+      var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');
+      if(img)g.drawImage(img,0,0,64,64);
+      else{g.fillStyle='#111';g.fillRect(0,0,64,64);g.fillStyle='#ffd21a';g.font='900 40px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('B',26,36)}
+      g.fillStyle='#ff2d3a';g.beginPath();g.arc(44,20,20,0,Math.PI*2);g.fill();
+      g.fillStyle='#fff';g.font='bold '+(key.length>1?22:28)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(key,44,22);
+      return c.toDataURL('image/png');
+    };
+    var img=new Image();
+    img.onload=function(){var u;try{u=draw(img)}catch(e){try{u=draw(null)}catch(e2){}}if(u){iconCache[key]=u;link.href=u}};
+    img.onerror=function(){try{iconCache[key]=draw(null);link.href=iconCache[key]}catch(e){}};
+    img.src='icon-192.png?v=4';
+  }catch(e){}
 }
 function word(n){n=n%100;if(n>10&&n<20)return'записей';n=n%10;return n===1?'запись':n>=2&&n<=4?'записи':'записей'}
 
