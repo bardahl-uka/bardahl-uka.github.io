@@ -55,11 +55,10 @@ Deno.serve(async (req) => {
       .gte("created_at", new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString());
     const count = (open || []).filter((x) => (forAccountant ? x.kind !== "writeoff" : x.kind === "writeoff") && waiting(x)).length;
 
-    const who = short(e.created_by_name);
     const text = [e.note, e.kind === "bottled" && e.box ? `бокс ${e.box}` : ""].filter(Boolean).join(" · ");
     const title = e.kind === "invoice" ? "📄 Новая накладная" : e.kind === "bottled" ? "🛢 Поставили на розлив" : "✅ Списали";
     const payload = JSON.stringify({
-      title, body: text ? `${text} — ${who}` : `От ${who}`, count, tag: `oil-${e.id}`, url: "./?tab=oil",
+      title, body: text, count, tag: `oil-${e.id}`, url: "./?tab=oil",
     });
 
     webpush.setVapidDetails("mailto:bardahl-uka@users.noreply.github.com", cfg.oil_vapid_public, cfg.oil_vapid_private);
