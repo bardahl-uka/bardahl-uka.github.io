@@ -127,6 +127,7 @@ function render(){
   var html='';
   if(canSend()){
     html+='<div class="card posts-send"><div class="posts-add"><button type="button" class="primary" id="postsCam">📷 Сделать снимок</button>'+
+      '<label class="posts-gal"><input type="file" id="postsNative" accept="image/*" capture="environment" multiple>📱 Камера телефона</label>'+
       '</div>'+
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
@@ -137,6 +138,7 @@ function render(){
   if(canSend()){
     $('postsSend').addEventListener('click',send);
     $('postsCam').addEventListener('click',openCamera);
+    $('postsNative').addEventListener('change',function(){addFiles(this.files);this.value=''});
     paintPicked();
   }
   paintBrs();
@@ -214,43 +216,82 @@ async function save(path,btn){
 }
 
 /* ---------- камера: снимать подряд, каждое фото сразу в отчёт ---------- */
-var cam={stream:null,el:null};
+var cam={stream:null,el:null,zoom:1,hwZoom:false,torch:false};
+var MAX_SIDE=2560,JPEG_Q=.88; // было 1280 px и 0.75 — фото выходили мыльными
 function camDom(){
   if(cam.el)return cam.el;
   var d=document.createElement('div');d.id='postsCamera';d.className='posts-camera hidden';
   d.innerHTML='<video playsinline autoplay muted></video><div class="pc-flash"></div>'+
     '<button type="button" class="secondary pc-close" aria-label="Закрыть">✕</button>'+
+    '<button type="button" class="pc-torch hidden" aria-label="Вспышка">⚡</button>'+
+    '<div class="pc-zoom"></div>'+
     '<div class="pc-strip"></div>'+
     '<div class="pc-bar"><span class="pc-count">0 фото</span><button type="button" class="pc-shot" aria-label="Снять"></button><button type="button" class="primary pc-done">Готово</button></div>';
   d.querySelector('.pc-close').onclick=closeCamera;
   d.querySelector('.pc-done').onclick=closeCamera;
   d.querySelector('.pc-shot').onclick=shoot;
+  d.querySelector('.pc-torch').onclick=toggleTorch;
   document.body.appendChild(d);cam.el=d;return d;
 }
 async function openCamera(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return fallbackCamera();
   var d=camDom();
   try{
-    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}},audio:false});
   }catch(e){return fallbackCamera()}
   var v=d.querySelector('video');v.srcObject=cam.stream;try{await v.play()}catch(e){}
-  d.classList.remove('hidden');document.body.style.overflow='hidden';paintCam();
+  d.classList.remove('hidden');document.body.style.overflow='hidden';
+  setupControls();paintCam();
+}
+/* Вспышка и зум: аппаратные, если камера телефона их отдаёт браузеру; иначе зум цифровой (обрезка кадра). */
+var ZOOMS=[1,2,3];
+function track(){return cam.stream&&cam.stream.getVideoTracks()[0]}
+function caps(){var t=track();try{return t&&t.getCapabilities?t.getCapabilities():{}}catch(e){return {}}}
+function setupControls(){
+  cam.zoom=1;cam.torch=false;var c=caps();
+  cam.hwZoom=!!(c.zoom&&c.zoom.max>1);
+  cam.el.querySelector('.pc-torch').classList.toggle('hidden',!c.torch);
+  cam.el.querySelector('.pc-torch').classList.remove('on');
+  var box=cam.el.querySelector('.pc-zoom');
+  box.innerHTML=ZOOMS.map(function(z){return '<button type="button" data-z="'+z+'">'+z+'×</button>'}).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-z]'),function(b){b.onclick=function(){setZoom(+b.dataset.z)}});
+  setZoom(1);
+}
+async function setZoom(z){
+  cam.zoom=z;var c=caps(),v=cam.el.querySelector('video');
+  if(cam.hwZoom){
+    var want=Math.max(c.zoom.min||1,Math.min(c.zoom.max,z));
+    try{await track().applyConstraints({advanced:[{zoom:want}]});v.style.transform=''}catch(e){cam.hwZoom=false}
+  }
+  if(!cam.hwZoom)v.style.transform=z>1?'scale('+z+')':'';
+  Array.prototype.forEach.call(cam.el.querySelectorAll('.pc-zoom [data-z]'),function(b){b.classList.toggle('on',+b.dataset.z===z)});
+}
+async function toggleTorch(){
+  var t=track();if(!t)return;var on=!cam.torch;
+  try{await t.applyConstraints({advanced:[{torch:on}]});cam.torch=on}catch(e){say('Вспышка недоступна — используйте «Камера телефона»')}
+  cam.el.querySelector('.pc-torch').classList.toggle('on',cam.torch);
+}
+function addFiles(files){
+  Array.prototype.forEach.call(files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});
+  paintPicked();
 }
 function fallbackCamera(){
   // Камера браузера недоступна — открываем обычную камеру телефона (по одному снимку).
   var i=document.createElement('input');i.type='file';i.accept='image/*';i.capture='environment';
-  i.onchange=function(){Array.prototype.forEach.call(i.files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});paintPicked()};
+  i.onchange=function(){addFiles(i.files)};
   i.click();
 }
 function shoot(){
   if(picked.length>=20)return say('Не больше 20 фото');
   var v=cam.el.querySelector('video');if(!v.videoWidth)return;
-  var k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
-  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
-  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  // Цифровой зум: берём центр кадра. Кадр видео обычно меньше, чем фото, поэтому лишний раз не уменьшаем.
+  var dz=cam.hwZoom?1:cam.zoom,sw=v.videoWidth/dz,sh=v.videoHeight/dz,sx=(v.videoWidth-sw)/2,sy=(v.videoHeight-sh)/2;
+  var k=Math.min(1,MAX_SIDE/Math.max(sw,sh)),c=document.createElement('canvas');
+  c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
   var f=cam.el.querySelector('.pc-flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
   try{if(navigator.vibrate)navigator.vibrate(30)}catch(e){}
-  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',.75);
+  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',JPEG_Q);
 }
 function paintCam(){
   if(!cam.el)return;
@@ -261,6 +302,7 @@ function paintCam(){
   st.scrollLeft=st.scrollWidth;
 }
 function closeCamera(){
+  if(cam.torch){try{track().applyConstraints({advanced:[{torch:false}]})}catch(e){}cam.torch=false}
   if(cam.stream){cam.stream.getTracks().forEach(function(t){t.stop()});cam.stream=null}
   if(cam.el){cam.el.classList.add('hidden');cam.el.querySelector('video').srcObject=null}
   document.body.style.overflow='';paintPicked();
@@ -271,10 +313,10 @@ function shrink(file){
   return new Promise(function(resolve,reject){
     var img=new Image(),url=URL.createObjectURL(file);
     img.onload=function(){
-      var k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      var k=Math.min(1,MAX_SIDE/Math.max(img.width,img.height)),c=document.createElement('canvas');
       c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',.75);
+      var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',JPEG_Q);
     };
     img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('Это не фото'))};
     img.src=url;
