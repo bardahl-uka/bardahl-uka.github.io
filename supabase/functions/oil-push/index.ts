@@ -36,20 +36,24 @@ Deno.serve(async (req) => {
     const { data: e } = await db.from("oil_entries").select("*").eq("id", id).maybeSingle();
     if (!e || e.deleted_at) return json(200, { skipped: "no entry" });
 
-    // Получатели: все, кто видит раздел, кроме автора записи.
+    // Получатели — только те, от кого ждут ответа (и кто видит раздел), кроме автора:
+    //   накладная / бочка на розлив → бухгалтер; «Списали» → мастера, руководитель, владелец.
+    const forAccountant = e.kind !== "writeoff";
     const { data: people } = await db.from("user_profiles")
       .select("user_id, role").eq("is_active", true).is("deleted_at", null);
     const ids = (people || [])
       .filter((p) => ROLES_SEE.includes(p.role) || USERS_SEE.includes(p.user_id))
+      .filter((p) => forAccountant ? p.role === "accountant" : ["master", "leader", "admin"].includes(p.role))
       .map((p) => p.user_id).filter((u) => u !== e.created_by);
     if (!ids.length) return json(200, { sent: 0 });
     const { data: subs } = await db.from("push_subscriptions").select("*").in("user_id", ids);
     if (!subs?.length) return json(200, { sent: 0, reason: "no subscriptions" });
 
+    // Цифра на значке — сколько записей ждут именно эту группу.
     const { data: open } = await db.from("oil_entries")
       .select("kind, read_at, written_off_at, ack_at").is("deleted_at", null)
       .gte("created_at", new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString());
-    const count = (open || []).filter(waiting).length;
+    const count = (open || []).filter((x) => (forAccountant ? x.kind !== "writeoff" : x.kind === "writeoff") && waiting(x)).length;
 
     const who = short(e.created_by_name);
     const text = [e.note, e.kind === "bottled" && e.box ? `бокс ${e.box}` : ""].filter(Boolean).join(" · ");

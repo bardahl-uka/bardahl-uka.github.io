@@ -82,9 +82,11 @@ async function load(){
   var r=await c.from('oil_entries').select('*').is('deleted_at',null).order('created_at',{ascending:false}).limit(200);
   if(r.error){if(!loaded)say('Остаток масла не загрузился: '+r.error.message);return}
   var before={};entries.forEach(function(e){before[e.id]=stamp(e)});
-  var changed=loaded&&r.data.some(function(e){return before[e.id]!==stamp(e)});
+  var mineBefore=myPending().map(function(e){return e.id});
   entries=r.data||[];
-  if(changed&&Date.now()-lastLocal>4000)ping();
+  // Сигнал — только если появилась новая запись, которая ждёт именно меня.
+  var fresh=loaded&&myPending().some(function(e){return mineBefore.indexOf(e.id)<0});
+  if(fresh&&Date.now()-lastLocal>4000)ping();
   loaded=true;
   await signUrls();
   paintAlert();
@@ -125,8 +127,14 @@ function ping(){
 }
 
 /* ---------- уведомление ---------- */
+// Уведомление — только тому, от кого ждут ответа:
+// накладные и бочки на розлив → бухгалтеру; списания бухгалтера → мастерам, руководителю, владельцу.
+function myPending(){
+  var want=isAcc()?'acc':isFloor()?'ack':'';
+  return entries.filter(function(e){return want&&waitingOn(e)===want});
+}
 function paintAlert(){
-  var list=pendingList();
+  var list=myPending();
   var badge=$('oilBadge'),al=$('oilAlert');
   badge.textContent=String(list.length);badge.classList.toggle('hidden',!list.length);
   tabNotify(list.length);
@@ -189,7 +197,7 @@ function kindsForMe(){return isFloor()?['bottled','invoice']:isAcc()?['writeoff'
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
-  var pend=pendingList(),list=filter==='pending'?pend:entries;
+  var pend=pendingList();
   var html='<div class="card oil-card">';
   if(kinds.length){
     if(kinds.length>1)html+='<div class="leader-periods oil-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
