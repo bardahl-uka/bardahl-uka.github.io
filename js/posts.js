@@ -163,13 +163,12 @@ function paintList(){
 }
 function card(r){
   var p=prof(),mine=p&&r.created_by===p.user_id&&Date.now()-new Date(r.created_at).getTime()<3600000;
-  // Свой отчёт в первый час — показываем все фото с крестиком, чтобы убрать лишнее по одному.
-  var ph=r.photos||[],show=mine?ph:ph.slice(0,4),more=ph.length-show.length;
+  var ph=r.photos||[],show=ph.slice(0,4),more=ph.length-show.length;
   var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+h(BR[r.branch_id]||'')+' · '+time(r.created_at)+' · '+ph.length+' фото</span></div>';
   if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
   out+='<div class="posts-grid n'+Math.min(show.length,4)+'">'+show.map(function(path,i){
     var u=urlCache[path];
-    var x=mine?'<span class="posts-x'+(phArm===path?' armed':'')+'" role="button" data-rmph="'+h(path)+'" data-rid="'+r.id+'" aria-label="Удалить фото">'+(phArm===path?'Удалить?':'✕')+'</span>':'';
+    var x=false?'<span class="posts-x'+(phArm===path?' armed':'')+'" role="button" data-rmph="'+h(path)+'" data-rid="'+r.id+'" aria-label="Удалить фото">'+(phArm===path?'Удалить?':'✕')+'</span>':'';
     return '<div class="posts-cell"><button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===3&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>'+x+'</div>';
   }).join('')+'</div>';
   if(mine)out+='<div class="oil-actions">'+(delArm===r.id?'<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-del="'+r.id+'">Да</button><button type="button" class="secondary oil-mini" data-nodel="1">Нет</button>':'<button type="button" class="secondary oil-mini oil-mini-del" data-del="'+r.id+'">Удалить</button>')+'</div>';
