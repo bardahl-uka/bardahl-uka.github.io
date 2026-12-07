@@ -1616,3 +1616,13 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 /* Масло: у бухгалтера один вид записи — заголовок на всю ширину */
 #oilPage .oil-kinds.oil-kinds-one{grid-template-columns:1fr!important}
 #oilPage .oil-kinds.oil-kinds-one button{pointer-events:none}
+
+/* Фотоотчёт: компактные карточки — 5 миниатюр в ряд, отчёты один под другим */
+#postsPage .posts-card{padding:8px 10px;margin-bottom:6px}
+#postsPage .posts-head{margin-bottom:5px}
+#postsPage .posts-head b{font-size:14px}
+#postsPage .posts-grid,#postsPage .posts-grid.n1,#postsPage .posts-grid.n2,#postsPage .posts-grid.n3,#postsPage .posts-grid.n4,#postsPage .posts-grid.n5{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-width:380px;gap:4px}
+@media(min-width:701px){#postsPage .posts-grid,#postsPage .posts-grid.n1,#postsPage .posts-grid.n2,#postsPage .posts-grid.n3,#postsPage .posts-grid.n4,#postsPage .posts-grid.n5{grid-template-columns:repeat(5,110px)!important;max-width:none}}
+#postsPage .posts-ph{border-radius:6px}
+#postsPage .posts-more{font-size:18px}
+#postsPage .posts-day{margin:10px 2px 5px}
