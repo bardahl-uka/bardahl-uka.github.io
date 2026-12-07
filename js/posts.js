@@ -33,7 +33,7 @@ function ensureDom(){
   var tabs=document.querySelector('#app .app-tabs');
   if(!tabs||$('tabPosts'))return !!tabs;
   var b=document.createElement('button');b.type='button';b.id='tabPosts';b.className='secondary hidden';
-  b.innerHTML='<span class="posts-tab-long">Фотоотчёт</span><span class="posts-tab-short">Фото</span><span class="oil-badge hidden" id="postsBadge">0</span>';
+  b.innerHTML='<span>Фотоотчёт</span><span class="oil-badge hidden" id="postsBadge">0</span>';
   b.addEventListener('click',showPosts);
   tabs.appendChild(b);
   var page=document.createElement('div');page.id='postsPage';page.className='hidden';
@@ -92,7 +92,7 @@ function start(){
   if(c&&!channel){try{channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).subscribe()}catch(e){channel=null}}
   if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},90000);
 }
-function stop(){var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[]}
+function stop(){closeCamera&&cam.stream&&closeCamera();var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[]}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
 
 /* Счётчик на вкладке: новые отчёты для тех, кто смотрит (руководитель, владелец). */
@@ -119,7 +119,8 @@ function render(){
   var page=$('postsPage');if(!page)return;
   var html='';
   if(canSend()){
-    html+='<div class="card posts-send"><label class="oil-file"><input type="file" id="postsFiles" accept="image/*" multiple><span>📷 Добавить фото поста</span></label>'+
+    html+='<div class="card posts-send"><div class="posts-add"><button type="button" class="primary" id="postsCam">📷 Сделать снимок</button>'+
+      '<label class="secondary posts-gal"><input type="file" id="postsFiles" accept="image/*" multiple>🖼️ Из галереи</label></div>'+
       '<div class="posts-picked" id="postsPicked"></div>'+
       '<div class="posts-send-row"><input id="postsNote" maxlength="300" placeholder="Комментарий (необязательно)"><button type="button" class="primary" id="postsSend">Отправить</button></div></div>';
   }
@@ -131,6 +132,7 @@ function render(){
       ev.target.value='';paintPicked();
     });
     $('postsSend').addEventListener('click',send);
+    $('postsCam').addEventListener('click',openCamera);
     paintPicked();
   }
   paintList();
@@ -190,6 +192,59 @@ async function save(path,btn){
   finally{btn.disabled=false;btn.textContent=old}
 }
 
+/* ---------- камера: снимать подряд, каждое фото сразу в отчёт ---------- */
+var cam={stream:null,el:null};
+function camDom(){
+  if(cam.el)return cam.el;
+  var d=document.createElement('div');d.id='postsCamera';d.className='posts-camera hidden';
+  d.innerHTML='<video playsinline autoplay muted></video><div class="pc-flash"></div>'+
+    '<button type="button" class="secondary pc-close" aria-label="Закрыть">✕</button>'+
+    '<div class="pc-strip"></div>'+
+    '<div class="pc-bar"><span class="pc-count">0 фото</span><button type="button" class="pc-shot" aria-label="Снять"></button><button type="button" class="primary pc-done">Готово</button></div>';
+  d.querySelector('.pc-close').onclick=closeCamera;
+  d.querySelector('.pc-done').onclick=closeCamera;
+  d.querySelector('.pc-shot').onclick=shoot;
+  document.body.appendChild(d);cam.el=d;return d;
+}
+async function openCamera(){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return fallbackCamera();
+  var d=camDom();
+  try{
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});
+  }catch(e){return fallbackCamera()}
+  var v=d.querySelector('video');v.srcObject=cam.stream;try{await v.play()}catch(e){}
+  d.classList.remove('hidden');document.body.style.overflow='hidden';paintCam();
+}
+function fallbackCamera(){
+  // Камера браузера недоступна — открываем обычную камеру телефона (по одному снимку).
+  var i=document.createElement('input');i.type='file';i.accept='image/*';i.capture='environment';
+  i.onchange=function(){Array.prototype.forEach.call(i.files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});paintPicked()};
+  i.click();
+}
+function shoot(){
+  if(picked.length>=20)return say('Не больше 20 фото');
+  var v=cam.el.querySelector('video');if(!v.videoWidth)return;
+  var k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  var f=cam.el.querySelector('.pc-flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
+  try{if(navigator.vibrate)navigator.vibrate(30)}catch(e){}
+  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',.75);
+}
+function paintCam(){
+  if(!cam.el)return;
+  cam.el.querySelector('.pc-count').textContent=picked.length+' фото';
+  cam.el.querySelector('.pc-done').textContent=picked.length?'Готово ('+picked.length+')':'Готово';
+  var st=cam.el.querySelector('.pc-strip');
+  st.innerHTML=picked.map(function(p){return '<img src="'+p.url+'" alt="">'}).join('');
+  st.scrollLeft=st.scrollWidth;
+}
+function closeCamera(){
+  if(cam.stream){cam.stream.getTracks().forEach(function(t){t.stop()});cam.stream=null}
+  if(cam.el){cam.el.classList.add('hidden');cam.el.querySelector('video').srcObject=null}
+  document.body.style.overflow='';paintPicked();
+}
+
 /* ---------- отправка ---------- */
 function shrink(file){
   return new Promise(function(resolve,reject){
@@ -213,7 +268,7 @@ async function send(){
   try{
     for(var i=0;i<picked.length;i++){
       btn.textContent='Отправляем '+(i+1)+' из '+picked.length+'…';
-      var blob=await shrink(picked[i].file);
+      var blob=picked[i].ready||await shrink(picked[i].file);
       var path=p.user_id+'/'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
       var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
       if(up.error)throw up.error;
