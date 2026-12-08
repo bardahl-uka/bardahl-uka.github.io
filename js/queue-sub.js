@@ -71,7 +71,19 @@ function pickRows(){
     tr.onclick=on&&uid&&uid!==meId()?function(ev){if(ev.target.closest('button'))return;subTarget=uid;subBox='';subBlock();pickRows();var c=el('subBlock');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}:null;
   });
 }
-function after(){try{subBlock();editBtn();pickRows()}catch(e){console.error('queue-sub',e)}}
+// Металлургов: в очередь попадают по графику (07:40) или подменив коллегу — карточку «Встать в очередь»
+// у мастера вне очереди не показываем. Если очередь пуста (график не сохранён) — оставляем как запасной вариант.
+// Для мастера в очереди эта же карточка — «Сменить бокс или место».
+function joinCard(){
+  var card=el('positionCard');if(!card)return;
+  var me=meId(),mine=members().find(function(m){return m.user_id===me}),others=members().filter(function(m){return m.user_id!==me&&m.position!=null});
+  var h=card.querySelector('h2'),help=el('positionHelp');
+  if(isMaster()&&branch()===1&&!mine&&others.length){card.classList.add('hidden');card.style.setProperty('display','none','important');return}
+  card.style.removeProperty('display');
+  if(mine&&mine.position!=null){if(h)h.textContent='Сменить бокс или место';if(help)help.textContent='Выберите свободный бокс и позицию. Если позиция занята — поменяетесь местами.'}
+  else if(h)h.textContent='Встать в очередь';
+}
+function after(){try{joinCard();subBlock();editBtn();pickRows()}catch(e){console.error('queue-sub',e)}}
 if(typeof window.render==='function'){
   var orig=window.render;
   window.render=function(){var r=orig.apply(this,arguments);after();return r};
