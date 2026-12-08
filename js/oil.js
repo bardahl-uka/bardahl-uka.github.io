@@ -32,7 +32,7 @@ function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 // Бухгалтер загружает накладную (файл/галерея), мастер — фотографирует.
-var ICO_UPLOAD='<svg class="oil-svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30v8a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-8" fill="currentColor" fill-opacity=".22"/><path d="M24 31V6M14 15l10-10 10 10"/></g></svg>';
+var ICO_UPLOAD='<svg class="oil-svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 4H12a4 4 0 0 0-4 4v32a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4V16z" fill="currentColor" fill-opacity=".2"/><path d="M28 4v12h12"/><path d="M24 36V22M18 28l6-6 6 6"/></g></svg>';
 function fileLabel(done){return isAcc()?(done?ICO_UPLOAD+' Накладная загружена ✓':ICO_UPLOAD+' Загрузить накладную'):(done?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную')}
 function fullTime(t){if(!t)return'';var d=new Date(t);function z(n){return (n<10?'0':'')+n}return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
