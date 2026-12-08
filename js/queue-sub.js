@@ -64,9 +64,7 @@ function pickRows(){
   var on=isMaster()&&branch()===1&&!mine;
   var card=el('queueTableCard');if(!card)return;
   card.classList.toggle('sub-pick',!!on);
-  var hint=el('subPickHint');
-  if(on&&!hint){hint=document.createElement('div');hint.id='subPickHint';hint.className='sub-pick-hint';hint.textContent='Подменяете мастера? Нажмите на него в очереди';card.insertBefore(hint,card.firstChild)}
-  if(!on&&hint)hint.remove();
+
   Array.prototype.forEach.call(card.querySelectorAll('tr[data-uid]'),function(tr){
     var uid=tr.getAttribute('data-uid');
     tr.classList.toggle('sub-picked',!!on&&uid===subTarget);
