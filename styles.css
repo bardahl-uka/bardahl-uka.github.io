@@ -1727,3 +1727,8 @@ header .sub .sub-l1{letter-spacing:1.2px;opacity:.85}
  body.is-accountant #oilPage .oil-file{min-height:54px}
  body.is-accountant #oilPage .oil-new{gap:10px!important}
 }
+/* Подвал: низ страницы плавно темнеет к чёрному — текст читается на любом фоне */
+html body>footer{background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 40%,rgba(0,0,0,.9) 100%)!important;padding:56px 8px 20px!important;margin-top:auto;color:#dfe2e5!important}
+html body>footer b{color:#ffd21a!important;font-weight:800!important;font-size:14px!important;letter-spacing:2px!important}
+html body>footer small{color:#d2d6da!important;font-size:10.5px!important;letter-spacing:1.6px!important}
+html body[data-bg-style="kittens"]>footer small{color:#efd2f5!important}
