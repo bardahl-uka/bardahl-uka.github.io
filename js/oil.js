@@ -31,6 +31,8 @@ function isAcc(){return myRole()==='accountant'}
 function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'}
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
+// Бухгалтер загружает накладную (файл/галерея), мастер — фотографирует.
+function fileLabel(done){return isAcc()?(done?'📎 Накладная загружена ✓':'📎 Загрузить накладную'):(done?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную')}
 function fullTime(t){if(!t)return'';var d=new Date(t);function z(n){return (n<10?'0':'')+n}return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
@@ -217,7 +219,7 @@ function render(){
     if(isAcc())html+='<div class="leader-periods oil-brs" role="group">'+[1,2].map(function(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return '<button type="button" class="leader-period-btn'+(accBr===b?' selected':'')+'" data-br="'+b+'">'+BR[b]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
-    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>'+
+    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea>';
@@ -351,7 +353,7 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=f.files&&f.files[0]?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную'});
+  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=fileLabel(!!(f.files&&f.files[0]))});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
   var ta=$('oilNote');if(ta&&ta.tagName==='TEXTAREA'){var grow=function(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,160)+'px'};ta.addEventListener('input',function(){grow();var sp=$('oilSplit');if(sp)sp.innerHTML=''});grow()}
 }
