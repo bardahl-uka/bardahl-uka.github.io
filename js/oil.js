@@ -113,13 +113,18 @@ async function load(){
   softRefresh();
 }
 function stamp(e){return [e.ack_at,e.read_at,e.written_off_at,e.created_at].join('|')}
+// Миниатюра накладной для списков лежит рядом: «…/имя_t.jpg» (у старых её нет — показываем полное фото).
+function thumbOf(path){return String(path).replace(/\.jpg$/,'_t.jpg')}
+var noThumb={};
 async function signUrls(list){
   var c=client();if(!c)return;var now=Date.now();
-  var need=(list||entries).map(function(e){return e.photo_path}).filter(function(p){return p&&!(urlCache[p]&&urlCache[p].exp>now)});
+  var need=[];(list||entries).forEach(function(e){var p=e.photo_path;if(!p)return;if(!(urlCache[p]&&urlCache[p].exp>now))need.push(p);var t=thumbOf(p);if(!noThumb[t]&&!(urlCache[t]&&urlCache[t].exp>now))need.push(t)});
   if(!need.length)return;
-  var r=await c.storage.from(BUCKET).createSignedUrls(need,3600);
-  if(r.error||!r.data)return;
-  r.data.forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000}});
+  for(var i=0;i<need.length;i+=100){
+    var r=await c.storage.from(BUCKET).createSignedUrls(need.slice(i,i+100),3600);
+    if(r.error||!r.data)continue;
+    r.data.forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000};else if(x.path&&/_t\.jpg$/.test(x.path))noThumb[x.path]=1});
+  }
 }
 function scheduleLoad(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,400)}
 function start(){
@@ -381,7 +386,8 @@ function card(e){
   else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Отработано: на бочке написали «Списано»'];
   var status=w==='acc'?'ждёт бухгалтера':w==='ack'?'ждёт ✓':'';
   var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
-  if(u)out+='<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
+  var ut=e.photo_path&&urlCache[thumbOf(e.photo_path)];
+  if(u)out+='<img class="oil-thumb" src="'+h((ut||u).url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
   out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+(fromAcc(e)?' <i class="oil-from">от бухгалтера</i>':'')+(myRole()!=='master'&&BR[e.branch_id]?' · '+BR[e.branch_id]:'')+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
     (e.kind==='invoice'&&e.note?'<div class="oil-cm">'+h(e.note)+'</div>':'')+
@@ -409,7 +415,7 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').innerHTML=fileLabel(!!(f.files&&f.files[0]))});
+  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').innerHTML=fileLabel(!!(f.files&&f.files[0]));if(f.files&&f.files[0])prepFile(f.files[0])});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
   Array.prototype.forEach.call(page.querySelectorAll('[data-chip]'),function(c){c.addEventListener('click',function(){var t=$('oilNote');if(!t)return;var v=t.value.trim();t.value=v?v+', '+c.dataset.chip:c.dataset.chip;t.dispatchEvent(new Event('input'));t.focus()})});
   // Бухгалтер (за компьютером): Enter — отправить, Shift+Enter — новая строка.
@@ -476,10 +482,11 @@ async function doSend(kind,file,notes,box){
   try{
     var path=null;
     if(file){
-      var blob=await shrink(file);
+      var pr=await prepFile(file),blob=pr.blob;
       path=p.user_id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
-      var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
-      if(up.error)throw up.error;
+      var ups=await Promise.all([client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false}),
+        pr.thumb?client().storage.from(BUCKET).upload(thumbOf(path),pr.thumb,{contentType:'image/jpeg',upsert:false}).catch(function(){return {}}):Promise.resolve({})]);
+      if(ups[0].error)throw ups[0].error;
     }
     for(var i=0;i<notes.length;i++){
       var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:notes[i]||null,p_box:box||null,p_branch:isAcc()?accBr:null});
@@ -506,15 +513,23 @@ async function savePhoto(url,name,btn){
   }catch(e){say('Не удалось сохранить: '+(e.message||e))}
   finally{if(btn){btn.disabled=false;btn.textContent=old}}
 }
+// Фото накладной готовим сразу после выбора (пока пишут комментарий): сжатие + миниатюра.
+var prepCache={file:null,p:null};
+function prepFile(file){
+  if(prepCache.file===file&&prepCache.p)return prepCache.p;
+  var p=(async function(){var blob=await shrink(file),thumb=null;try{thumb=await shrink(blob,420,.72)}catch(e){}return {blob:blob,thumb:thumb}})();
+  p.catch(function(){if(prepCache.p===p)prepCache={file:null,p:null}});
+  prepCache={file:file,p:p};return p;
+}
 // Уменьшаем фото до 1600 px по длинной стороне: быстрее отправка, меньше места.
-function shrink(file){
+function shrink(file,side,q){side=side||1600;q=q||.82;
   return new Promise(function(resolve,reject){
     var img=new Image(),url=URL.createObjectURL(file);
     img.onload=function(){
-      var k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      var k=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');
       c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',.82);
+      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',q);
     };
     img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('Это не фото'))};
     img.src=url;
