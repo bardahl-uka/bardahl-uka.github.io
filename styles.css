@@ -1637,3 +1637,5 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 #oilPage .oil-arch-brs{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}#oilPage .oil-arch-brs button{min-height:40px!important}
 /* пока идёт вход — шапка уже прозрачная, как после входа (класс ставит index.html) */
 html body.hdr-clear:not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;top:auto!important}
+/* Масло: svg-иконки вместо эмодзи */
+.oil-svg{width:1.45em;height:1.45em;vertical-align:-.38em;margin-right:.15em;flex:none}.oil-kind .oil-svg{width:1.3em;height:1.3em;vertical-align:-.32em}

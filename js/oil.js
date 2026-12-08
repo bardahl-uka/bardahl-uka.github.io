@@ -47,7 +47,13 @@ function waitingOn(e){
   return e.ack_at?'':'ack';
 }
 function pendingList(){return entries.filter(function(e){return waitingOn(e)})}
-var KIND={invoice:{icon:'📄',title:'Накладная'},bottled:{icon:'🛢️',title:'Поставили на розлив'},writeoff:{icon:'🛢️',title:'Списано в розлив'}};
+// Иконки (одноцветные, цвет берут из кнопки): бочка с каплей (+ стрелка «ушло» у списания), накладная с галочкой.
+function svgIco(body){return '<svg class="oil-svg" viewBox="0 0 48 48" aria-hidden="true">'+body+'</svg>'}
+var BARREL='<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h20M9 42h20"/><path d="M10 6c-2 6-2 30 0 36M28 6c2 6 2 30 0 36"/><path d="M8.6 15h20.8M8.6 33h20.8"/></g><path d="M9 15h20v18H9z" fill="currentColor" fill-opacity=".22"/><path d="M19 19.5c2.8 3.6 4.4 6 4.4 8a4.4 4.4 0 0 1-8.8 0c0-2 1.6-4.4 4.4-8z" fill="currentColor"/>';
+var ICO_WRITEOFF=svgIco(BARREL+'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 24h8M37.5 20l4 4-4 4"/></g>');
+var ICO_BOTTLED=svgIco('<g transform="translate(5 0)">'+BARREL+'</g>');
+var ICO_INVOICE=svgIco('<defs><mask id="oilChk"><rect width="48" height="48" fill="#fff"/><path d="M29.5 35l2.5 2.5 4.5-5" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h19l9 9v27a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="currentColor" fill-opacity=".22"/><path d="M29 5v9h9"/><path d="M13 20h10M13 26h14M13 32h7"/></g><circle cx="33" cy="35" r="8.5" fill="currentColor" mask="url(#oilChk)"/>');
+var KIND={invoice:{icon:ICO_INVOICE,title:'Накладная'},bottled:{icon:ICO_BOTTLED,title:'Поставили на розлив'},writeoff:{icon:ICO_WRITEOFF,title:'Списано в розлив'}};
 
 /* ---------- разметка ---------- */
 function ensureDom(){
@@ -302,7 +308,7 @@ function archFiltered(){
 }
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
-  var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢️ Розлив']];
+  var kinds=[['all','Все'],['invoice',ICO_INVOICE+' Накладные'],['bottled',ICO_BOTTLED+' Розлив']];
   var brs=archByBr()&&!isAcc()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
   var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс — по-русски или по-английски" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
