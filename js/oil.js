@@ -274,6 +274,22 @@ async function loadArchive(silent){
   await signUrls(arch.rows);
   if(!silent&&filter==='archive'&&!$('oilPage').classList.contains('hidden'))render();
 }
+/* Поиск в архиве без разницы, русскими или латинскими буквами:
+   «бардаль» = «Bardahl», «арека» = «Areca», «5w30» = «5-30» = «5W-30».
+   Обе стороны переводим в один упрощённый «скелет» и ищем каждое слово запроса.
+   Ещё проверяем запрос, набранный не в той раскладке («ифквфрд» → «bardahl»). */
+var TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya'};
+var RU='ёйцукенгшщзхъфывапролджэячсмитьбю',EN='`qwertyuiop[]asdfghjkl;\'zxcvbnm,.';
+function skel(t){
+  t=String(t||'').toLowerCase().replace(/(\d)\s*[wв]?\s*[-–\/]?\s*(\d)/g,'$1$2');
+  t=t.replace(/[а-яё]/g,function(c){return TR[c]});
+  return t.replace(/ph/g,'f').replace(/ck/g,'k').replace(/[cq]/g,'k').replace(/x/g,'ks').replace(/w/g,'v').replace(/[yj]/g,'i').replace(/h/g,'').replace(/[^a-z0-9]+/g,' ').replace(/([a-z])\1+/g,'$1').trim();
+}
+function swapLayout(q){return q.replace(/./g,function(c){var i=EN.indexOf(c);if(i>=0)return RU[i];i=RU.indexOf(c);return i>=0?EN[i]:c})}
+function matches(text,q){
+  var t=skel(text);
+  return [q,swapLayout(q)].some(function(v){var words=skel(v).split(' ').filter(Boolean);return words.length&&words.every(function(w){return t.indexOf(w)>=0})});
+}
 function archFiltered(){
   var q=arch.q.trim().toLowerCase();
   return arch.rows.filter(function(e){
@@ -281,14 +297,14 @@ function archFiltered(){
     if(archByBr()&&e.branch_id!==archBr())return false;
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
-    return [e.note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id]].join(' ').toLowerCase().indexOf(q)>=0;
+    return matches([e.note,e.written_off_note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id],(KIND[e.kind]||{}).title].join(' '),q);
   });
 }
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
   var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢️ Розлив']];
   var brs=archByBr()&&!isAcc()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
-  var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
+  var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс — по-русски или по-английски" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
     '<div class="small" id="oilArchSum"></div></div><div id="oilArchList"></div>';
   return h1;
