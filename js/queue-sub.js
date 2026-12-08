@@ -1,4 +1,5 @@
-/* BARDAHL — очередь: «Я подменяю» и «Сменить бокс или место» (пока только Металлургов).
+/* BARDAHL — очередь: подмена мастера нажатием на него в очереди (пока только Металлургов).
+   Сменить бокс или место — как обычно: «Выйти из очереди» и встать заново (только кто сегодня по графику).
    Очередь собирается сама по графику в 07:40 (база: bardahl_branches_private.auto_queue, cron).
    Подмена — public.queue_substitute: место и круг коллеги переходят к подменившему,
    в графике за сегодня его смена переходит подменившему, у коллеги — «В». */
@@ -41,25 +42,6 @@ async function doSub(){
     await loadAll();
   }catch(e){toast('Не получилось: '+(e.message||e));go.disabled=false;subBlock()}
 }
-// «Сменить бокс или место» для мастера, который уже в очереди.
-function editBtn(){
-  var pc=el('myPanelCard');if(!pc)return;
-  var b=el('changePlaceBtn');
-  var mine=members().find(function(m){return m.user_id===meId()});
-  // Только у подменившего: у мастеров по графику бокс и место закреплены (то же ограничение в базе).
-  var show=isMaster()&&mine&&mine.position!=null&&!!mine.sub_for&&!pc.classList.contains('hidden');
-  if(!show){if(b)b.remove();return}
-  if(!b){b=document.createElement('button');b.type='button';b.id='changePlaceBtn';b.className='secondary change-place';b.textContent='Сменить бокс или место';
-    b.onclick=function(){try{positionEditorOpen=true;render();var c=el('positionCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
-  }
-  if(pc.lastElementChild!==b)pc.appendChild(b); // под услугами
-  var cancel=el('cancelPlaceBtn'),card=el('positionCard');
-  var editing=false;try{editing=positionEditorOpen&&mine&&mine.position!=null}catch(e){}
-  if(editing&&card){
-    if(!cancel){cancel=document.createElement('button');cancel.type='button';cancel.id='cancelPlaceBtn';cancel.className='secondary';cancel.style.cssText='margin-top:8px;width:100%';cancel.textContent='Отмена';
-      cancel.onclick=function(){try{positionEditorOpen=false;render()}catch(e){}};card.appendChild(cancel)}
-  }else if(cancel)cancel.remove();
-}
 // Мастер не в очереди (Металлургов): очередь видна сразу, нажатие на мастера — подменить его.
 function pickRows(){
   var mine=members().find(function(m){return m.user_id===meId()});
@@ -73,19 +55,35 @@ function pickRows(){
     tr.onclick=on&&uid&&uid!==meId()?function(ev){if(ev.target.closest('button'))return;subTarget=uid;subBox='';subBlock();pickRows();var c=el('subBlock');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}:null;
   });
 }
-// Металлургов: в очередь попадают по графику (07:40) или подменив коллегу — карточку «Встать в очередь»
-// у мастера вне очереди не показываем. Если очередь пуста (график не сохранён) — оставляем как запасной вариант.
-// Для мастера в очереди эта же карточка — «Сменить бокс или место».
+// Металлургов: в очередь попадают по графику (07:40) или подменив коллегу.
+// «Встать в очередь» видит только мастер, у которого сегодня смена по графику (например, вышел из очереди,
+// чтобы сменить бокс или место). Если очередь пуста (график не сохранён) — карточка видна всем, как раньше.
+var sched={key:'',shift:undefined,at:0,busy:false};
+function todayKey(){var d=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Almaty'}));return {month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),day:String(d.getDate())}}
+function todayShift(){
+  var t=todayKey(),key=t.month+'|'+t.day+'|'+meId();
+  if(sched.key===key&&Date.now()-sched.at<60000)return sched.shift;
+  var client=null;try{client=db}catch(e){}
+  if(!client)return undefined;
+  if(!sched.busy){sched.busy=true;try{
+    client.from('master_schedule').select('user_ids,days').eq('branch_id',1).eq('month',t.month).maybeSingle().then(function(r){
+      var sh=null;var row=r&&r.data;
+      if(row&&row.user_ids){var i=row.user_ids.indexOf(meId());if(i>=0&&row.days&&row.days[t.day])sh=row.days[t.day][i]||null}
+      sched={key:key,shift:sh,at:Date.now(),busy:false};after();
+    },function(){sched.busy=false});}catch(e){sched.busy=false}}
+  return sched.key===key?sched.shift:undefined;
+}
 function joinCard(){
   var card=el('positionCard');if(!card)return;
+  var h=card.querySelector('h2');if(h)h.textContent='Встать в очередь';
   var me=meId(),mine=members().find(function(m){return m.user_id===me}),others=members().filter(function(m){return m.user_id!==me&&m.position!=null});
-  var h=card.querySelector('h2'),help=el('positionHelp');
-  if(isMaster()&&branch()===1&&!mine&&others.length){card.classList.add('hidden');card.style.setProperty('display','none','important');try{positionEditorOpen=false}catch(e){}return}
+  if(isMaster()&&branch()===1&&!mine&&others.length){
+    var sh=todayShift(),working=!!sh&&sh!=='В';
+    if(!working){card.classList.add('hidden');card.style.setProperty('display','none','important');try{positionEditorOpen=false}catch(e){}return}
+  }
   card.style.removeProperty('display');
-  if(mine&&mine.position!=null){if(h)h.textContent='Сменить бокс или место';if(help)help.textContent='Выберите свободный бокс и позицию. Если позиция занята — поменяетесь местами.'}
-  else if(h)h.textContent='Встать в очередь';
 }
-function after(){try{joinCard();subBlock();editBtn();pickRows()}catch(e){console.error('queue-sub',e)}}
+function after(){try{joinCard();subBlock();pickRows()}catch(e){console.error('queue-sub',e)}}
 if(typeof window.render==='function'){
   var orig=window.render;
   window.render=function(){var r=orig.apply(this,arguments);after();return r};

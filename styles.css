@@ -1750,7 +1750,6 @@ html body>footer{padding-top:44px!important}
 #positionCard .sub-box:disabled{opacity:.3;text-decoration:line-through}
 #positionCard .sub-go{width:100%;margin-top:10px}
 #positionCard .sub-hint{text-align:center;margin-top:8px}
-#myPanelCard .change-place{width:100%;margin-top:14px;min-height:40px}
 /* Очередь: вкладки «Встать в очередь | Подменить мастера» */
 #positionCard .sub-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0f1113;border:1px solid #33383d;border-radius:12px;padding:4px;margin:0 0 12px}
 #positionCard .sub-tabs button{background:transparent!important;border:0!important;color:#d6d9dc!important;border-radius:9px!important;min-height:40px!important;box-shadow:none!important;font-weight:800}
