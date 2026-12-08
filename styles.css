@@ -1779,3 +1779,15 @@ html body>footer{padding-top:44px!important}
 #queueTableCard .service-chip .chip-symbol img{width:100%!important;height:100%!important;object-fit:contain!important}
 #queueTableCard .service-chip .chip-symbol:has(.svc-haldex){width:30px!important;flex-basis:30px!important}
 .svc-img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+
+/* Очередь: 5 кругов, окна кругов шире — помещаются название услуги и время */
+@media(min-width:701px){
+ #queueTableCard .queue-table th:first-child,#queueTableCard .queue-table td:first-child{width:11%!important}
+ #queueTableCard .queue-table th:nth-child(2),#queueTableCard .queue-table td:nth-child(2){width:6%!important}
+ #queueTableCard .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard .queue-table td:nth-child(n+3):nth-child(-n+7){width:16.6%!important;min-width:0!important;max-width:none!important}
+ #queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table td:nth-child(n+3):nth-child(-n+7){width:15%!important}
+}
+@media(max-width:700px){
+ #queueTableCard .queue-table{min-width:724px!important;width:724px!important}
+ #queueTableCard .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard .queue-table td:nth-child(n+3):nth-child(-n+7){width:128px!important;min-width:0!important}
+}
