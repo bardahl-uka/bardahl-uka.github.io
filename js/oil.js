@@ -31,6 +31,7 @@ function isAcc(){return myRole()==='accountant'}
 function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'}
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
+function fullTime(t){if(!t)return'';var d=new Date(t);function z(n){return (n<10?'0':'')+n}return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
 // Кто должен отреагировать: 'acc' — бухгалтер (накладную прочитать, бочку списать),
@@ -311,9 +312,10 @@ function card(e){
   var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
   if(u)out+='<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
-  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+(fromAcc(e)?' <i class="oil-from">от бухгалтера</i>':'')+(myRole()!=='master'&&BR[e.branch_id]?' · '+BR[e.branch_id]:'')+' · '+fmt(e.created_at)+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
+  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+(fromAcc(e)?' <i class="oil-from">от бухгалтера</i>':'')+(myRole()!=='master'&&BR[e.branch_id]?' · '+BR[e.branch_id]:'')+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
     (e.kind==='invoice'&&e.note?'<div class="oil-cm">'+h(e.note)+'</div>':'')+
-    (e.kind==='invoice'&&e.created_by_name?'<div class="oil-by">'+h(short(e.created_by_name))+'</div>':'')+'</div>';
+    // Подпись: кто отправил, дата и время.
+    '<div class="oil-by">'+h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+'</div>'+'</div>';
   if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
   out+='</div>';
   var lines='';
