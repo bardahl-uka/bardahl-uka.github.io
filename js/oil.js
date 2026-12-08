@@ -195,7 +195,7 @@ function hideOil(){
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
-function kindsForMe(){return isFloor()?['bottled','invoice']:isAcc()?['invoice','writeoff']:[]}
+function kindsForMe(){return isFloor()?['invoice','bottled']:isAcc()?['invoice','writeoff']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
@@ -205,7 +205,7 @@ function render(){
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>'+
-      '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий (необязательно)"></textarea>';
+      '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div><div id="oilSplit"></div>';
