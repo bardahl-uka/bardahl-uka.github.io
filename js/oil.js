@@ -258,7 +258,7 @@ function render(){
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea>';
-    html+='<button type="button" class="primary" id="oilSend">Отправить'+(isAcc()?' <small class="oil-kbd">Enter</small>':'')+'</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
+    html+='<button type="button" class="primary" id="oilSend">Отправить</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
   }
   // У бухгалтера «Активные / Архив» — заголовок правой колонки (на компьютере окно в две колонки).
   if(isAcc())html+='</div><div class="oil-rhead">';
