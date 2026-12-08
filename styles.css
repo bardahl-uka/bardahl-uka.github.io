@@ -1716,3 +1716,14 @@ html body.is-accountant header .brandmark img.oil-title{display:block!important;
 /* Подпись под логотипом в две строки */
 header .sub .sub-l1,header .sub .sub-l2{display:block}
 header .sub .sub-l1{letter-spacing:1.2px;opacity:.85}
+/* Бухгалтер, компьютер: окно формы чуть крупнее */
+@media(min-width:1000px){
+ body.is-accountant #oilPage{max-width:1280px;grid-template-columns:490px minmax(0,1fr)}
+ body.is-accountant #oilPage .oil-card{padding:16px 18px!important}
+ body.is-accountant #oilPage .oil-brtabs .oil-brtab{font-size:18px;min-height:50px!important}
+ body.is-accountant #oilPage .oil-kinds button{min-height:46px!important;font-size:15.5px}
+ body.is-accountant #oilPage textarea#oilNote{font-size:16px;min-height:50px;padding:13px 14px}
+ body.is-accountant #oilPage #oilSend{min-height:50px!important;font-size:16.5px}
+ body.is-accountant #oilPage .oil-file{min-height:54px}
+ body.is-accountant #oilPage .oil-new{gap:10px!important}
+}
