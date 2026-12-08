@@ -50,7 +50,8 @@ function editBtn(){
   if(!show){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.id='changePlaceBtn';b.className='secondary change-place';b.textContent='Сменить бокс или место';
     b.onclick=function(){try{positionEditorOpen=true;render();var c=el('positionCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
-    pc.insertBefore(b,pc.firstChild)}
+  }
+  if(pc.lastElementChild!==b)pc.appendChild(b); // под услугами
   var cancel=el('cancelPlaceBtn'),card=el('positionCard');
   var editing=false;try{editing=positionEditorOpen&&mine&&mine.position!=null}catch(e){}
   if(editing&&card){
