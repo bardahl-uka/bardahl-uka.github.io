@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v224-footer-fade';
+const CACHE_NAME = 'bardahl-combined-v225-no-sub-l1';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-oil-title.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
