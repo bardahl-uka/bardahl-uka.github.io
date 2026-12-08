@@ -1626,3 +1626,10 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 #postsPage .posts-ph{border-radius:6px}
 #postsPage .posts-more{font-size:18px}
 #postsPage .posts-day{margin:10px 2px 5px}
+
+/* Масло: комментарий к накладной и накладные от бухгалтера */
+.oil-cm{margin-top:5px;padding:6px 9px;border-left:3px solid #ffd21a;background:#22262a;color:#ececec;font-size:14px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}
+.oil-by{margin-top:3px;font-size:12px;color:#aab0b5}
+.oil-from{font-style:normal;font-size:11px;background:#2b2f33;color:#ffd21a;border-radius:6px;padding:1px 6px;margin-left:2px}
+.oil-new #oilNote{width:100%;box-sizing:border-box}
+@media(min-width:701px){#oilPage .oil-new.oil-new-inv{grid-template-columns:1fr}}

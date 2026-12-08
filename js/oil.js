@@ -30,7 +30,10 @@ function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?
 
 // Кто должен отреагировать: 'acc' — бухгалтер (накладную прочитать, бочку списать),
 // 'ack' — мастер/руководитель/владелец ставит 👍 на списание бухгалтера (на бочке написали «Списано»), '' — готово.
+function fromAcc(e){return e.kind==='invoice'&&e.created_by_role==='accountant'}
 function waitingOn(e){
+  // Накладная от бухгалтера ждёт ✓ мастера/руководителя, как «Списано в розлив».
+  if(fromAcc(e))return e.ack_at?'':'ack';
   if(e.kind==='invoice')return e.read_at?'':'acc';
   if(e.kind==='bottled')return e.written_off_at?'':'acc';
   return e.ack_at?'':'ack';
@@ -192,7 +195,7 @@ function hideOil(){
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
-function kindsForMe(){return isFloor()?['bottled','invoice']:isAcc()?['writeoff']:[]}
+function kindsForMe(){return isFloor()?['bottled','invoice']:isAcc()?['invoice','writeoff']:[]}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
@@ -200,8 +203,9 @@ function render(){
   var html='<div class="card oil-card">';
   if(kinds.length){
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
-    html+='<div class="oil-new">';
-    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>';
+    html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
+    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>'+
+      '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий (необязательно)"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button></div><div id="oilSplit"></div>';
@@ -279,23 +283,27 @@ function bindArchive(page){
 function canDelete(e){var p=prof();return !!(p&&e.created_by&&e.created_by===p.user_id&&Date.now()-new Date(e.created_at).getTime()<3600000)}
 function card(e){
   var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
-  var text=e.note||(e.kind==='invoice'?'':k.title);
+  // У накладной текст — это комментарий: показываем его отдельным блоком под заголовком.
+  var text=e.kind==='invoice'?'':(e.note||k.title);
   if(e.kind==='bottled'&&e.box)text+=(text?' · ':'')+'бокс '+e.box;
   // Круглая кнопка ✓ справа — единственное действие, которое ждёт этот человек.
   var mark=null;
-  if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Принял накладную'];
+  if(fromAcc(e)&&!e.ack_at&&isFloor())mark=['ack','Увидел накладную'];
+  else if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Принял накладную'];
   else if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)mark=['write_off','Списал бочку'];
   else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Отработано: на бочке написали «Списано»'];
   var status=w==='acc'?'ждёт бухгалтера':w==='ack'?'ждёт ✓':'';
   var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
   if(u)out+='<img class="oil-thumb" src="'+h(u.url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
-  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · '+fmt(e.created_at)+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+'</div>';
+  out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+(fromAcc(e)?' <i class="oil-from">от бухгалтера</i>':'')+' · '+fmt(e.created_at)+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
+    (e.kind==='invoice'&&e.note?'<div class="oil-cm">'+h(e.note)+'</div>':'')+
+    (e.kind==='invoice'&&e.created_by_name?'<div class="oil-by">'+h(short(e.created_by_name))+'</div>':'')+'</div>';
   if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
   out+='</div>';
   var lines='';
   if(e.kind==='bottled'&&e.written_off_at)lines+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
-  else if(e.kind!=='writeoff'&&e.read_at)lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
+  else if(e.kind!=='writeoff'&&e.read_at&&!fromAcc(e))lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
   if(e.ack_at)lines+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
   if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
