@@ -251,7 +251,7 @@ function render(){
   var pend=pendingList().filter(inMyBr);
   var html='<div class="card oil-card">';
   if(kinds.length){
-    if(isAcc())html+='<div class="oil-brtabs" role="tablist">'+[1,2].map(function(b){return '<button type="button" role="tab" class="oil-brtab'+(accBr===b?' on':'')+'" data-br="'+b+'">'+brTabText(b)+'</button>'}).join('')+'</div>'+accStatsHtml();
+    if(isAcc())html+='<div class="oil-brtabs" role="tablist">'+[1,2].map(function(b){return '<button type="button" role="tab" class="oil-brtab'+(accBr===b?' on':'')+'" data-br="'+b+'">'+brTabText(b)+'</button>'}).join('')+'</div>';
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
@@ -271,7 +271,7 @@ function render(){
 function mainListHtml(){
   if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   var list=pendingList().filter(inMyBr);
-  if(isAcc())return (list.length?'<p class="oil-sec oil-sec-out">Ждут ответа</p>'+list.map(card).join(''):'<div class="card oil-empty"><p class="small">Всё отмечено — ждущих записей нет.</p></div>')+todayDoneHtml();
+  if(isAcc())return (list.length?list.map(card).join(''):'<div class="card oil-empty"><p class="small">Всё отмечено — ждущих записей нет.</p></div>')+todayDoneHtml();
   if(!list.length)return '';
   return list.map(card).join('');
 }
