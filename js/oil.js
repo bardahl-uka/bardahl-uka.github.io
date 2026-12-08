@@ -32,7 +32,8 @@ function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 // Бухгалтер загружает накладную (файл/галерея), мастер — фотографирует.
-function fileLabel(done){return isAcc()?(done?'📎 Накладная загружена ✓':'📎 Загрузить накладную'):(done?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную')}
+var ICO_UPLOAD='<svg class="oil-svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30v8a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-8" fill="currentColor" fill-opacity=".22"/><path d="M24 31V6M14 15l10-10 10 10"/></g></svg>';
+function fileLabel(done){return isAcc()?(done?ICO_UPLOAD+' Накладная загружена ✓':ICO_UPLOAD+' Загрузить накладную'):(done?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную')}
 function fullTime(t){if(!t)return'';var d=new Date(t);function z(n){return (n<10?'0':'')+n}return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
@@ -216,20 +217,48 @@ var accBr=1; // бухгалтер: выбранный сверху филиал
 var INVOICE_MASTERS=['c251937e-f168-4492-8e2c-124ce4fd10af','64e147f3-97e5-4260-ae3b-9bc9218f52b4','01d96995-4d91-4769-b8ac-b623ed9aa5ff','6575c1a9-75ea-4bfd-b6c2-064426fec168'];
 function canInvoice(){var p=prof();return myRole()!=='master'||!!(p&&INVOICE_MASTERS.indexOf(p.user_id)>=0)}
 function kindsForMe(){return isFloor()?(canInvoice()?['bottled','invoice']:['bottled']):isAcc()?['writeoff','invoice']:[]}
+/* ---------- рабочее окно бухгалтера ---------- */
+function brTabText(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return BR[b]+(n?'<span class="oil-cnt">'+n+'</span>':'')}
+var MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+function accStatsHtml(){
+  var now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1);
+  var mine=entries.filter(function(e){return e.branch_id===accBr&&new Date(e.created_at)>=m0});
+  var wait=pendingList().filter(inMyBr).length;
+  var wo=mine.filter(function(e){return e.kind==='writeoff'}).reduce(function(n,e){return n+Math.max(1,splitOils(e.note).length)},0);
+  var inv=mine.filter(function(e){return e.kind==='invoice'}).length;
+  return '<div class="oil-stats" id="oilStats"><div><b>'+wait+'</b><span>ждут ответа</span></div><div><b>'+wo+'</b><span>списано за '+MONTHS[now.getMonth()]+'</span></div><div><b>'+inv+'</b><span>накладных за '+MONTHS[now.getMonth()]+'</span></div></div>';
+}
+// Быстрые масла: чаще всего списываемые/поставленные на розлив (из истории), нажатие — вписать в поле.
+function chipsHtml(){
+  var cnt={},label={};
+  entries.forEach(function(e){if(e.kind!=='writeoff'&&e.kind!=='bottled')return;splitOils(e.note).forEach(function(o){var k=skel(o);if(!k)return;cnt[k]=(cnt[k]||0)+1;if(!label[k])label[k]=o})});
+  var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,6);
+  if(!top.length)return '';
+  return '<div class="oil-chips">'+top.map(function(k){return '<button type="button" class="oil-chip" data-chip="'+h(label[k])+'">+ '+h(label[k])+'</button>'}).join('')+'</div>';
+}
+function doneTime(e){return [e.ack_at,e.read_at,e.written_off_at].filter(Boolean).map(function(t){return new Date(t)}).sort(function(a,b){return b-a})[0]}
+function doneBy(e){return e.ack_by_name||e.written_off_by_name||e.read_by_name||''}
+function todayDoneHtml(){
+  var d0=new Date();d0.setHours(0,0,0,0);
+  var list=entries.filter(function(e){if(waitingOn(e)||!inMyBr(e))return false;var t=doneTime(e);return t&&t>=d0}).sort(function(a,b){return doneTime(b)-doneTime(a)});
+  if(!list.length)return '';
+  return '<div class="card oil-today"><p class="oil-sec">Сегодня отмечено</p>'+list.map(function(e){var k=KIND[e.kind]||KIND.invoice,t=doneTime(e);
+    return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+h(short(doneBy(e))||'—')+' · '+fullTime(t)+'</small></div><span class="oil-today-ok">✓ готово</span></div>'}).join('')+'</div>';
+}
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
   var pend=pendingList().filter(inMyBr);
   var html='<div class="card oil-card">';
   if(kinds.length){
-    if(isAcc())html+='<div class="leader-periods oil-brs" role="group">'+[1,2].map(function(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return '<button type="button" class="leader-period-btn'+(accBr===b?' selected':'')+'" data-br="'+b+'">'+BR[b]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
+    if(isAcc())html+='<div class="oil-brtabs" role="tablist">'+[1,2].map(function(b){return '<button type="button" role="tab" class="oil-brtab'+(accBr===b?' on':'')+'" data-br="'+b+'">'+brTabText(b)+'</button>'}).join('')+'</div>'+accStatsHtml();
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
-    if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea>';
-    html+='<button type="button" class="primary" id="oilSend">Отправить</button></div><div id="oilSplit"></div>';
+    if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea>';
+    html+='<button type="button" class="primary" id="oilSend">Отправить'+(isAcc()?' <small class="oil-kbd">Enter</small>':'')+'</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
   }
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending" id="oilPendBtn">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
@@ -240,6 +269,7 @@ function render(){
 function mainListHtml(){
   if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   var list=pendingList().filter(inMyBr);
+  if(isAcc())return (list.length?'<p class="oil-sec oil-sec-out">Ждут ответа</p>'+list.map(card).join(''):'<div class="card oil-empty"><p class="small">Всё отмечено — ждущих записей нет.</p></div>')+todayDoneHtml();
   if(!list.length)return '';
   return list.map(card).join('');
 }
@@ -248,7 +278,8 @@ function softRefresh(){
   var page=$('oilPage');if(!page||page.classList.contains('hidden'))return;
   if(!page.querySelector('.oil-card')){render();return}
   var pb=$('oilPendBtn');if(pb)pb.textContent='Активные ('+pendingList().filter(inMyBr).length+')';
-  Array.prototype.forEach.call(document.querySelectorAll('#oilPage .oil-brs button'),function(b){var br=Number(b.dataset.br),n=pendingList().filter(function(e){return e.branch_id===br}).length;b.textContent=BR[br]+(n?' ('+n+')':'')});
+  Array.prototype.forEach.call(document.querySelectorAll('#oilPage .oil-brtab'),function(b){b.innerHTML=brTabText(Number(b.dataset.br))});
+  var st=$('oilStats');if(st)st.outerHTML=accStatsHtml();
   if(filter==='archive'){paintArchiveList();return}
   var box=$('oilMainList');if(!box){render();return}
   box.innerHTML=mainListHtml();bind(box);
@@ -368,15 +399,18 @@ function card(e){
   return out+'</div>';
 }
 function bind(page){
-  Array.prototype.forEach.call(page.querySelectorAll('.oil-brs button'),function(b){b.addEventListener('click',function(){var nb=Number(b.dataset.br);if(nb===accBr)return;var ta=$('oilNote'),keep=ta?ta.value:'';accBr=nb;render();var t2=$('oilNote');if(t2&&keep){t2.value=keep;t2.dispatchEvent(new Event('input'))}})});
+  Array.prototype.forEach.call(page.querySelectorAll('.oil-brtab'),function(b){b.addEventListener('click',function(){var nb=Number(b.dataset.br);if(nb===accBr)return;var ta=$('oilNote'),keep=ta?ta.value:'';accBr=nb;render();var t2=$('oilNote');if(t2&&keep){t2.value=keep;t2.dispatchEvent(new Event('input'))}})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-kinds button'),function(b){b.addEventListener('click',function(){compose=b.dataset.kind;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;if(filter==='archive'){syncArch();if(arch.loaded&&!arch.busy)loadArchive(true).then(paintArchiveList)}render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').textContent=fileLabel(!!(f.files&&f.files[0]))});
+  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').innerHTML=fileLabel(!!(f.files&&f.files[0]))});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
+  Array.prototype.forEach.call(page.querySelectorAll('[data-chip]'),function(c){c.addEventListener('click',function(){var t=$('oilNote');if(!t)return;var v=t.value.trim();t.value=v?v+', '+c.dataset.chip:c.dataset.chip;t.dispatchEvent(new Event('input'));t.focus()})});
+  // Бухгалтер (за компьютером): Enter — отправить, Shift+Enter — новая строка.
+  var tk=$('oilNote');if(tk&&isAcc())tk.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();send()}});
   var ta=$('oilNote');if(ta&&ta.tagName==='TEXTAREA'){var grow=function(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,160)+'px'};ta.addEventListener('input',function(){grow();var sp=$('oilSplit');if(sp)sp.innerHTML=''});grow()}
 }
 

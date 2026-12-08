@@ -1639,3 +1639,30 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 html body.hdr-clear:not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;top:auto!important}
 /* Масло: svg-иконки вместо эмодзи */
 .oil-svg{width:1.45em;height:1.45em;vertical-align:-.38em;margin-right:.15em;flex:none}.oil-kind .oil-svg{width:1.3em;height:1.3em;vertical-align:-.32em}
+
+/* ===== Масло: рабочее окно бухгалтера ===== */
+body.is-accountant #oilPage{max-width:880px;margin-left:auto!important;margin-right:auto!important}
+#oilPage .oil-brtabs{display:flex;border-bottom:1px solid #353a3f;margin:0 0 10px}
+#oilPage .oil-brtabs .oil-brtab{flex:1;background:transparent!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;color:#a7adb3!important;font-weight:800;font-size:16px;min-height:44px!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;gap:7px}
+#oilPage .oil-brtabs .oil-brtab.on{color:#ffd21a!important;border-bottom-color:#ffd21a!important}
+#oilPage .oil-cnt{background:#ffd21a;color:#1a1600;border-radius:10px;padding:1px 7px;font-size:12px;line-height:1.4}
+#oilPage .oil-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#oilPage .oil-stats div{background:rgba(16,18,20,.72);border:1px solid #32373c;border-radius:11px;padding:8px 10px}
+#oilPage .oil-stats b{display:block;color:#ffd21a;font-size:22px;line-height:1.1}
+#oilPage .oil-stats span{color:#aab0b5;font-size:12px}
+#oilPage .oil-chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+#oilPage .oil-chip{background:transparent!important;border:1px solid #555b61!important;color:#e7e9eb!important;border-radius:16px!important;min-height:30px!important;padding:4px 11px!important;font-size:13px!important;font-weight:600}
+#oilPage .oil-chip:hover{border-color:#ffd21a!important;color:#ffd21a!important}
+#oilPage .oil-kbd{font-size:11px;opacity:.65;font-weight:700;margin-left:4px}
+#oilPage .oil-sec{color:#aab0b5;font-size:13px;font-weight:700;margin:4px 4px 8px;text-transform:none}
+#oilPage .oil-sec-out{margin-top:12px}
+#oilPage .oil-empty .small{margin:0;text-align:center}
+#oilPage .oil-today-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid #2c3035}
+#oilPage .oil-today-row:first-of-type{border-top:0}
+#oilPage .oil-today-ico{color:#ffd21a;font-size:18px;flex:none}
+#oilPage .oil-today-main{flex:1;min-width:0}
+#oilPage .oil-today-main b{display:block;overflow-wrap:anywhere}
+#oilPage .oil-today-main small{color:#aab0b5;font-size:12px}
+#oilPage .oil-today-ok{color:#7fd6a3;font-size:12px;font-weight:700;white-space:nowrap}
+#oilPage .oil-file .oil-svg{width:1.6em;height:1.6em;vertical-align:-.45em}
+@media(max-width:520px){#oilPage .oil-stats b{font-size:18px}#oilPage .oil-stats span{font-size:11px}}
