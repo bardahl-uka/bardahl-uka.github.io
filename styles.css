@@ -1773,3 +1773,9 @@ html body>footer{padding-top:44px!important}
 #queueTableCard .sub-box:disabled{opacity:.3;text-decoration:line-through}
 #queueTableCard .sub-row{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
 #queueTableCard .sub-row button{min-height:44px}
+/* Объёмные иконки услуг: квадратные, чуть крупнее; Халдекс широкий — даём ему больше места */
+#queueTableCard .service-chip .chip-symbol{width:26px!important;height:26px!important;flex:0 0 26px!important}
+@media(max-width:700px){#queueTableCard .service-chip .chip-symbol{width:22px!important;height:22px!important;flex:0 0 22px!important}}
+#queueTableCard .service-chip .chip-symbol img{width:100%!important;height:100%!important;object-fit:contain!important}
+#queueTableCard .service-chip .chip-symbol:has(.svc-haldex){width:30px!important;flex-basis:30px!important}
+.svc-img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
