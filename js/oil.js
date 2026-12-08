@@ -198,8 +198,9 @@ function hideOil(){
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
 var accBr=null; // бухгалтер выбирает филиал перед отправкой: 1 — Металлургов, 2 — КШТ
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
-// Из мастеров накладную отправляют только Мануйлов и Шатаев (то же ограничение в базе, oil_create).
-var INVOICE_MASTERS=['c251937e-f168-4492-8e2c-124ce4fd10af','64e147f3-97e5-4260-ae3b-9bc9218f52b4'];
+// Из мастеров накладную отправляют только эти (то же ограничение в базе, oil_create):
+// Мануйлов, Шатаев (Металлургов), Данилов, Белоусов (КШТ).
+var INVOICE_MASTERS=['c251937e-f168-4492-8e2c-124ce4fd10af','64e147f3-97e5-4260-ae3b-9bc9218f52b4','01d96995-4d91-4769-b8ac-b623ed9aa5ff','6575c1a9-75ea-4bfd-b6c2-064426fec168'];
 function canInvoice(){var p=prof();return myRole()!=='master'||!!(p&&INVOICE_MASTERS.indexOf(p.user_id)>=0)}
 function kindsForMe(){return isFloor()?(canInvoice()?['bottled','invoice']:['bottled']):isAcc()?['writeoff','invoice']:[]}
 function render(){
