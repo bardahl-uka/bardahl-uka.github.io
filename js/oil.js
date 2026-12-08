@@ -12,6 +12,9 @@ var ROLES_SEE=['admin','accountant','leader','master']; // мастер види
 var arch={month:'',kind:'all',br:1,q:'',rows:[],loaded:false,busy:false};
 // Архив: мастер видит только свой филиал (ограничено в базе); бухгалтер, руководитель, владелец переключают филиал.
 function archByBr(){return myRole()!=='master'}
+function archBr(){return isAcc()?accBr:arch.br}
+// Что показывать в списке: бухгалтер видит только выбранный сверху филиал.
+function inMyBr(e){return !isAcc()||e.branch_id===accBr}
 var entries=[], loaded=false, filter='pending', channel=null, pollTimer=null, reloadTimer=null;
 var urlCache={}, lastLocal=0, busy=false, deleteArm=null;
 
@@ -196,7 +199,7 @@ function hideOil(){
 }
 
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
-var accBr=null; // бухгалтер выбирает филиал перед отправкой: 1 — Металлургов, 2 — КШТ
+var accBr=1; // бухгалтер: выбранный сверху филиал (1 — Металлургов, 2 — КШТ) — для отправки, активных и архива
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
 // Из мастеров накладную отправляют только эти (то же ограничение в базе, oil_create):
 // Мануйлов, Шатаев (Металлургов), Данилов, Белоусов (КШТ).
@@ -206,10 +209,10 @@ function kindsForMe(){return isFloor()?(canInvoice()?['bottled','invoice']:['bot
 function render(){
   var page=$('oilPage');if(!page)return;
   var kinds=kindsForMe();if(kinds.indexOf(compose)<0)compose=kinds[0]||null;
-  var pend=pendingList();
+  var pend=pendingList().filter(inMyBr);
   var html='<div class="card oil-card">';
   if(kinds.length){
-    if(isAcc())html+='<div class="leader-periods oil-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(accBr===b?' selected':'')+'" data-br="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>';
+    if(isAcc())html+='<div class="leader-periods oil-brs" role="group">'+[1,2].map(function(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return '<button type="button" class="leader-period-btn'+(accBr===b?' selected':'')+'" data-br="'+b+'">'+BR[b]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>'+
@@ -226,7 +229,7 @@ function render(){
 }
 function mainListHtml(){
   if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
-  var list=pendingList();
+  var list=pendingList().filter(inMyBr);
   if(!list.length)return '';
   return list.map(card).join('');
 }
@@ -234,7 +237,8 @@ function mainListHtml(){
 function softRefresh(){
   var page=$('oilPage');if(!page||page.classList.contains('hidden'))return;
   if(!page.querySelector('.oil-card')){render();return}
-  var pb=$('oilPendBtn');if(pb)pb.textContent='Активные ('+pendingList().length+')';
+  var pb=$('oilPendBtn');if(pb)pb.textContent='Активные ('+pendingList().filter(inMyBr).length+')';
+  Array.prototype.forEach.call(document.querySelectorAll('#oilPage .oil-brs button'),function(b){var br=Number(b.dataset.br),n=pendingList().filter(function(e){return e.branch_id===br}).length;b.textContent=BR[br]+(n?' ('+n+')':'')});
   if(filter==='archive'){paintArchiveList();return}
   var box=$('oilMainList');if(!box){render();return}
   box.innerHTML=mainListHtml();bind(box);
@@ -258,7 +262,7 @@ function archFiltered(){
   var q=arch.q.trim().toLowerCase();
   return arch.rows.filter(function(e){
     if(waitingOn(e))return false; // в архиве только отработанные записи
-    if(archByBr()&&e.branch_id!==arch.br)return false;
+    if(archByBr()&&e.branch_id!==archBr())return false;
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
     return [e.note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id]].join(' ').toLowerCase().indexOf(q)>=0;
@@ -267,7 +271,7 @@ function archFiltered(){
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
   var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢️ Розлив']];
-  var brs=archByBr()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
+  var brs=archByBr()&&!isAcc()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
   var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
     '<div class="small" id="oilArchSum"></div></div><div id="oilArchList"></div>';
@@ -277,7 +281,7 @@ function paintArchiveList(){
   var box=$('oilArchList'),sum=$('oilArchSum');if(!box)return;
   if(!arch.loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка архива…</p></div>';if(sum)sum.textContent='';return}
   var list=archFiltered(),inv=0,bot=0;
-  var doneRows=arch.rows.filter(function(e){return !waitingOn(e)&&(!archByBr()||e.branch_id===arch.br)});
+  var doneRows=arch.rows.filter(function(e){return !waitingOn(e)&&(!archByBr()||e.branch_id===archBr())});
   doneRows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});
   if(sum)sum.textContent='За месяц: накладных — '+inv+', бочек на розлив — '+bot+(list.length!==doneRows.length?' · найдено: '+list.length:'');
   box.innerHTML=list.length?list.map(card).join(''):'<div class="card"><p class="small" style="margin:0;text-align:center">За этот месяц записей нет.</p></div>';
@@ -325,7 +329,7 @@ function card(e){
   return out+'</div>';
 }
 function bind(page){
-  Array.prototype.forEach.call(page.querySelectorAll('.oil-brs button'),function(b){b.addEventListener('click',function(){accBr=Number(b.dataset.br);Array.prototype.forEach.call(page.querySelectorAll('.oil-brs button'),function(x){x.classList.toggle('selected',x===b)})})});
+  Array.prototype.forEach.call(page.querySelectorAll('.oil-brs button'),function(b){b.addEventListener('click',function(){var nb=Number(b.dataset.br);if(nb===accBr)return;var ta=$('oilNote'),keep=ta?ta.value:'';accBr=nb;render();var t2=$('oilNote');if(t2&&keep){t2.value=keep;t2.dispatchEvent(new Event('input'))}})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-kinds button'),function(b){b.addEventListener('click',function(){compose=b.dataset.kind;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
@@ -372,7 +376,6 @@ function splitOils(text){
 }
 async function send(){
   if(busy||!compose)return;
-  if(isAcc()&&!accBr)return say('Выберите филиал: Металлургов или КШТ');
   var kind=compose,f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
   if(kind==='invoice'&&!file)return say('Сначала сфотографируйте накладную');
   if(kind==='bottled'&&!note)return say('Напишите, какую бочку поставили');
