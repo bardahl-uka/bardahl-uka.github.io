@@ -7,7 +7,7 @@
 function el(id){return document.getElementById(id)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function short(n){var p=String(n||'').trim().split(/\s+/);return p[0]+(p[1]?' '+p[1][0]+'.':'')}
-var subTarget='',subBox='';
+var subTarget='',subBox='',subMode=false; // subMode — открыта вкладка «Подменить мастера»
 function members(){try{return (snapshot&&snapshot.members)||[]}catch(e){return []}}
 function meId(){try{return profile&&profile.user_id}catch(e){return null}}
 function branch(){try{return queueBranch}catch(e){return 0}}
@@ -20,27 +20,37 @@ function subBlock(){
   var me=meId(),list=members().filter(function(m){return m.user_id!==me&&m.position!=null}).sort(function(a,b){return a.position-b.position});
   var mine=members().find(function(m){return m.user_id===me});
   var show=isMaster()&&branch()===1&&!mine&&list.length>0;
-  if(!show){if(box)box.remove();return}
+  var tabs=el('subTabs');
+  if(!show){if(box)box.remove();if(tabs)tabs.remove();subMode=false;toggleJoin(true);return}
+  // Вкладки над карточкой: «Встать в очередь» | «Подменить мастера»
+  if(!tabs){tabs=document.createElement('div');tabs.id='subTabs';tabs.className='sub-tabs';card.insertBefore(tabs,card.firstChild)}
+  tabs.innerHTML='<button type="button" class="'+(subMode?'':'on')+'" data-mode="join">Встать в очередь</button><button type="button" class="'+(subMode?'on':'')+'" data-mode="sub">Подменить мастера</button>';
+  Array.prototype.forEach.call(tabs.querySelectorAll('[data-mode]'),function(b){b.onclick=function(){subMode=b.dataset.mode==='sub';subBlock()}});
+  toggleJoin(!subMode);
+  if(!subMode){if(box)box.remove();return}
   if(!box){box=document.createElement('div');box.id='subBlock';box.className='sub-block';card.appendChild(box)}
   if(!list.some(function(m){return m.user_id===subTarget}))subTarget='';
   var t=list.find(function(m){return m.user_id===subTarget});
-  if(t&&!subBox)subBox=String(t.box||'');
   var busy={};members().forEach(function(m){if(m.box!=null&&m.user_id!==subTarget)busy[m.box]=1});
   var boxes='';for(var i=1;i<=cap();i++)boxes+='<button type="button" class="sub-box'+(String(i)===subBox?' on':'')+'" data-sbox="'+i+'"'+(busy[i]?' disabled':'')+'>'+i+'</button>';
-  box.innerHTML='<div class="sub-or">или</div><h3 class="sub-title">Я подменяю мастера</h3>'+
+  box.innerHTML='<div class="sub-lbl" style="margin-top:0">Кого вы подменяете</div>'+
     '<div class="sub-list">'+list.map(function(m){return '<button type="button" class="sub-item'+(m.user_id===subTarget?' on':'')+'" data-sub="'+esc(m.user_id)+'"><span class="sub-no">'+m.position+'</span><span class="sub-nm">'+esc(short(m.name))+'<small>бокс '+esc(m.box)+'</small></span></button>'}).join('')+'</div>'+
-    (t?'<div class="sub-lbl">Бокс</div><div class="sub-boxes">'+boxes+'</div><button type="button" class="primary sub-go" id="subGo">Занять место '+esc(short(t.name))+'</button>':'<div class="small sub-hint">Выберите, кого вы подменяете — займёте его место в очереди.</div>');
+    '<div class="sub-lbl">Номер бокса</div><div class="sub-boxes">'+boxes+'</div>'+
+    '<button type="button" class="primary sub-go" id="subGo">'+(t?'Занять место '+esc(short(t.name)):'Подменить мастера')+'</button>'+
+    '<div class="small sub-hint">Вы займёте место мастера в очереди и его смену в графике на сегодня.</div>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'),function(b){b.onclick=function(){subTarget=b.dataset.sub;subBox='';subBlock()}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-sbox]'),function(b){b.onclick=function(){subBox=b.dataset.sbox;subBlock()}});
   var go=el('subGo');if(go)go.onclick=doSub;
 }
+// Обычные поля «Встать в очередь» прячем, пока открыта вкладка подмены.
+function toggleJoin(on){['positionHelp','positionChooser','joinBtn'].forEach(function(id){var x=el(id);if(x)x.style.display=on?'':'none'})}
 async function doSub(){
-  var go=el('subGo');if(!subTarget||!subBox)return toast('Выберите мастера и бокс');
+  var go=el('subGo');if(!subTarget)return toast('Выберите мастера, которого подменяете');if(!subBox)return toast('Выберите номер бокса');
   go.disabled=true;go.textContent='Занимаем место…';
   try{
     var r=await db.rpc('queue_substitute',{p_target:subTarget,p_box:Number(subBox)});
     if(r.error)throw r.error;
-    toast('Вы заняли место в очереди, бокс №'+subBox);subTarget='';subBox='';
+    toast('Вы заняли место в очереди, бокс №'+subBox);subTarget='';subBox='';subMode=false;
     await loadAll();
   }catch(e){toast('Не получилось: '+(e.message||e));go.disabled=false;subBlock()}
 }
