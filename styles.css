@@ -1762,3 +1762,15 @@ html body>footer{padding-top:44px!important}
 #queueTableCard.sub-pick tr[data-uid]:hover td{background:rgba(255,210,26,.08)}
 #queueTableCard tr.sub-picked td{background:rgba(255,210,26,.18)!important}
 #queueTableCard .sub-pick-hint{background:#2b2711;border:1px solid #6b5a12;color:#ffd21a;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13.5px;text-align:center;margin-bottom:8px}
+/* Очередь: панель подмены над таблицей (нажали на мастера) */
+#queueTableCard .sub-block{background:#191c1f;border:1px solid #ffd21a;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+#queueTableCard .sub-head{display:flex;align-items:baseline;gap:8px;font-size:15px;margin-bottom:8px}
+#queueTableCard .sub-head b{color:#ffd21a}
+#queueTableCard .sub-head span{margin-left:auto;color:#9aa1a7;font-size:12.5px}
+#queueTableCard .sub-lbl{color:#aab0b5;font-size:13px;margin:0 2px 6px}
+#queueTableCard .sub-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#queueTableCard .sub-box{background:#101214!important;border:1px solid #3a3f44!important;color:#e7e9eb!important;border-radius:9px!important;min-height:42px!important;font-weight:800;font-size:16px}
+#queueTableCard .sub-box.on{background:#ffd21a!important;color:#1a1600!important;border-color:#ffd21a!important}
+#queueTableCard .sub-box:disabled{opacity:.3;text-decoration:line-through}
+#queueTableCard .sub-row{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+#queueTableCard .sub-row button{min-height:44px}
