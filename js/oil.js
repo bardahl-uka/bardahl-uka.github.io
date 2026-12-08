@@ -212,7 +212,7 @@ function hideOil(){
 var compose=null; // 'invoice' | 'bottled' | 'writeoff'
 var accBr=1; // бухгалтер: выбранный сверху филиал (1 — Металлургов, 2 — КШТ) — для отправки, активных и архива
 // Бухгалтер пишет только «Списали» (как в WhatsApp) и отмечает «Принял»/«Списал» на записях мастеров.
-// Из мастеров накладную отправляют только эти (то же ограничение в базе, oil_create):
+// Из мастеров с накладными работают только эти — отправляют, видят и отмечают ✓ (то же в базе: oil_invoice_masters()):
 // Мануйлов, Шатаев (Металлургов), Данилов, Белоусов (КШТ).
 var INVOICE_MASTERS=['c251937e-f168-4492-8e2c-124ce4fd10af','64e147f3-97e5-4260-ae3b-9bc9218f52b4','01d96995-4d91-4769-b8ac-b623ed9aa5ff','6575c1a9-75ea-4bfd-b6c2-064426fec168'];
 function canInvoice(){var p=prof();return myRole()!=='master'||!!(p&&INVOICE_MASTERS.indexOf(p.user_id)>=0)}
@@ -340,6 +340,7 @@ function archFiltered(){
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
   var kinds=[['all','Все'],['invoice',ICO_INVOICE+' Накладные'],['bottled',ICO_BOTTLED+' Розлив']];
+  if(!canInvoice())kinds=kinds.filter(function(k){return k[0]!=='invoice'}); // накладные видят только старшие смены
   var brs=archByBr()&&!isAcc()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
   var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс — по-русски или по-английски" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
