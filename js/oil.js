@@ -203,8 +203,8 @@ function render(){
   var pend=pendingList();
   var html='<div class="card oil-card">';
   if(kinds.length){
-    html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     if(isAcc())html+='<div class="leader-periods oil-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(accBr===b?' selected':'')+'" data-br="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>';
+    html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*" capture="environment"><span id="oilFileLabel">📷 Сфотографировать накладную</span></label>'+
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
