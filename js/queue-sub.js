@@ -1,4 +1,5 @@
-/* BARDAHL — очередь: подмена мастера нажатием на него в очереди (пока только Металлургов).
+/* BARDAHL — очередь (пока только Металлургов): нажатие на мастера в очереди —
+   «Подменить» (если вас нет в очереди) или «Поменяться местами» (если вы в очереди, без подтверждения: public.queue_swap).
    Сменить бокс или место — как обычно: «Выйти из очереди» и встать заново (только кто сегодня по графику).
    Очередь собирается сама по графику в 07:40 (база: bardahl_branches_private.auto_queue, cron).
    Подмена — public.queue_substitute: место и круг коллеги переходят к подменившему,
@@ -20,9 +21,18 @@ function subBlock(){
   var card=el('queueTableCard');var box=el('subBlock');
   var me=meId(),mine=members().find(function(m){return m.user_id===me});
   var t=members().find(function(m){return m.user_id===subTarget&&m.user_id!==me&&m.position!=null});
-  var show=isMaster()&&branch()===1&&!mine&&!!t&&!!card;
+  var show=isMaster()&&branch()===1&&!!t&&!!card;
   if(!show){if(box)box.remove();if(!t)subTarget='';return}
-  if(!box){box=document.createElement('div');box.id='subBlock';box.className='sub-block';var hint=el('subPickHint');card.insertBefore(box,hint?hint.nextSibling:card.firstChild)}
+  if(!box){box=document.createElement('div');box.id='subBlock';box.className='sub-block';card.insertBefore(box,card.firstChild)}
+  // Мастер уже в очереди — обмен местами (без подтверждения). Боксы остаются свои.
+  if(mine&&mine.position!=null){
+    box.innerHTML='<div class="sub-head">Поменяться местами с <b>'+esc(short(t.name))+'</b></div>'+
+      '<div class="sub-lbl">Вы станете № '+esc(t.position)+', '+esc(short(t.name))+' — № '+esc(mine.position)+'. Боксы остаются свои, смены в графике на сегодня поменяются.</div>'+
+      '<div class="sub-row"><button type="button" class="secondary" id="subCancel">Отмена</button><button type="button" class="primary" id="subGo">Поменяться</button></div>';
+    el('subGo').onclick=doSwap;
+    el('subCancel').onclick=function(){subTarget='';subBlock();pickRows()};
+    return;
+  }
   var busy={};members().forEach(function(m){if(m.box!=null&&m.user_id!==subTarget)busy[m.box]=1});
   var boxes='';for(var i=1;i<=cap();i++)boxes+='<button type="button" class="sub-box'+(String(i)===subBox?' on':'')+'" data-sbox="'+i+'"'+(busy[i]?' disabled':'')+'>'+i+'</button>';
   box.innerHTML='<div class="sub-head">Подменяю: <b>'+esc(short(t.name))+'</b><span>место № '+esc(t.position)+'</span></div>'+
@@ -31,6 +41,16 @@ function subBlock(){
   Array.prototype.forEach.call(box.querySelectorAll('[data-sbox]'),function(b){b.onclick=function(){subBox=b.dataset.sbox;subBlock()}});
   el('subGo').onclick=doSub;
   el('subCancel').onclick=function(){subTarget='';subBox='';subBlock();pickRows()};
+}
+async function doSwap(){
+  var go=el('subGo');if(!subTarget)return;
+  go.disabled=true;go.textContent='Меняемся…';
+  try{
+    var r=await db.rpc('queue_swap',{p_target:subTarget});
+    if(r.error)throw r.error;
+    toast('Вы поменялись местами: теперь вы № '+(r.data&&r.data.position));subTarget='';
+    await loadAll();
+  }catch(e){toast('Не получилось: '+(e.message||e));go.disabled=false;subBlock()}
 }
 async function doSub(){
   var go=el('subGo');if(!subTarget)return toast('Нажмите на мастера в очереди');if(!subBox)return toast('Выберите номер бокса');
@@ -45,7 +65,7 @@ async function doSub(){
 // Мастер не в очереди (Металлургов): очередь видна сразу, нажатие на мастера — подменить его.
 function pickRows(){
   var mine=members().find(function(m){return m.user_id===meId()});
-  var on=isMaster()&&branch()===1&&!mine;
+  var on=isMaster()&&branch()===1; // не в очереди — подменить; в очереди — поменяться местами
   var card=el('queueTableCard');if(!card)return;
   card.classList.toggle('sub-pick',!!on);
 
