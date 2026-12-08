@@ -1732,3 +1732,4 @@ html body>footer{background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,
 html body>footer b{color:#ffd21a!important;font-weight:800!important;font-size:14px!important;letter-spacing:2px!important}
 html body>footer small{color:#d2d6da!important;font-size:10.5px!important;letter-spacing:1.6px!important}
 html body[data-bg-style="kittens"]>footer small{color:#efd2f5!important}
+html body>footer{padding-top:44px!important}
