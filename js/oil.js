@@ -478,6 +478,9 @@ function shrink(file){
   });
 }
 
+/* Прозрачная шапка с первого кадра: запоминаем, нужна ли она этому устройству (index.html читает до загрузки скриптов). */
+function rememberHeader(on){try{localStorage.setItem('bardahl-hdr-clear',on?'1':'0')}catch(e){}document.body.classList.remove('hdr-clear')}
+function headerClearNow(){var c=document.body.classList;return c.contains('is-accountant')||c.contains('is-leader')||c.contains('is-manager')}
 /* ---------- вход бухгалтера ---------- */
 function bootAccountant(p){
   try{profile=p;me=p.display_name;role='accountant';isManager=false;isLeader=false;isAdmin=false}catch(e){}
@@ -490,6 +493,7 @@ function bootAccountant(p){
   ['tabQueue','tabOrders','tabEmployees','tabAccounts','tabSchedule'].forEach(function(id){var el=$(id);if(el)el.style.setProperty('display','none','important')});
   applyAccess();
   showOil();
+  rememberHeader(true);
 }
 
 /* ---------- подключение к приложению ---------- */
@@ -505,7 +509,7 @@ function init(){
     var ob=window.bootApp;
     window.bootApp=async function(p){
       if(p&&p.role==='accountant')return bootAccountant(p);
-      var r=await ob.apply(this,arguments);applyAccess();return r;
+      var r=await ob.apply(this,arguments);applyAccess();rememberHeader(headerClearNow());return r;
     };
   }
   // Выход из аккаунта: прячем раздел, возвращаем вкладки.
@@ -514,7 +518,7 @@ function init(){
     if(app.classList.contains('hidden')){
       document.body.classList.remove('is-accountant');
       if(document.body.classList.contains('oil-acc-tabs')){document.body.classList.remove('oil-acc-tabs');['tabQueue','tabOrders','tabEmployees','tabAccounts','tabSchedule'].forEach(function(id){var el=$(id);if(el)el.style.removeProperty('display')})}
-      hideOil();applyAccess();
+      hideOil();applyAccess();rememberHeader(false);
     } else if(canSee()) applyAccess();
   }).observe(app,{attributes:true,attributeFilter:['class']});
   if(window.__pendingAccountant){var pa=window.__pendingAccountant;window.__pendingAccountant=null;bootAccountant(pa)}
