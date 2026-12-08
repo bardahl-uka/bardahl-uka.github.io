@@ -37,7 +37,7 @@ async function doSub(){
   try{
     var r=await db.rpc('queue_substitute',{p_target:subTarget,p_box:Number(subBox)});
     if(r.error)throw r.error;
-    toast('Вы заняли место в очереди, бокс №'+subBox);subTarget='';subBox='';
+    toast('Вы заняли место в очереди, бокс №'+subBox);subTarget='';subBox='';try{positionEditorOpen=false}catch(e){}
     await loadAll();
   }catch(e){toast('Не получилось: '+(e.message||e));go.disabled=false;subBlock()}
 }
@@ -78,7 +78,7 @@ function joinCard(){
   var card=el('positionCard');if(!card)return;
   var me=meId(),mine=members().find(function(m){return m.user_id===me}),others=members().filter(function(m){return m.user_id!==me&&m.position!=null});
   var h=card.querySelector('h2'),help=el('positionHelp');
-  if(isMaster()&&branch()===1&&!mine&&others.length){card.classList.add('hidden');card.style.setProperty('display','none','important');return}
+  if(isMaster()&&branch()===1&&!mine&&others.length){card.classList.add('hidden');card.style.setProperty('display','none','important');try{positionEditorOpen=false}catch(e){}return}
   card.style.removeProperty('display');
   if(mine&&mine.position!=null){if(h)h.textContent='Сменить бокс или место';if(help)help.textContent='Выберите свободный бокс и позицию. Если позиция занята — поменяетесь местами.'}
   else if(h)h.textContent='Встать в очередь';
