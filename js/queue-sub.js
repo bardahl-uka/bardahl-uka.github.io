@@ -46,7 +46,8 @@ function editBtn(){
   var pc=el('myPanelCard');if(!pc)return;
   var b=el('changePlaceBtn');
   var mine=members().find(function(m){return m.user_id===meId()});
-  var show=isMaster()&&mine&&mine.position!=null&&!pc.classList.contains('hidden');
+  // Только у подменившего: у мастеров по графику бокс и место закреплены (то же ограничение в базе).
+  var show=isMaster()&&mine&&mine.position!=null&&!!mine.sub_for&&!pc.classList.contains('hidden');
   if(!show){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.id='changePlaceBtn';b.className='secondary change-place';b.textContent='Сменить бокс или место';
     b.onclick=function(){try{positionEditorOpen=true;render();var c=el('positionCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
