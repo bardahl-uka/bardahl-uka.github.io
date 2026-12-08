@@ -1757,3 +1757,8 @@ html body>footer{padding-top:44px!important}
 #positionCard .sub-tabs button.on{background:#ffd21a!important;color:#1a1600!important}
 #positionCard:has(.sub-tabs)>h2{display:none}
 #positionCard .sub-block{margin-top:0}
+/* Очередь: мастер не в очереди — нажать на строку, чтобы подменить */
+#queueTableCard.sub-pick tr[data-uid]{cursor:pointer}
+#queueTableCard.sub-pick tr[data-uid]:hover td{background:rgba(255,210,26,.08)}
+#queueTableCard tr.sub-picked td{background:rgba(255,210,26,.18)!important}
+#queueTableCard .sub-pick-hint{background:#2b2711;border:1px solid #6b5a12;color:#ffd21a;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13.5px;text-align:center;margin-bottom:8px}

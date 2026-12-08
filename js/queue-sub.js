@@ -25,7 +25,7 @@ function subBlock(){
   // Вкладки над карточкой: «Встать в очередь» | «Подменить мастера»
   if(!tabs){tabs=document.createElement('div');tabs.id='subTabs';tabs.className='sub-tabs';card.insertBefore(tabs,card.firstChild)}
   tabs.innerHTML='<button type="button" class="'+(subMode?'':'on')+'" data-mode="join">Встать в очередь</button><button type="button" class="'+(subMode?'on':'')+'" data-mode="sub">Подменить мастера</button>';
-  Array.prototype.forEach.call(tabs.querySelectorAll('[data-mode]'),function(b){b.onclick=function(){subMode=b.dataset.mode==='sub';subBlock()}});
+  Array.prototype.forEach.call(tabs.querySelectorAll('[data-mode]'),function(b){b.onclick=function(){subMode=b.dataset.mode==='sub';subBlock();pickRows()}});
   toggleJoin(!subMode);
   if(!subMode){if(box)box.remove();return}
   if(!box){box=document.createElement('div');box.id='subBlock';box.className='sub-block';card.appendChild(box)}
@@ -38,7 +38,7 @@ function subBlock(){
     '<div class="sub-lbl">Номер бокса</div><div class="sub-boxes">'+boxes+'</div>'+
     '<button type="button" class="primary sub-go" id="subGo">'+(t?'Занять место '+esc(short(t.name)):'Подменить мастера')+'</button>'+
     '<div class="small sub-hint">Вы займёте место мастера в очереди и его смену в графике на сегодня.</div>';
-  Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'),function(b){b.onclick=function(){subTarget=b.dataset.sub;subBox='';subBlock()}});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'),function(b){b.onclick=function(){subTarget=b.dataset.sub;subBox='';subBlock();pickRows()}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-sbox]'),function(b){b.onclick=function(){subBox=b.dataset.sbox;subBlock()}});
   var go=el('subGo');if(go)go.onclick=doSub;
 }
@@ -71,7 +71,22 @@ function editBtn(){
       cancel.onclick=function(){try{positionEditorOpen=false;render()}catch(e){}};card.appendChild(cancel)}
   }else if(cancel)cancel.remove();
 }
-function after(){try{subBlock();editBtn()}catch(e){console.error('queue-sub',e)}}
+// Мастер не в очереди (Металлургов): очередь видна сразу, нажатие на мастера — подменить его.
+function pickRows(){
+  var mine=members().find(function(m){return m.user_id===meId()});
+  var on=isMaster()&&branch()===1&&!mine;
+  var card=el('queueTableCard');if(!card)return;
+  card.classList.toggle('sub-pick',!!on);
+  var hint=el('subPickHint');
+  if(on&&!hint){hint=document.createElement('div');hint.id='subPickHint';hint.className='sub-pick-hint';hint.textContent='Нажмите на мастера, чтобы подменить его';card.insertBefore(hint,card.firstChild)}
+  if(!on&&hint)hint.remove();
+  Array.prototype.forEach.call(card.querySelectorAll('tr[data-uid]'),function(tr){
+    var uid=tr.getAttribute('data-uid');
+    tr.classList.toggle('sub-picked',!!on&&subMode&&uid===subTarget);
+    tr.onclick=on&&uid&&uid!==meId()?function(ev){if(ev.target.closest('button'))return;subMode=true;subTarget=uid;subBox='';subBlock();pickRows();var c=el('positionCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}:null;
+  });
+}
+function after(){try{subBlock();editBtn();pickRows()}catch(e){console.error('queue-sub',e)}}
 if(typeof window.render==='function'){
   var orig=window.render;
   window.render=function(){var r=orig.apply(this,arguments);after();return r};
