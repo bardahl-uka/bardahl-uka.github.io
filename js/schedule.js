@@ -141,7 +141,7 @@ function homeBranch(){
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
-    if(profile.role==='leader'||profile.role==='admin'||profile.role==='manager') return true;
+    if(profile.role==='leader'||profile.role==='admin') return true; // менеджер график не видит
     if(profile.role!=='master') return false;
     return homeBranch()!==null;
   }catch(e){return false}
