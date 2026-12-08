@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v196-oil-branches-top';
+const CACHE_NAME = 'bardahl-combined-v197-oil-masters';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './wordmark.svg', './bardahl-title.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
