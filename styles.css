@@ -1713,3 +1713,6 @@ header .brandmark img.oil-title{display:none!important}
 html body.is-accountant header .brandmark img.title-mark{display:none!important}
 html body.is-accountant header .brandmark img.oil-title{display:block!important;width:auto!important;height:26px!important;max-width:calc(100vw - 150px)!important;object-fit:contain!important;margin:0!important}
 @media(min-width:701px){html body.is-accountant header .brandmark img.oil-title{height:36px!important}}
+/* Подпись под логотипом в две строки */
+header .sub .sub-l1,header .sub .sub-l2{display:block}
+header .sub .sub-l1{letter-spacing:1.2px;opacity:.85}
