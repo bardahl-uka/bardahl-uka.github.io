@@ -99,6 +99,7 @@ async function load(){
   loaded=true;
   await signUrls();
   paintAlert();
+  syncArch();
   if(filter==='archive'&&arch.loaded)await loadArchive(true);
   softRefresh();
 }
@@ -245,6 +246,18 @@ function softRefresh(){
   box.innerHTML=mainListHtml();bind(box);
 }
 /* ---------- архив ---------- */
+// Отмеченная запись сразу попадает в архив: переносим свежие записи в уже загруженный архив месяца.
+function syncArch(){
+  if(!arch.loaded||!arch.month)return;
+  var y=+arch.month.slice(0,4),m=+arch.month.slice(5,7),from=new Date(y,m-1,1),to=new Date(y,m,1);
+  var byId={};arch.rows.forEach(function(e,i){byId[e.id]=i});
+  entries.forEach(function(e){var t=new Date(e.created_at);if(t<from||t>=to)return;if(byId[e.id]!=null)arch.rows[byId[e.id]]=e;else arch.rows.push(e)});
+  var live={};entries.forEach(function(e){live[e.id]=1});
+  var oldest=entries.length?new Date(entries[entries.length-1].created_at):null;
+  // удалённые записи (их нет в свежем списке, но они моложе самой старой из него) убираем и из архива
+  if(oldest)arch.rows=arch.rows.filter(function(e){return live[e.id]||new Date(e.created_at)<oldest});
+  arch.rows.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+}
 function curMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 async function loadArchive(silent){
   var c=client();if(!c)return;
@@ -333,7 +346,7 @@ function card(e){
 function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('.oil-brs button'),function(b){b.addEventListener('click',function(){var nb=Number(b.dataset.br);if(nb===accBr)return;var ta=$('oilNote'),keep=ta?ta.value:'';accBr=nb;render();var t2=$('oilNote');if(t2&&keep){t2.value=keep;t2.dispatchEvent(new Event('input'))}})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-kinds button'),function(b){b.addEventListener('click',function(){compose=b.dataset.kind;render()})});
-  Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;render()})});
+  Array.prototype.forEach.call(page.querySelectorAll('.oil-filter button'),function(b){b.addEventListener('click',function(){filter=b.dataset.f;if(filter==='archive'){syncArch();if(arch.loaded&&!arch.busy)loadArchive(true).then(paintArchiveList)}render()})});
   Array.prototype.forEach.call(page.querySelectorAll('.oil-thumb[data-full]'),function(img){img.addEventListener('click',function(){var v=$('oilViewer');v.querySelector('img').src=img.dataset.full;v.dataset.name=img.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
