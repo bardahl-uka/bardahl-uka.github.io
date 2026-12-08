@@ -9,7 +9,9 @@
 var BUCKET='oil-invoices', BR={1:'Металлургов',2:'КШТ'};
 // Пока раздел виден только владельцу (и бухгалтеру, когда владелец создаст ему вход). Мастерам и руководителю включить позже: добавить 'master','leader'.
 var ROLES_SEE=['admin','accountant','leader','master']; // мастер видит только свой филиал (ограничено в базе)
-var arch={month:'',kind:'all',q:'',rows:[],loaded:false,busy:false};
+var arch={month:'',kind:'all',br:1,q:'',rows:[],loaded:false,busy:false};
+// Архив: мастер видит только свой филиал (ограничено в базе); бухгалтер, руководитель, владелец переключают филиал.
+function archByBr(){return myRole()!=='master'}
 var entries=[], loaded=false, filter='pending', channel=null, pollTimer=null, reloadTimer=null;
 var urlCache={}, lastLocal=0, busy=false, deleteArm=null;
 
@@ -252,6 +254,7 @@ function archFiltered(){
   var q=arch.q.trim().toLowerCase();
   return arch.rows.filter(function(e){
     if(waitingOn(e))return false; // в архиве только отработанные записи
+    if(archByBr()&&e.branch_id!==arch.br)return false;
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
     return [e.note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id]].join(' ').toLowerCase().indexOf(q)>=0;
@@ -260,7 +263,8 @@ function archFiltered(){
 function archiveHtml(){
   if(!arch.month)arch.month=curMonth();
   var kinds=[['all','Все'],['invoice','📄 Накладные'],['bottled','🛢️ Розлив']];
-  var h1='<div class="card oil-arch"><div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
+  var brs=archByBr()?'<div class="leader-periods oil-arch-brs" role="group">'+[1,2].map(function(b){return '<button type="button" class="leader-period-btn'+(arch.br===b?' selected':'')+'" data-abr="'+b+'">'+BR[b]+'</button>'}).join('')+'</div>':'';
+  var h1='<div class="card oil-arch">'+brs+'<div class="oil-arch-row"><input type="month" id="oilArchMonth" value="'+h(arch.month)+'" max="'+curMonth()+'"><input id="oilArchQ" placeholder="Поиск: мастер, масло, бокс" value="'+h(arch.q)+'"></div>'+
     '<div class="leader-periods oil-arch-kinds" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(arch.kind===k[0]?' selected':'')+'" data-ak="'+k[0]+'">'+k[1]+'</button>'}).join('')+'</div>'+
     '<div class="small" id="oilArchSum"></div></div><div id="oilArchList"></div>';
   return h1;
@@ -269,7 +273,7 @@ function paintArchiveList(){
   var box=$('oilArchList'),sum=$('oilArchSum');if(!box)return;
   if(!arch.loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка архива…</p></div>';if(sum)sum.textContent='';return}
   var list=archFiltered(),inv=0,bot=0;
-  var doneRows=arch.rows.filter(function(e){return !waitingOn(e)});
+  var doneRows=arch.rows.filter(function(e){return !waitingOn(e)&&(!archByBr()||e.branch_id===arch.br)});
   doneRows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});
   if(sum)sum.textContent='За месяц: накладных — '+inv+', бочек на розлив — '+bot+(list.length!==doneRows.length?' · найдено: '+list.length:'');
   box.innerHTML=list.length?list.map(card).join(''):'<div class="card"><p class="small" style="margin:0;text-align:center">За этот месяц записей нет.</p></div>';
@@ -278,6 +282,7 @@ function paintArchiveList(){
 function bindArchive(page){
   var m=$('oilArchMonth');if(m)m.addEventListener('change',function(){if(!m.value)return;arch.month=m.value;arch.loaded=false;paintArchiveList();loadArchive(true).then(paintArchiveList)});
   var q=$('oilArchQ');if(q)q.addEventListener('input',function(){arch.q=q.value;paintArchiveList()});
+  Array.prototype.forEach.call(page.querySelectorAll('[data-abr]'),function(b){b.addEventListener('click',function(){arch.br=Number(b.dataset.abr);Array.prototype.forEach.call(page.querySelectorAll('[data-abr]'),function(x){x.classList.toggle('selected',x===b)});paintArchiveList()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(b){b.addEventListener('click',function(){arch.kind=b.dataset.ak;Array.prototype.forEach.call(page.querySelectorAll('[data-ak]'),function(x){x.classList.toggle('selected',x===b)});paintArchiveList()})});
   paintArchiveList();
 }

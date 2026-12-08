@@ -1634,3 +1634,4 @@ html body #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#t
 .oil-new #oilNote{width:100%;box-sizing:border-box}
 @media(min-width:701px){#oilPage .oil-new.oil-new-inv{grid-template-columns:1fr}}
 #oilPage .oil-brs{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}#oilPage .oil-brs button{min-height:40px!important}
+#oilPage .oil-arch-brs{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}#oilPage .oil-arch-brs button{min-height:40px!important}
