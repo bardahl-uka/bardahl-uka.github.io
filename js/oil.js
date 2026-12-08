@@ -226,7 +226,7 @@ function accStatsHtml(){
   var wait=pendingList().filter(inMyBr).length;
   var wo=mine.filter(function(e){return e.kind==='writeoff'}).reduce(function(n,e){return n+Math.max(1,splitOils(e.note).length)},0);
   var inv=mine.filter(function(e){return e.kind==='invoice'}).length;
-  return '<div class="oil-stats" id="oilStats"><div><b>'+wait+'</b><span>ждут ответа</span></div><div><b>'+wo+'</b><span>списано за '+MONTHS[now.getMonth()]+'</span></div><div><b>'+inv+'</b><span>накладных за '+MONTHS[now.getMonth()]+'</span></div></div>';
+  return '<div class="oil-stats" id="oilStats"><div><b>'+wait+'</b><span>ждут ответа</span></div><div><b>'+wo+'</b><span>списано</span></div><div><b>'+inv+'</b><span>накладных</span></div><small class="oil-stats-note">списано и накладные — за '+MONTHS[now.getMonth()]+'</small></div>';
 }
 // Быстрые масла: чаще всего списываемые/поставленные на розлив (из истории), нажатие — вписать в поле.
 function chipsHtml(){
@@ -260,6 +260,8 @@ function render(){
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить'+(isAcc()?' <small class="oil-kbd">Enter</small>':'')+'</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
   }
+  // У бухгалтера «Активные / Архив» — заголовок правой колонки (на компьютере окно в две колонки).
+  if(isAcc())html+='</div><div class="oil-rhead">';
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending" id="oilPendBtn">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
   html+='<div id="oilMainList">'+mainListHtml()+'</div>';
