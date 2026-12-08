@@ -277,8 +277,20 @@ async function toggleTorch(){
   try{await t.applyConstraints({advanced:[{torch:on}]});cam.torch=on}catch(e){say('Вспышка недоступна — используйте «Камера телефона»')}
   cam.el.querySelector('.pc-torch').classList.toggle('on',cam.torch);
 }
+// Готовим фото к отправке сразу после снимка/выбора (сжатие + миниатюра), пока мастер снимает дальше.
+function prep(item){
+  if(item.prep)return item.prep;
+  item.prep=(async function(){
+    if(!item.ready)item.ready=await shrink(item.file);
+    if(!item.thumb)try{item.thumb=await resize(item.ready,THUMB_SIDE,THUMB_Q)}catch(e){}
+    return item;
+  })();
+  item.prep.catch(function(){item.prep=null});
+  return item.prep;
+}
+function addPicked(item){picked.push(item);prep(item);return item}
 function addFiles(files){
-  Array.prototype.forEach.call(files||[],function(f){if(picked.length<20)picked.push({file:f,url:URL.createObjectURL(f)})});
+  Array.prototype.forEach.call(files||[],function(f){if(picked.length<20)addPicked({file:f,url:URL.createObjectURL(f)})});
   paintPicked();
 }
 function fallbackCamera(){
@@ -296,7 +308,7 @@ async function shoot(){
       var ic=cam.ic||(cam.ic=new ImageCapture(track()));
       flashFx();
       var raw=await ic.takePhoto(cam.torch?{fillLightMode:'flash'}:{});
-      var b=await shrink(raw);picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked();return;
+      var b=await shrink(raw);addPicked({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked();return;
     }catch(e){cam.noPhoto=true}
   }
   // Цифровой зум: берём центр кадра. Кадр видео обычно меньше, чем фото, поэтому лишний раз не уменьшаем.
@@ -305,7 +317,7 @@ async function shoot(){
   c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
   flashFx();
-  c.toBlob(function(b){if(!b)return;picked.push({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',JPEG_Q);
+  c.toBlob(function(b){if(!b)return;addPicked({ready:b,url:URL.createObjectURL(b)});paintCam();paintPicked()},'image/jpeg',JPEG_Q);
 }
 function flashFx(){
   var f=cam.el.querySelector('.pc-flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
@@ -354,12 +366,12 @@ async function send(){
     async function worker(){
       while(next<list.length){
         var i=next++;
-        var blob=list[i].ready||await shrink(list[i].file);
+        var it=await prep(list[i]),blob=it.ready;
         var path=p.user_id+'/'+stamp0+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
         var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
         if(up.error)throw up.error;
         out[i]=path;paths.push(path);
-        try{var tb=await resize(blob,THUMB_SIDE,THUMB_Q);await client().storage.from(BUCKET).upload(thumbOf(path),tb,{contentType:'image/jpeg',upsert:false});paths.push(thumbOf(path))}catch(e){}
+        try{var tb=it.thumb||await resize(blob,THUMB_SIDE,THUMB_Q);await client().storage.from(BUCKET).upload(thumbOf(path),tb,{contentType:'image/jpeg',upsert:false});paths.push(thumbOf(path))}catch(e){}
         done++;btn.textContent='Отправляем '+done+' из '+list.length+'…';
       }
     }
