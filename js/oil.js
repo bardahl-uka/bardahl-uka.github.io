@@ -271,7 +271,7 @@ function render(){
 function mainListHtml(){
   if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
   var list=pendingList().filter(inMyBr);
-  if(isAcc())return (list.length?list.map(card).join(''):'<div class="card oil-empty"><p class="small">Всё отмечено — ждущих записей нет.</p></div>')+todayDoneHtml();
+  if(isAcc())return (list.length?list.map(card).join(''):'')+todayDoneHtml();
   if(!list.length)return '';
   return list.map(card).join('');
 }
