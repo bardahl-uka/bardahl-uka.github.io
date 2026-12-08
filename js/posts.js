@@ -84,12 +84,13 @@ async function load(){
   paintBadge();
   if(!$('postsPage').classList.contains('hidden')){paintList();markSeen()}
 }
+var noThumb={}; // у старых фото миниатюр нет — показываем полное
 async function signAll(){
   var c=client(),now=Date.now(),need=[];
-  rows.forEach(function(r){(r.photos||[]).forEach(function(p){if(!(urlCache[p]&&urlCache[p].exp>now))need.push(p)})});
+  rows.forEach(function(r){(r.photos||[]).forEach(function(p,i){if(!(urlCache[p]&&urlCache[p].exp>now))need.push(p);var t=thumbOf(p);if(i<5&&!(urlCache[t]&&urlCache[t].exp>now)&&!noThumb[t])need.push(t)})});
   for(var i=0;i<need.length;i+=100){
     var res=await c.storage.from(BUCKET).createSignedUrls(need.slice(i,i+100),3600);
-    (res.data||[]).forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000}});
+    (res.data||[]).forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000};else if(x.path&&/_t\.jpg$/.test(x.path))noThumb[x.path]=1});
   }
 }
 function start(){
@@ -186,7 +187,7 @@ function card(r){
   var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+stamp(r.created_at)+'</span></div>';
   if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
   out+='<div class="posts-grid n'+Math.min(show.length,5)+'">'+show.map(function(path,i){
-    var u=urlCache[path];
+    var u=urlCache[thumbOf(path)]||urlCache[path];
     var x=false?'<span class="posts-x'+(phArm===path?' armed':'')+'" role="button" data-rmph="'+h(path)+'" data-rid="'+r.id+'" aria-label="Удалить фото">'+(phArm===path?'Удалить?':'✕')+'</span>':'';
     return '<div class="posts-cell"><button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===4&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>'+x+'</div>';
   }).join('')+'</div>';
@@ -217,7 +218,10 @@ async function save(path,btn){
 
 /* ---------- камера: снимать подряд, каждое фото сразу в отчёт ---------- */
 var cam={stream:null,el:null,zoom:1,hwZoom:false,torch:false};
-var MAX_SIDE=2560,JPEG_Q=.88; // было 1280 px и 0.75 — фото выходили мыльными
+var MAX_SIDE=2048,JPEG_Q=.85; // чётко и не тяжело (~500–700 КБ); было 1280/0.75 — мыльно, 2560/0.88 — долго грузилось
+// Миниатюра для ленты (~30 КБ) лежит рядом с фото: «…/имя_t.jpg». Полное фото грузится только при открытии.
+var THUMB_SIDE=420,THUMB_Q=.72;
+function thumbOf(path){return String(path).replace(/\.jpg$/,'_t.jpg')}
 function camDom(){
   if(cam.el)return cam.el;
   var d=document.createElement('div');d.id='postsCamera';d.className='posts-camera hidden';
@@ -323,14 +327,15 @@ function closeCamera(){
 }
 
 /* ---------- отправка ---------- */
-function shrink(file){
+function shrink(file){return resize(file,MAX_SIDE,JPEG_Q)}
+function resize(file,side,q){
   return new Promise(function(resolve,reject){
     var img=new Image(),url=URL.createObjectURL(file);
     img.onload=function(){
-      var k=Math.min(1,MAX_SIDE/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      var k=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');
       c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
       var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',JPEG_Q);
+      c.toBlob(function(b){b?resolve(b):reject(new Error('Фото не обработалось'))},'image/jpeg',q);
     };
     img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('Это не фото'))};
     img.src=url;
@@ -343,21 +348,30 @@ async function send(){
   var btn=$('postsSend');busy=true;btn.disabled=true;
   var paths=[];
   try{
-    for(var i=0;i<picked.length;i++){
-      btn.textContent='Отправляем '+(i+1)+' из '+picked.length+'…';
-      var blob=picked[i].ready||await shrink(picked[i].file);
-      var path=p.user_id+'/'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
-      var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
-      if(up.error)throw up.error;
-      paths.push(path);
+    // По 3 фото одновременно; к каждому — миниатюра для ленты (её ошибка не мешает отправке).
+    var done=0,next=0,list=picked.slice(),out=new Array(list.length),stamp0=Date.now();
+    btn.textContent='Отправляем 0 из '+list.length+'…';
+    async function worker(){
+      while(next<list.length){
+        var i=next++;
+        var blob=list[i].ready||await shrink(list[i].file);
+        var path=p.user_id+'/'+stamp0+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+        var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+        if(up.error)throw up.error;
+        out[i]=path;paths.push(path);
+        try{var tb=await resize(blob,THUMB_SIDE,THUMB_Q);await client().storage.from(BUCKET).upload(thumbOf(path),tb,{contentType:'image/jpeg',upsert:false});paths.push(thumbOf(path))}catch(e){}
+        done++;btn.textContent='Отправляем '+done+' из '+list.length+'…';
+      }
     }
+    await Promise.all([worker(),worker(),worker()]);
+    paths=out.slice();
     var r=await client().rpc('post_report_create',{p_photos:paths,p_note:null});
     if(r.error)throw r.error;
     picked.forEach(function(x){URL.revokeObjectURL(x.url)});picked=[];
     say('Фотоотчёт отправлен');
     await load();paintPicked();
   }catch(e){
-    if(paths.length)try{await client().storage.from(BUCKET).remove(paths)}catch(e2){}
+    if(paths.length)try{await client().storage.from(BUCKET).remove(paths.concat(paths.map(thumbOf)))}catch(e2){}
     say('Не удалось отправить: '+(e.message||e));
   }finally{busy=false;btn.disabled=false;paintPicked()}
 }
@@ -366,7 +380,7 @@ async function removePhoto(id,path){
   try{
     var r=await client().rpc('post_report_remove_photo',{p_id:id,p_path:path});
     if(r.error)throw r.error;
-    await client().storage.from(BUCKET).remove([path]);
+    await client().storage.from(BUCKET).remove([path,thumbOf(path)]);
     say('Фото удалено');await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false}
@@ -376,7 +390,7 @@ async function del(id,b){
   try{
     var r=await client().rpc('post_report_delete',{p_id:id});
     if(r.error)throw r.error;
-    if(r.data&&r.data.length)await client().storage.from(BUCKET).remove(r.data);
+    if(r.data&&r.data.length)await client().storage.from(BUCKET).remove(r.data.concat(r.data.map(thumbOf)));
     delArm=null;say('Удалено');await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false}
