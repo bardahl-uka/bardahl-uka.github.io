@@ -384,7 +384,7 @@ function card(e){
   else if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Принял накладную'];
   else if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)mark=['write_off','Списал бочку'];
   else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Отработано: на бочке написали «Списано»'];
-  var status=w==='acc'?'ждёт бухгалтера':w==='ack'?'ждёт ✓':'';
+  var status=w==='acc'?(e.kind==='bottled'?'ожидает списания бухгалтером':'ожидает приёмки бухгалтером'):w==='ack'?'ожидает подтверждения мастером':'';
   var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
   var ut=e.photo_path&&urlCache[thumbOf(e.photo_path)];
   if(u)out+='<img class="oil-thumb" src="'+h((ut||u).url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
@@ -398,7 +398,7 @@ function card(e){
   var lines='';
   if(e.kind==='bottled'&&e.written_off_at)lines+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
   else if(e.kind!=='writeoff'&&e.read_at&&!fromAcc(e))lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
-  if(e.ack_at)lines+='<div class="oil-ack">✓ Отметил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
+  if(e.ack_at)lines+='<div class="oil-ack">✓ Подтвердил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
   if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
   if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">Удалить</button>';
