@@ -1787,7 +1787,4 @@ html body>footer{padding-top:44px!important}
  #queueTableCard .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard .queue-table td:nth-child(n+3):nth-child(-n+7){width:16.6%!important;min-width:0!important;max-width:none!important}
  #queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table td:nth-child(n+3):nth-child(-n+7){width:15%!important}
 }
-@media(max-width:700px){
- #queueTableCard .queue-table{min-width:724px!important;width:724px!important}
- #queueTableCard .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard .queue-table td:nth-child(n+3):nth-child(-n+7){width:128px!important;min-width:0!important}
-}
+
