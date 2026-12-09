@@ -400,7 +400,7 @@ function card(e){
   else if(e.kind!=='writeoff'&&e.read_at&&!fromAcc(e))lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
   if(e.ack_at)lines+='<div class="oil-ack">✓ Подтвердил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
-  if(u)extra+='<button type="button" class="secondary oil-mini" data-save="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg">📥 Сохранить фото</button>';
+  // Кнопку «Сохранить фото» в записи убрали: сохранить можно в просмотре фото (нажать на миниатюру).
   if(canDelete(e)&&deleteArm!==e.id)extra+='<button type="button" class="secondary oil-mini oil-mini-del" data-act="delete" data-id="'+e.id+'">Удалить</button>';
   if(canDelete(e)&&deleteArm===e.id)extra+='<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-act="delete" data-id="'+e.id+'">Да</button><button type="button" class="secondary oil-mini" data-cancel-del="1">Нет</button>';
   // Отметки и мелкие кнопки — одной строкой под записью.
