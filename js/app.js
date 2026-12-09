@@ -193,7 +193,7 @@ function render(){
  $('positionCard').classList.toggle('hidden',role!=='master'||(member&&positioned&&!positionEditorOpen));
  if(role==='master'&&!positioned)positionEditorOpen=true;
  $('positionChooser').classList.toggle('hidden',role!=='master'||positioned&&!positionEditorOpen);
- $('queueTableCard').classList.toggle('hidden',role==='master'&&!positioned&&queueBranch!==1);
+ $('queueTableCard').classList.toggle('hidden',role==='master'&&!positioned&&queueBranch!==1&&queueBranch!==2);
  $('positionHelp').textContent='Выберите свободный бокс и позицию, затем подтвердите вход в очередь.';
  $('joinBtn').textContent=positioned?'Сохранить место':'Встать в очередь';
  $('leaveBtn').classList.toggle('hidden',role==='manager'||role==='leader'||!member);$('leaveBtn').style.setProperty('display',(role==='manager'||role==='leader'||!member)?'none':'','important');

@@ -1,4 +1,4 @@
-/* BARDAHL — очередь (пока только Металлургов): нажатие на мастера в очереди —
+/* BARDAHL — очередь Металлургов и КШТ: нажатие на мастера в очереди —
    «Подменить» (если вас нет в очереди) или «Поменяться местами» (если вы в очереди, без подтверждения: public.queue_swap).
    Сменить бокс или место — как обычно: «Выйти из очереди» и встать заново (только кто сегодня по графику).
    Очередь собирается сама по графику в 07:40 (база: bardahl_branches_private.auto_queue, cron).
@@ -21,7 +21,7 @@ function subBlock(){
   var card=el('queueTableCard');var box=el('subBlock');
   var me=meId(),mine=members().find(function(m){return m.user_id===me});
   var t=members().find(function(m){return m.user_id===subTarget&&m.user_id!==me&&m.position!=null});
-  var show=isMaster()&&branch()===1&&!!t&&!!card;
+  var show=isMaster()&&(branch()===1||branch()===2)&&!!t&&!!card;
   if(!show){if(box)box.remove();if(!t)subTarget='';return}
   if(!box){box=document.createElement('div');box.id='subBlock';box.className='sub-block';card.insertBefore(box,card.firstChild)}
   // Мастер уже в очереди — обмен местами (без подтверждения). Боксы остаются свои.
@@ -65,7 +65,7 @@ async function doSub(){
 // Мастер не в очереди (Металлургов): очередь видна сразу, нажатие на мастера — подменить его.
 function pickRows(){
   var mine=members().find(function(m){return m.user_id===meId()});
-  var on=isMaster()&&branch()===1; // не в очереди — подменить; в очереди — поменяться местами
+  var on=isMaster()&&(branch()===1||branch()===2); // не в очереди — подменить; в очереди — поменяться местами
   var card=el('queueTableCard');if(!card)return;
   card.classList.toggle('sub-pick',!!on);
 
@@ -81,12 +81,12 @@ function pickRows(){
 var sched={key:'',shift:undefined,at:0,busy:false};
 function todayKey(){var d=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Almaty'}));return {month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),day:String(d.getDate())}}
 function todayShift(){
-  var t=todayKey(),key=t.month+'|'+t.day+'|'+meId();
+  var t=todayKey(),key=branch()+'|'+t.month+'|'+t.day+'|'+meId();
   if(sched.key===key&&Date.now()-sched.at<60000)return sched.shift;
   var client=null;try{client=db}catch(e){}
   if(!client)return undefined;
   if(!sched.busy){sched.busy=true;try{
-    client.from('master_schedule').select('user_ids,days').eq('branch_id',1).eq('month',t.month).maybeSingle().then(function(r){
+    client.from('master_schedule').select('user_ids,days').eq('branch_id',branch()).eq('month',t.month).maybeSingle().then(function(r){
       var sh=null;var row=r&&r.data;
       if(row&&row.user_ids){var i=row.user_ids.indexOf(meId());if(i>=0&&row.days&&row.days[t.day])sh=row.days[t.day][i]||null}
       sched={key:key,shift:sh,at:Date.now(),busy:false};after();
@@ -97,7 +97,7 @@ function joinCard(){
   var card=el('positionCard');if(!card)return;
   var h=card.querySelector('h2');if(h)h.textContent='Встать в очередь';
   var me=meId(),mine=members().find(function(m){return m.user_id===me}),others=members().filter(function(m){return m.user_id!==me&&m.position!=null});
-  if(isMaster()&&branch()===1&&!mine&&others.length){
+  if(isMaster()&&(branch()===1||branch()===2)&&!mine&&others.length){
     var sh=todayShift(),working=!!sh&&sh!=='В';
     if(!working){card.classList.add('hidden');card.style.setProperty('display','none','important');try{positionEditorOpen=false}catch(e){}return}
   }
