@@ -1829,3 +1829,12 @@ html body:is([data-bg-style="photo1"],[data-bg-style="mobile1"],[data-bg-style="
 html body[data-bg-style="kittens"] main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(14,6,28,calc(var(--queue-opacity,1)*.90))!important;background-image:none!important;border:1.5px solid #e850ed!important;box-shadow:0 0 16px rgba(232,80,237,.5)!important}
 html body main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){box-shadow:none!important}
 html body[data-bg-style="kittens"] main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){border-width:1px!important;border-color:rgba(232,80,237,.6)!important}
+
+/* Просмотр накладной: увеличение (нажатие, щипок, колёсико, − / +) */
+.oil-viewer .oil-zoom{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px 14px 76px;box-sizing:border-box;touch-action:none}
+.oil-viewer .oil-zoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+.oil-viewer.zoomed .oil-zoom{display:block;overflow:auto;padding:0;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.oil-viewer.zoomed .oil-zoom img{max-width:none;max-height:none;border-radius:0;cursor:zoom-out;display:block}
+.oil-viewer .oil-zoom-tools{position:absolute;top:14px;left:14px;display:flex;gap:8px;z-index:2}
+.oil-viewer .oil-zoom-btn{width:44px;height:44px;min-height:44px;padding:0;font-size:24px;line-height:1;border-radius:12px}
+.oil-viewer .oil-viewer-close,.oil-viewer .oil-viewer-save{z-index:2}

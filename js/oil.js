@@ -71,12 +71,33 @@ function ensureDom(){
   var sched=$('schedulePage');
   if(sched&&sched.parentNode)sched.parentNode.insertBefore(page,sched.nextSibling);else tabs.parentNode.appendChild(page);
   var viewer=document.createElement('div');viewer.id='oilViewer';viewer.className='oil-viewer hidden';
-  viewer.innerHTML='<img alt="Накладная"><button type="button" class="secondary oil-viewer-close" aria-label="Закрыть">✕</button><button type="button" class="primary oil-viewer-save">📥 Сохранить фото</button>';
+  viewer.innerHTML='<div class="oil-zoom"><img alt="Накладная"></div><div class="oil-zoom-tools"><button type="button" class="secondary oil-zoom-btn" data-z="-1" aria-label="Уменьшить">−</button><button type="button" class="secondary oil-zoom-btn" data-z="1" aria-label="Увеличить">+</button></div><button type="button" class="secondary oil-viewer-close" aria-label="Закрыть">✕</button><button type="button" class="primary oil-viewer-save">📥 Сохранить фото</button>';
+  // Увеличение фото накладной: нажатие — ×2,5 в точке нажатия (ещё раз — назад), щипок двумя пальцами,
+  // колёсико мыши, кнопки − / +. Увеличенное фото двигается пальцем или прокруткой.
+  var box=viewer.querySelector('.oil-zoom'),img=viewer.querySelector('.oil-zoom img'),z=1,fit=null;
+  function fitSize(){var W=box.clientWidth,H=box.clientHeight,nw=img.naturalWidth||1,nh=img.naturalHeight||1,k=Math.min(W/nw,H/nh);return {w:nw*k,h:nh*k}}
+  function setZoom(nz,cx,cy){
+    nz=Math.max(1,Math.min(5,nz));if(!fit)fit=fitSize();
+    var r=box.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}
+    var ox=box.scrollLeft+cx-r.left,oy=box.scrollTop+cy-r.top,ratio=nz/z;z=nz;
+    viewer.classList.toggle('zoomed',z>1);
+    if(z>1){img.style.width=(fit.w*z)+'px';img.style.height=(fit.h*z)+'px'}else{img.style.width='';img.style.height=''}
+    box.scrollLeft=ox*ratio-(cx-r.left);box.scrollTop=oy*ratio-(cy-r.top);
+  }
+  function resetZoom(){z=1;fit=null;viewer.classList.remove('zoomed');img.style.width='';img.style.height='';box.scrollLeft=0;box.scrollTop=0}
+  img.addEventListener('load',resetZoom);
+  var moved=false,pinch=null;
+  box.addEventListener('touchstart',function(ev){moved=false;if(ev.touches.length===2){var a=ev.touches[0],b=ev.touches[1];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:z}}},{passive:true});
+  box.addEventListener('touchmove',function(ev){moved=true;if(pinch&&ev.touches.length===2){ev.preventDefault();var a=ev.touches[0],b=ev.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);setZoom(pinch.z*d/pinch.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}},{passive:false});
+  box.addEventListener('touchend',function(ev){if(ev.touches.length<2)pinch=null},{passive:true});
+  box.addEventListener('wheel',function(ev){ev.preventDefault();setZoom(z*(ev.deltaY<0?1.25:0.8),ev.clientX,ev.clientY)},{passive:false});
   viewer.addEventListener('click',function(ev){
     var t=ev.target;
-    if(t.classList.contains('oil-viewer-save')){savePhoto(viewer.querySelector('img').src,viewer.dataset.name||'nakladnaya.jpg',t);return}
-    if(t.tagName==='IMG')return;
-    viewer.classList.add('hidden');viewer.querySelector('img').removeAttribute('src');
+    if(t.classList.contains('oil-viewer-save')){savePhoto(img.src,viewer.dataset.name||'nakladnaya.jpg',t);return}
+    if(t.classList.contains('oil-zoom-btn')){setZoom(t.dataset.z==='1'?z*1.6:z/1.6);return}
+    if(t===img){if(moved){moved=false;return}setZoom(z>1?1:2.5,ev.clientX,ev.clientY);return}
+    if(z>1&&t===box)return;
+    viewer.classList.add('hidden');img.removeAttribute('src');resetZoom();
   });
   document.body.appendChild(viewer);
   return true;
