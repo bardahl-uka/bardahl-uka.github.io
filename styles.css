@@ -1788,3 +1788,13 @@ html body>footer{padding-top:44px!important}
  #queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table th:nth-child(n+3):nth-child(-n+7),#queueTableCard:has(#queueActionHead:not(.hidden)) .queue-table td:nth-child(n+3):nth-child(-n+7){width:15%!important}
 }
 
+
+/* Менеджер: значок очереди перед «BARDAHL · QUEUE», ряд вкладок с одной «Очередью» скрыт (только компьютер) */
+@media(min-width:701px){
+html body.is-manager header .brandmark{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px;width:auto!important;margin-left:auto!important;margin-right:auto!important}
+html body.is-manager header .brandmark::before{content:"";display:block;flex:0 0 auto;width:30px;height:30px;background:#ffd316;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20transform%3D%22translate%280%2C2%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2810%2C13%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cpath%20d%3D%22M15%203l5%203-5%203zM9%2015l-5%203%205%203z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20transform%3D%22translate%280%2C2%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2810%2C13%29%22%3E%3Cpath%20d%3D%22M1%204l1.6-3.2h7L11.4%204H13v3.5H0V4z%22/%3E%3Ccircle%20cx%3D%223%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%227.6%22%20r%3D%221.5%22/%3E%3C/g%3E%3Cpath%20d%3D%22M15%203l5%203-5%203zM9%2015l-5%203%205%203z%22/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+html body.is-manager header .brandmark::before{width:44px;height:44px}
+html body.is-manager header .brandmark img.mgr-queue{width:auto!important;height:22px!important;max-width:calc(100vw - 150px)!important;object-fit:contain!important}
+html body.is-manager header .brandmark img.mgr-queue{height:40px!important}
+html body.is-manager #app>.row.app-tabs{display:none!important}
+}
