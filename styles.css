@@ -1811,3 +1811,10 @@ html body #loginCard input{width:100%!important;box-sizing:border-box;min-height
 html body #loginCard #loginBtn{min-height:48px;margin-top:18px!important;font-size:16px;font-weight:700}
 html body #loginCard .small{text-align:center;color:#9aa0a6}
 }
+
+/* Бухгалтер в теме Kittens: фон без неоновой надписи, своя шапка (значок масла + BARDAHL OIL и подпись) */
+html body.is-accountant[data-bg-style="kittens"]{background-image:url("assets/background-kittens-acc.webp")!important}
+html body.is-accountant[data-bg-style="kittens"] header .brandmark,html body.is-accountant[data-bg-style="kittens"] header .sub{visibility:visible!important}
+html body.is-accountant[data-bg-style="kittens"] header{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important}
+html body.is-accountant[data-bg-style="kittens"] header .brandmark img.oil-title{filter:drop-shadow(0 0 10px rgba(240,60,220,.55)) drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+html body.is-accountant[data-bg-style="kittens"] header .sub{color:#f1d6f7!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}
