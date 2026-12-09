@@ -1838,3 +1838,13 @@ html body[data-bg-style="kittens"] main :is(.card,#oilPage .oil-card) :is(.card,
 .oil-viewer .oil-zoom-tools{position:absolute;top:14px;left:14px;display:flex;gap:8px;z-index:2}
 .oil-viewer .oil-zoom-btn{width:44px;height:44px;min-height:44px;padding:0;font-size:24px;line-height:1;border-radius:12px}
 .oil-viewer .oil-viewer-close,.oil-viewer .oil-viewer-save{z-index:2}
+
+/* Менеджер в теме Kittens: фон без нарисованной надписи + чёткая розовая неоновая надпись BARDAHL · QUEUE */
+.mgr-queue-pink{display:none!important}
+html body.is-manager[data-bg-style="kittens"]{background-image:url("assets/background-kittens-acc.webp")!important}
+html body.is-manager[data-bg-style="kittens"] header .brandmark,html body.is-manager[data-bg-style="kittens"] header .sub{visibility:visible!important}
+html body.is-manager[data-bg-style="kittens"] header{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important}
+html body.is-manager[data-bg-style="kittens"] header .brandmark img.mgr-queue,html body.is-manager[data-bg-style="kittens"] header .brandmark img.title-mark,html body.is-manager[data-bg-style="kittens"] header .brandmark img.wordmark{display:none!important}
+html body.is-manager[data-bg-style="kittens"] header .brandmark img.mgr-queue-pink{display:block!important;width:auto!important;height:40px!important;max-width:calc(100vw - 150px)!important;object-fit:contain!important;margin:0!important;filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 18px rgba(214,34,224,.85))}
+html body.is-manager[data-bg-style="kittens"] header .brandmark::before{background:#ffc2f8!important;filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 16px rgba(214,34,224,.8))!important}
+html body.is-manager[data-bg-style="kittens"] header .sub{color:#f1d6f7!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}
