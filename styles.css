@@ -1798,3 +1798,16 @@ html body.is-manager header .brandmark img.mgr-queue{display:block!important;hei
 html body.is-manager header .brandmark img.title-mark,html body.is-manager header .brandmark img.wordmark{display:none!important}
 html body.is-manager #app>.row.app-tabs{display:none!important}
 }
+
+/* Окно входа на ПК: прозрачная шапка (без чёрной полосы), компактная карточка по центру */
+@media(min-width:701px),(hover:hover) and (pointer:fine){
+html body:has(#loginCard:not(.hidden)):not([data-bg-style="kittens"]) header{background:transparent!important;background-image:none!important;border-bottom:0!important;box-shadow:none!important}
+html body:has(#loginCard:not(.hidden))[data-bg-style="photo1"]{background-image:linear-gradient(rgba(5,8,11,.45),rgba(5,8,11,.60)),url("assets/background-oils-manager.webp")!important}
+html body:has(#loginCard:not(.hidden))>main{display:flex!important;flex-direction:column;justify-content:center}
+html body #loginCard:not(.hidden){width:100%!important;max-width:420px!important;margin:6vh auto!important;padding:26px 28px 22px!important;box-sizing:border-box;border-radius:18px!important;background:rgba(16,19,24,.82)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 18px 50px rgba(0,0,0,.55)!important}
+html body #loginCard h2{text-align:center;margin:0 0 16px!important;font-size:22px!important}
+html body #loginCard label{display:block;margin:10px 0 6px;font-size:13px;color:#b9bec4}
+html body #loginCard input{width:100%!important;box-sizing:border-box;min-height:46px}
+html body #loginCard #loginBtn{min-height:48px;margin-top:18px!important;font-size:16px;font-weight:700}
+html body #loginCard .small{text-align:center;color:#9aa0a6}
+}

@@ -545,6 +545,8 @@ function bootAccountant(p){
   try{profile=p;me=p.display_name;role='accountant';isManager=false;isLeader=false;isAdmin=false}catch(e){}
   ['is-staff','is-manager','is-leader','is-admin'].forEach(function(c){document.body.classList.remove(c)});
   document.body.classList.add('is-accountant');
+  document.body.dataset.bardahlRole='accountant'; // тема «Kittens» доступна бухгалтеру
+  document.querySelectorAll('.bardahl-theme-option[data-style="kittens"]').forEach(function(b){b.hidden=false;b.classList.remove('hidden')});
   ['notice','loginCard','passwordChangeCard'].forEach(function(id){var el=$(id);if(el)el.classList.add('hidden')});
   $('app').classList.remove('hidden');
   ensureDom();
