@@ -1821,3 +1821,11 @@ html body.is-accountant[data-bg-style="kittens"] header .brandmark img.oil-title
 @media(min-width:701px){html body.is-accountant[data-bg-style="kittens"] header .brandmark img.oil-title-pink{height:36px!important}}
 html body.is-accountant[data-bg-style="kittens"] header .brandmark::before{background:#ffc2f8!important;filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 16px rgba(214,34,224,.8))!important}
 html body.is-accountant[data-bg-style="kittens"] header .sub{color:#f1d6f7!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+
+/* Рабочие окна в цвет фона (все роли, ПК и телефон).
+   Bardahl Oils / Service / свой фон — «тонированное»: графит + тонкая жёлтая рамка.
+   Kittens — «неоновая рамка»: тёмно-фиолетовое окно с розовым свечением. Classic — без изменений. */
+html body:is([data-bg-style="photo1"],[data-bg-style="mobile1"],[data-bg-style="custom"]) main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(34,36,40,calc(var(--queue-opacity,1)*.82))!important;background-image:none!important;border:1px solid rgba(255,211,22,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html body[data-bg-style="kittens"] main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(14,6,28,calc(var(--queue-opacity,1)*.90))!important;background-image:none!important;border:1.5px solid #e850ed!important;box-shadow:0 0 16px rgba(232,80,237,.5)!important}
+html body main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){box-shadow:none!important}
+html body[data-bg-style="kittens"] main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){border-width:1px!important;border-color:rgba(232,80,237,.6)!important}
