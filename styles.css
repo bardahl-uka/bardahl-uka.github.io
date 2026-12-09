@@ -1152,8 +1152,7 @@ body:has(#app:not(.hidden)) #headerLogoutBtn{display:flex}
 @media(min-width:701px){#headerLogoutBtn{right:75px;top:9px;transform:none;width:52px;height:52px;min-height:52px;background:transparent;border:0;border-radius:50%;filter:drop-shadow(0 0 7px rgba(255,89,97,.55))}#headerLogoutBtn svg{width:30px;height:30px}#headerLogoutBtn:hover,#headerLogoutBtn:focus-visible{filter:drop-shadow(0 0 12px rgba(255,89,97,.9))}}
 body[data-bg-style="kittens"] #headerLogoutBtn{top:27%}
 
-/* Шапка менеджера — только BARDAHL; подпись и английский текст внизу окна */
-body.is-manager header .sub{display:none!important}
+/* Шапка менеджера: подпись под названием, как у всех */
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body>main{flex:1 0 auto;width:100%;margin:0 auto!important}
 body>footer{margin-top:auto;padding:14px 8px 18px;color:#8a9097;line-height:1.5}
