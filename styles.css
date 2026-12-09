@@ -1848,3 +1848,11 @@ html body.is-manager[data-bg-style="kittens"] header .brandmark img.mgr-queue,ht
 html body.is-manager[data-bg-style="kittens"] header .brandmark img.mgr-queue-pink{display:block!important;width:auto!important;height:40px!important;max-width:calc(100vw - 150px)!important;object-fit:contain!important;margin:0!important;filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 18px rgba(214,34,224,.85))}
 html body.is-manager[data-bg-style="kittens"] header .brandmark::before{background:#ffc2f8!important;filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 16px rgba(214,34,224,.8))!important}
 html body.is-manager[data-bg-style="kittens"] header .sub{color:#f1d6f7!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+/* Kittens: значки перед надписью — крупнее и в цвет неона */
+@media(min-width:701px),(hover:hover) and (pointer:fine){
+html body.is-manager[data-bg-style="kittens"] header .brandmark::before{width:46px!important;height:46px!important;transform:translateY(-2px)!important;margin-right:14px!important}
+}
+html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark::before{background:#ffc2f8!important;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px #ff4fe8) drop-shadow(0 0 14px rgba(214,34,224,.9))!important}
+/* свечение на всю надпись вместе со значком (у значка-маски собственная тень обрезается) */
+html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark{filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 18px rgba(214,34,224,.85))}
+html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark img,html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark::before{filter:none!important}
