@@ -884,6 +884,8 @@ box-sizing:border-box!important;z-index:1!important;
   }
   body[data-bg-style="mobile1"] {background-image:linear-gradient(rgba(5,7,9,.12),rgba(5,7,9,.24)),url("assets/mobile-bg-1.webp") !important;}
   .swatch-mobile1 {background:center/cover url("assets/mobile-bg-1.webp")}
+  body[data-bg-style="mobile2"] {background-color:#090b0e !important;background-repeat:no-repeat !important;background-position:center center !important;background-size:cover !important;background-attachment:scroll !important;min-height:100dvh;background-image:linear-gradient(rgba(5,7,9,.18),rgba(5,7,9,.30)),url("assets/mobile-bg-2.webp") !important;}
+  .swatch-mobile2 {background:center/cover url("assets/mobile-bg-2.webp")}
 }
 /* bardahl-desktop-date-palette-final */
 @media (min-width:701px){
@@ -1169,7 +1171,7 @@ body.is-manager header .brandmark img.mgr-queue{display:block!important;width:63
 
 /* Managers: Bardahl Oils background without the cut-off "80 YEARS" band; no "Service" theme */
 body.is-manager[data-bg-style="photo1"]{background-image:linear-gradient(rgba(5,8,11,.58),rgba(5,8,11,.70)),url("assets/background-oils-manager.webp")!important}
-body.is-manager .bardahl-theme-option[data-style="mobile1"]{display:none!important}
+body.is-manager .bardahl-theme-option:is([data-style="mobile1"],[data-style="mobile2"]){display:none!important}
 
 /* Leader: tabs order — График first, Очередь last */
 html body.is-leader #app#app>.row.row.app-tabs>#tabSchedule#tabSchedule{order:3!important}
@@ -1816,7 +1818,7 @@ html body.is-accountant[data-bg-style="kittens"] header .sub{color:#f1d6f7!impor
 /* Рабочие окна в цвет фона (все роли, ПК и телефон).
    Bardahl Oils / Service / свой фон — «тонированное»: графит + тонкая жёлтая рамка.
    Kittens — «неоновая рамка»: тёмно-фиолетовое окно с розовым свечением. Classic — без изменений. */
-html body:is([data-bg-style="photo1"],[data-bg-style="mobile1"],[data-bg-style="custom"]) main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(34,36,40,calc(var(--queue-opacity,1)*.82))!important;background-image:none!important;border:1px solid rgba(255,211,22,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html body:is([data-bg-style="photo1"],[data-bg-style="mobile1"],[data-bg-style="mobile2"],[data-bg-style="custom"]) main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(34,36,40,calc(var(--queue-opacity,1)*.82))!important;background-image:none!important;border:1px solid rgba(255,211,22,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
 html body[data-bg-style="kittens"] main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(14,6,28,calc(var(--queue-opacity,1)*.90))!important;background-image:none!important;border:1.5px solid #e850ed!important;box-shadow:0 0 16px rgba(232,80,237,.5)!important}
 html body main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){box-shadow:none!important}
 html body[data-bg-style="kittens"] main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){border-width:1px!important;border-color:rgba(232,80,237,.6)!important}
