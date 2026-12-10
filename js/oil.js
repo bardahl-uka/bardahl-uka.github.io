@@ -195,7 +195,9 @@ var baseTitle=document.title,baseIcon=null,iconCache={};
 function tabNotify(n){
   try{
     document.title=(n?'('+n+') ':'')+baseTitle.replace(/^\(\d+\)\s*/,'');
-    if(navigator.setAppBadge){n?navigator.setAppBadge(n).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
+    // Администратору цифра на значке приложения не нужна — только внутри приложения.
+    var noBadge=myRole()==='admin';
+    if(navigator.setAppBadge){(n&&!noBadge)?navigator.setAppBadge(n).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
     var link=document.querySelector('link[rel="icon"]');if(!link)return;
     if(!baseIcon)baseIcon=link.href;
     if(!n){link.href=baseIcon;return}
