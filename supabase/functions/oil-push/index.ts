@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       .select("user_id, role").eq("is_active", true).is("deleted_at", null);
     const ids = (people || [])
       .filter((p) => ROLES_SEE.includes(p.role) || USERS_SEE.includes(p.user_id))
-      .filter((p) => forAccountant ? p.role === "accountant" : ["master", "leader", "admin"].includes(p.role))
+      .filter((p) => forAccountant ? p.role === "accountant" : ["master", "leader"].includes(p.role))
       .map((p) => p.user_id).filter((u) => u !== e.created_by);
     if (!ids.length) return json(200, { sent: 0 });
     const { data: subs } = await db.from("push_subscriptions").select("*").in("user_id", ids);
