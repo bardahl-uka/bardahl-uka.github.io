@@ -6,7 +6,7 @@
  var isMobileThemeMenu=window.matchMedia && window.matchMedia('(max-width:700px)').matches;
  var choices=isMobileThemeMenu
    ? [['classic','Classic'],['mobile1','Service'],['mobile2','Garage']]
-   : [['classic','Classic'],['photo1','Bardahl Oils'],['kittens','Kittens']];
+   : [['classic','Classic'],['photo1','Bardahl Oils'],['garage','Garage'],['kittens','Kittens']];
  var selected='classic';try{selected=localStorage.getItem('bardahl-bg-choice')||'classic'}catch(e){}
  if(!choices.some(function(c){return c[0]===selected}) && selected!=='custom')selected='classic';
  function close(){menu.hidden=true;btn.setAttribute('aria-expanded','false')}

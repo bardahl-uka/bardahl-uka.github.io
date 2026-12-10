@@ -1818,7 +1818,7 @@ html body.is-accountant[data-bg-style="kittens"] header .sub{color:#f1d6f7!impor
 /* Рабочие окна в цвет фона (все роли, ПК и телефон).
    Bardahl Oils / Service / свой фон — «тонированное»: графит + тонкая жёлтая рамка.
    Kittens — «неоновая рамка»: тёмно-фиолетовое окно с розовым свечением. Classic — без изменений. */
-html body:is([data-bg-style="photo1"],[data-bg-style="mobile1"],[data-bg-style="mobile2"],[data-bg-style="custom"]) main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(34,36,40,calc(var(--queue-opacity,1)*.82))!important;background-image:none!important;border:1px solid rgba(255,211,22,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="mobile1"],[data-bg-style="mobile2"],[data-bg-style="custom"]) main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(34,36,40,calc(var(--queue-opacity,1)*.82))!important;background-image:none!important;border:1px solid rgba(255,211,22,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
 html body[data-bg-style="kittens"] main :is(.card,#queueTableCard,#myPanelCard,#positionCard,#branchControls,#oilPage .oil-card){background:rgba(14,6,28,calc(var(--queue-opacity,1)*.90))!important;background-image:none!important;border:1.5px solid #e850ed!important;box-shadow:0 0 16px rgba(232,80,237,.5)!important}
 html body main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){box-shadow:none!important}
 html body[data-bg-style="kittens"] main :is(.card,#oilPage .oil-card) :is(.card,.oil-entry){border-width:1px!important;border-color:rgba(232,80,237,.6)!important}
@@ -1855,3 +1855,11 @@ html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandm
 #oilPage textarea#oilComment::placeholder{color:#8b9196}#oilPage textarea#oilComment:focus{border-color:#ffd21a!important}
 body.is-accountant #oilPage textarea#oilComment{font-size:15px;min-height:44px}
 @media(min-width:701px){body.is-accountant #oilPage textarea#oilComment{font-size:16px;min-height:50px;padding:13px 14px}}
+
+/* ПК: фон Garage (на пробу — у менеджеров и бухгалтера) */
+body[data-bg-style="garage"]{background-color:#090b0e!important;background-image:linear-gradient(rgba(5,7,9,.40),rgba(5,7,9,.55)),url("assets/background-garage-pc.webp")!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+.swatch-garage{background:center/cover url("assets/background-garage-pc.webp")}
+body:not(.is-manager):not(.is-accountant) .bardahl-theme-option[data-style="garage"]{display:none!important}
+body[data-bg-style="garage"] header{background:transparent!important;border-bottom:0!important;box-shadow:none!important}
+body[data-bg-style="garage"] header .brandmark img{filter:drop-shadow(0 2px 8px rgba(0,0,0,.7))}
+@media(min-width:701px){body.is-manager[data-bg-style="garage"] header{position:relative!important;top:auto!important}}
