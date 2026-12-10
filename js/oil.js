@@ -417,8 +417,8 @@ function card(e){
   if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
   out+='</div>';
   var lines='';
-  if(e.kind==='bottled'&&e.written_off_at)lines+='<div class="oil-acc">✅ Бухгалтер списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
-  else if(e.kind!=='writeoff'&&e.read_at&&!fromAcc(e))lines+='<div class="oil-acc">✅ Бухгалтер принял — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
+  if(e.kind==='bottled'&&e.written_off_at)lines+='<div class="oil-ack">✓ Списал — '+h(short(e.written_off_by_name))+', '+fmt(e.written_off_at)+(e.written_off_note?': «'+h(e.written_off_note)+'»':'')+'</div>';
+  else if(e.kind!=='writeoff'&&e.read_at&&!fromAcc(e))lines+='<div class="oil-ack">✓ Подтвердил — '+h(short(e.read_by_name))+', '+fmt(e.read_at)+'</div>';
   if(e.ack_at)lines+='<div class="oil-ack">✓ Подтвердил — '+h(short(e.ack_by_name))+', '+fmt(e.ack_at)+'</div>';
   var extra='';
   // Кнопку «Сохранить фото» в записи убрали: сохранить можно в просмотре фото (нажать на миниатюру).
