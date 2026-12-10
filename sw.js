@@ -1,6 +1,6 @@
-const CACHE_NAME = 'bardahl-combined-v266-garage-top-shade';
+const CACHE_NAME = 'bardahl-combined-v267-cleanup-css';
 const CACHE_PREFIX = 'bardahl-combined-';
-const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
+const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-title-pink.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
 const CORE_URLS = new Set(CORE.map(path => new URL(path, self.registration.scope).href));
 // Supabase client library from CDN: cache it so the app shell can start offline.
