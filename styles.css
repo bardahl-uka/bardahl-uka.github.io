@@ -1857,7 +1857,7 @@ body.is-accountant #oilPage textarea#oilComment{font-size:15px;min-height:44px}
 @media(min-width:701px){body.is-accountant #oilPage textarea#oilComment{font-size:16px;min-height:50px;padding:13px 14px}}
 
 /* ПК: фон Garage (на пробу — у менеджеров и бухгалтера) */
-body[data-bg-style="garage"]{background-color:#090b0e!important;background-image:linear-gradient(rgba(5,7,9,.40),rgba(5,7,9,.55)),url("assets/background-garage-pc.webp")!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+body[data-bg-style="garage"]{background-color:#090b0e!important;background-image:linear-gradient(to bottom,rgba(5,7,9,.90) 0,rgba(5,7,9,.78) 90px,rgba(5,7,9,.52) 190px,rgba(5,7,9,.40) 320px,rgba(5,7,9,.55) 100%),url("assets/background-garage-pc.webp")!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 .swatch-garage{background:center/cover url("assets/background-garage-pc.webp")}
 body:not(.is-manager):not(.is-accountant) .bardahl-theme-option[data-style="garage"]{display:none!important}
 body[data-bg-style="garage"] header{background:transparent!important;border-bottom:0!important;box-shadow:none!important}
