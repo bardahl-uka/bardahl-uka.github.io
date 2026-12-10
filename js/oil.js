@@ -1,6 +1,6 @@
 /* BARDAHL — раздел «Остаток масла» (вместо группы WhatsApp). Лента записей трёх видов:
-   - «Накладная» — мастер или руководитель присылает фото накладной; бухгалтер отмечает «✅ Принял»;
-   - «Поставили на розлив» — мастер или руководитель пишет, какую бочку и в какой бокс; бухгалтер отмечает «✅ Списал»;
+   - «Накладная» — мастер или руководитель присылает фото накладной; бухгалтер отмечает «✓ Подтвердил»;
+   - «Поставили на розлив» — мастер или руководитель пишет, какую бочку и в какой бокс; бухгалтер отмечает «✓ Списал»;
    - «Списали» — бухгалтер пишет сам, что списал; мастер, руководитель или владелец ставит 👍 (на бочке написали «Списано»).
    Пока запись ждёт реакции, висит плашка над вкладками и счётчик на вкладке.
    Видят: ROLES_SEE ниже. База: backend/oil.sql. */
@@ -269,7 +269,7 @@ function todayDoneHtml(){
   var list=entries.filter(function(e){if(waitingOn(e)||!inMyBr(e))return false;var t=doneTime(e);return t&&t>=d0}).sort(function(a,b){return doneTime(b)-doneTime(a)});
   if(!list.length)return '';
   return '<div class="card oil-today"><p class="oil-sec">Сегодня отмечено</p>'+list.map(function(e){var k=KIND[e.kind]||KIND.invoice,t=doneTime(e);
-    return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+h(short(doneBy(e))||'—')+' · '+fullTime(t)+'</small></div><span class="oil-today-ok">✓ готово</span></div>'}).join('')+'</div>';
+    return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+h(short(doneBy(e))||'—')+' · '+fullTime(t)+'</small></div><span class="oil-today-ok">'+(e.kind==='bottled'?'✓ списано':'✓ подтверждено')+'</span></div>'}).join('')+'</div>';
 }
 function render(){
   var page=$('oilPage');if(!page)return;
@@ -401,10 +401,10 @@ function card(e){
   if(e.kind==='bottled'&&e.box)text+=(text?' · ':'')+'бокс '+e.box;
   // Круглая кнопка ✓ справа — единственное действие, которое ждёт этот человек.
   var mark=null;
-  if(fromAcc(e)&&!e.ack_at&&isFloor())mark=['ack','Увидел накладную'];
-  else if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Принял накладную'];
-  else if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)mark=['write_off','Списал бочку'];
-  else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Отработано: на бочке написали «Списано»'];
+  if(fromAcc(e)&&!e.ack_at&&isFloor())mark=['ack','Подтвердить накладную'];
+  else if(isAcc()&&e.kind==='invoice'&&!e.read_at)mark=['read','Подтвердить накладную'];
+  else if(isAcc()&&e.kind==='bottled'&&!e.written_off_at)mark=['write_off','Списать бочку'];
+  else if(e.kind==='writeoff'&&!e.ack_at&&isFloor())mark=['ack','Подтвердить: на бочке написали «Списано»'];
   var status=w==='acc'?(e.kind==='bottled'?'ожидает списания бухгалтером':'ожидает приёмки бухгалтером'):w==='ack'?'ожидает подтверждения мастером':'';
   var out='<div class="card oil-entry '+(done?'done':'wait')+' kind-'+h(e.kind)+'"><div class="oil-row">';
   var ut=e.photo_path&&urlCache[thumbOf(e.photo_path)];
@@ -456,7 +456,7 @@ async function act(b){
     var r=await client().rpc('oil_action',{p_id:id,p_action:a,p_note:note});
     if(r.error)throw r.error;
     deleteArm=null;
-    say({ack:'✓ Отмечено',read:'✅ Принято',write_off:'Отмечено: списано',delete:'Запись удалена'}[a]||'Готово');
+    say({ack:'✓ Подтверждено',read:'✓ Подтверждено',write_off:'✓ Списано',delete:'Запись удалена'}[a]||'Готово');
     await load();
   }catch(e){say('Не получилось: '+(e.message||e))}
   finally{busy=false;b.disabled=false}
