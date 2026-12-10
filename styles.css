@@ -1849,3 +1849,9 @@ html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandm
 /* свечение на всю надпись вместе со значком (у значка-маски собственная тень обрезается) */
 html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark{filter:drop-shadow(0 0 2px #ff6af2) drop-shadow(0 0 8px #f03cdc) drop-shadow(0 0 18px rgba(214,34,224,.85))}
 html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark img,html body:is(.is-manager,.is-accountant)[data-bg-style="kittens"] header .brandmark::before{filter:none!important}
+
+/* Масло: комментарий под «Списано» / «Поставили на розлив» — как поле накладной */
+#oilPage textarea#oilComment{display:block;min-height:40px;resize:none;overflow:hidden;line-height:1.35;padding:9px 12px;margin:8px 0 0;font:inherit;font-size:15px;width:100%;box-sizing:border-box;background:rgb(15,16,17)!important;color:rgb(246,246,246)!important;border:1px solid rgb(68,73,78)!important;border-radius:10px!important;outline:none}
+#oilPage textarea#oilComment::placeholder{color:#8b9196}#oilPage textarea#oilComment:focus{border-color:#ffd21a!important}
+body.is-accountant #oilPage textarea#oilComment{font-size:15px;min-height:44px}
+@media(min-width:701px){body.is-accountant #oilPage textarea#oilComment{font-size:16px;min-height:50px;padding:13px 14px}}

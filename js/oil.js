@@ -282,8 +282,8 @@ function render(){
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
-    if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div>';
-    if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea>';
+    if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
+    if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
   }
   // У бухгалтера «Активные / Архив» — заголовок правой колонки (на компьютере окно в две колонки).
@@ -362,7 +362,7 @@ function archFiltered(){
     if(archByBr()&&e.branch_id!==archBr())return false;
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
-    return matches([e.note,e.written_off_note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id],(KIND[e.kind]||{}).title].join(' '),q);
+    return matches([e.note,e.comment,e.written_off_note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id],(KIND[e.kind]||{}).title].join(' '),q);
   });
 }
 function archiveHtml(){
@@ -411,7 +411,7 @@ function card(e){
   if(u)out+='<img class="oil-thumb" src="'+h((ut||u).url)+'" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" alt="Накладная" loading="lazy">';
   else if(e.photo_path)out+='<div class="oil-thumb oil-thumb-empty">фото</div>';
   out+='<div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+(fromAcc(e)?' <i class="oil-from">от бухгалтера</i>':'')+(myRole()!=='master'&&BR[e.branch_id]?' · '+BR[e.branch_id]:'')+(status?' · <em>'+status+'</em>':'')+'</span>'+(text?'<b>'+h(text)+'</b>':'')+
-    (e.kind==='invoice'&&e.note?'<div class="oil-cm">'+h(e.note)+'</div>':'')+
+    (e.kind==='invoice'&&e.note?'<div class="oil-cm">'+h(e.note)+'</div>':'')+(e.kind!=='invoice'&&e.comment?'<div class="oil-cm">'+h(e.comment)+'</div>':'')+
     // Подпись: кто отправил, дата и время.
     '<div class="oil-by">'+h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+'</div>'+'</div>';
   if(mark)out+='<button type="button" class="oil-check" data-act="'+mark[0]+'" data-id="'+e.id+'" title="'+mark[1]+'" aria-label="'+mark[1]+'">✓</button>';
@@ -441,6 +441,7 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-chip]'),function(c){c.addEventListener('click',function(){var t=$('oilNote');if(!t)return;var v=t.value.trim();t.value=v?v+', '+c.dataset.chip:c.dataset.chip;t.dispatchEvent(new Event('input'));t.focus()})});
   // Бухгалтер (за компьютером): Enter — отправить, Shift+Enter — новая строка.
   var tk=$('oilNote');if(tk&&isAcc())tk.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();send()}});
+  var tc=$('oilComment');if(tc){var gc=function(){tc.style.height='auto';tc.style.height=Math.min(tc.scrollHeight+2,160)+'px'};tc.addEventListener('input',gc)}
   var ta=$('oilNote');if(ta&&ta.tagName==='TEXTAREA'){var grow=function(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,160)+'px'};ta.addEventListener('input',function(){grow();var sp=$('oilSplit');if(sp)sp.innerHTML=''});grow()}
 }
 
@@ -479,7 +480,7 @@ function splitOils(text){
 }
 async function send(){
   if(busy||!compose)return;
-  var kind=compose,f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
+  var kind=compose,cm=($('oilComment')&&$('oilComment').value.trim())||'',f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
   if(kind==='invoice'&&!file)return say('Сначала сфотографируйте накладную');
   if(kind==='bottled'&&!note)return say('Напишите, какую бочку поставили');
   if(kind==='bottled'&&!box)return say('Укажите номер бокса');
@@ -490,13 +491,13 @@ async function send(){
     var sp=$('oilSplit');
     sp.innerHTML='<div class="oil-split"><b>Это '+parts.length+' '+word(parts.length)+':</b><ul>'+parts.map(function(x){return '<li>'+h(x)+(kind==='bottled'?' · бокс '+h(box):'')+'</li>'}).join('')+'</ul>'+
       '<div class="oil-split-btns"><button type="button" class="primary" id="oilSplitYes">Отправить '+parts.length+' '+word(parts.length)+'</button><button type="button" class="secondary" id="oilSplitNo">Одной записью</button></div></div>';
-    $('oilSplitYes').onclick=function(){sp.innerHTML='';doSend(kind,null,parts,box)};
-    $('oilSplitNo').onclick=function(){sp.innerHTML='';doSend(kind,null,[note.replace(/\s*\n\s*/g,', ')],box)};
+    $('oilSplitYes').onclick=function(){sp.innerHTML='';doSend(kind,null,parts,box,cm)};
+    $('oilSplitNo').onclick=function(){sp.innerHTML='';doSend(kind,null,[note.replace(/\s*\n\s*/g,', ')],box,cm)};
     return;
   }
-  doSend(kind,file,[note],box);
+  doSend(kind,file,[note],box,cm);
 }
-async function doSend(kind,file,notes,box){
+async function doSend(kind,file,notes,box,cm){
   if(busy)return;
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
   var btn=$('oilSend');busy=true;if(btn){btn.disabled=true;btn.textContent='Отправляем…'}lastLocal=Date.now();
@@ -510,7 +511,7 @@ async function doSend(kind,file,notes,box){
       if(ups[0].error)throw ups[0].error;
     }
     for(var i=0;i<notes.length;i++){
-      var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:notes[i]||null,p_box:box||null,p_branch:isAcc()?accBr:null});
+      var r=await client().rpc('oil_create',{p_kind:kind,p_photo_path:path,p_note:notes[i]||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null});
       if(r.error)throw r.error;
     }
     say(notes.length>1?'Отправлено записей: '+notes.length:'Отправлено');
