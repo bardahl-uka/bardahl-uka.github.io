@@ -1,0 +1,41 @@
+# База BARDAHL (Supabase, проект Bardahl_combined)
+
+Состояние на 11.12.2026. Файлы `*.sql` в этой папке — **история** (как создавались части базы);
+актуальные определения смотрите в самой базе (Supabase → Database → Functions / Policies).
+Удалённые функции с текстом для восстановления — в папке `removed/`.
+
+## Таблицы
+| Таблица | Что хранит |
+|---|---|
+| `branches` | Филиалы: 1 Металлургов (8 боксов), 2 КШТ (4 бокса) |
+| `user_profiles` | Сотрудники: роль, филиал, `queue_box` / `queue_box_third` (постоянные боксы), активность |
+| `master_schedule` | График смен по филиалу и месяцу (`user_ids`, `days`) |
+| `queue_members`, `queue_state`, `queue_daily_state` | Живая очередь, номер круга, рабочий день |
+| `queue_service_log`, `queue_round_log` | Услуги по кругам и история кругов |
+| `work_orders` | Учёт работ (заказы мастеров) |
+| `oil_entries` | Масло: накладные, «Поставили на розлив», «Списано в розлив» (+ `comment`) |
+| `post_reports` | Фотоотчёты (фото в хранилище `post-reports`) |
+| `push_subscriptions` | Подписки на push-уведомления |
+| `employee_audit_log`, `feature_users` | Журнал изменений сотрудников, служебная |
+
+## Основные функции (RPC)
+- Очередь: `branch_queue_action`, `enter_queue`, `leave_queue`, `assign_position`, `record_services`,
+  `manager_remove_queue_member`, `manager_reset_circles`, `delete_queue_service_for_user`, `ensure_daily_reset`,
+  `set_queue_branch`, `queue_substitute` (подмена), `queue_swap` (обмен по времени). Вся логика и проверки прав —
+  в `bardahl_branches_private.queue_action`.
+- Автоочередь: `bardahl_branches_private.auto_queue(1|2)` — см. `queue-auto.md`.
+- Масло: `oil_create`, `oil_action` (ack / read / write_off / delete), `oil_invoice_masters()` — старшие смены.
+- Фотоотчёт: `post_report_create`, `post_report_delete`, `post_report_remove_photo`.
+- Push: `push_subscribe`, `push_unsubscribe`; ключи — в Vault (`push_config`, только сервис).
+
+## Расписание (pg_cron, время UTC)
+| Задача | Когда (Алматы) | Что делает |
+|---|---|---|
+| `bardahl-auto-queue-0740` | 07:40 | Очередь по графику: Металлургов и КШТ |
+| `bardahl-daily-queue-reset` | 20:30 | Сброс очереди |
+| `post-reports-cleanup` | 03:10 | Фотоотчёты старше 3 дней, фото накладных старше 3 месяцев |
+
+## Edge-функции
+`manage-accounts`, `manage-employees` (сотрудники и аккаунты), `oil-push` (уведомления по маслу; администратору не шлёт),
+`post-reports-cleanup` (удаление старых фото), `post-thumbs` (миниатюры для фото без них — запускать вручную при необходимости).
+Отключены (отвечают 410, можно удалить в панели): `oil-purge-test-files`, `bardahl-branch2-provision-once`, `storage-orphans-once`.
