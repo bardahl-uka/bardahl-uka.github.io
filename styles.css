@@ -2129,3 +2129,6 @@ html body.adm-on header #bardahl-palette-menu{left:auto!important;right:0!import
   html body.adm-boot header .bardahl-header-tools{left:auto!important;right:71px!important}
 }
 html body.adm-boot header #bardahl-palette-menu{left:auto!important;right:0!important}
+
+/* мастера: без старых кнопок «Резервная копия» / «Восстановить» (копии теперь делает админ) */
+html body:not(.is-staff):not(.is-leader):not(.is-admin):not(.is-manager) #ordersPage .backup-actions{display:none!important}
