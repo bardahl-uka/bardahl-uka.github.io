@@ -2,7 +2,7 @@
    Только для роли admin: ряд вкладок прячется, разделы открываются из меню слева.
    Меню ничего не делает само — оно нажимает те же кнопки вкладок, поэтому вся логика разделов остаётся прежней.
    Телефон: кнопка ☰ слева в шапке, меню выезжает. ПК: меню всегда открыто слева.
-   Пока включается только по ссылке: …/?menu=1 (выключить: ?menu=0).
+   Включено у администратора по умолчанию; выключить на устройстве: …/?menu=0, вернуть: ?menu=1.
    Важно: классы меняем только если они реально другие — в Safari любая запись classList
    порождает событие MutationObserver, и без этой проверки страница зависала. */
 (function(){
@@ -11,8 +11,12 @@ function $(id){return document.getElementById(id)}
 var GROUPS=[['Работа',['tabOrders','tabQueue','tabSchedule','tabOil','tabPosts']],['Управление',['tabAccounts','tabEmployees','tabBackup']]];
 var built=false,queued=false;
 var FLAG='bardahl-adm-nav';
-try{var m=/[?&]menu=([01])/.exec(location.search);if(m){if(m[1]==='1')localStorage.setItem(FLAG,'1');else localStorage.removeItem(FLAG)}}catch(e){}
-function enabled(){try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}}
+try{var m=/[?&]menu=([01])/.exec(location.search);if(m){if(m[1]==='0')localStorage.setItem(FLAG,'0');else localStorage.removeItem(FLAG)}}catch(e){}
+var off=false;
+function enabled(){if(off)return false;try{return localStorage.getItem(FLAG)!=='0'}catch(e){return true}}
+/* предохранитель: если меню вдруг начнёт перерисовываться без остановки — выключаем его, приложение работает с обычными вкладками */
+var burst=0,burstAt=0;
+function guard(){var t=Date.now();if(t-burstAt>2000){burstAt=t;burst=0}if(++burst>120){off=true;try{document.body.classList.remove('adm-on','adm-open')}catch(e){}return false}return true}
 function setCls(name,want){var b=document.body,has=b.classList.contains(name);if(want&&!has)b.classList.add(name);else if(!want&&has)b.classList.remove(name)}
 
 function on(){var app=$('app');return enabled()&&document.body.classList.contains('is-admin')&&!!app&&!app.classList.contains('hidden')}
@@ -40,6 +44,7 @@ function close(){setCls('adm-open',false)}
 
 function schedule(){if(queued)return;queued=true;(window.requestAnimationFrame||setTimeout)(function(){queued=false;render()})}
 function render(){
+  if(off||!guard())return;
   {
     var active=on();
     setCls('adm-on',active);
