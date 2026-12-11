@@ -305,7 +305,7 @@ function restoreContinuityAfterBoot(saved){
   }
  }
  // Руководитель всегда начинает со статистики.
- const page=isLeader||(saved?.page==='orders'&&!isManager)?'orders':'queue';
+ const page=isLeader||role==='master'||(saved?.page==='orders'&&!isManager)?'orders':'queue'; // мастер — с «Учёта работ»
  switchPage(page,false);
  const y=saved&&Number.isFinite(saved.scrollY)?Math.max(0,saved.scrollY):0;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
