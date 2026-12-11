@@ -2342,3 +2342,4 @@ html body #chatPage .chat-input textarea#chatText:focus{outline:none!important;b
 #leaderStats .leader-chart.month .leader-chart-col.sel .leader-chart-val{color:#ffd21a;font-weight:700;font-size:10px}
 #leaderStats .leader-chart.month .leader-chart-col.sel>div:last-child{color:#ffd21a;font-weight:700}
 #leaderStats .leader-chart-detail{margin:6px 0 2px;padding:9px 12px;border-radius:12px;background:rgba(255,210,26,.1);border:1px solid rgba(255,210,26,.3);color:#ffd21a;font-weight:700;font-size:14px;text-align:center}
+#leaderStats .leader-chart.month{padding-left:4px;padding-right:4px}#leaderStats .leader-chart.year{gap:3px;overflow-x:visible}#leaderStats .leader-chart.year .leader-chart-col{min-width:0}
