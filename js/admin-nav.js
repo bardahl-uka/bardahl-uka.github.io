@@ -34,7 +34,7 @@ function build(){
   var shade=document.createElement('div');shade.id='admShade';shade.className='adm-shade';
   shade.addEventListener('click',close);
   var nav=document.createElement('nav');nav.id='admNav';nav.className='adm-nav';nav.setAttribute('aria-label','Разделы');
-  nav.innerHTML='<div class="adm-brand"><img src="icon.svg?v=4" alt=""><div><b>BARDAHL</b><small>Панель администратора</small></div></div>'+
+  nav.innerHTML='<div class="adm-brand"><img src="icon.svg?v=4" alt=""><div><b>BARDAHL</b><small>Control Center</small></div></div>'+
     '<div class="adm-groups" id="admGroups"></div><div class="adm-foot" id="admFoot"></div>';
   nav.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('button[data-tab]');if(!b)return;

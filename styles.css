@@ -2147,3 +2147,4 @@ html body:not(.is-staff):not(.is-leader):not(.is-admin):not(.is-manager) #orders
 #adminSelfCard .as-btns{display:flex;gap:10px;margin-top:4px}
 #adminSelfCard .as-btns button{flex:1;min-height:46px}
 #adminSelfCard #asStatus:empty{display:none}
+.adm-brand small{letter-spacing:.22em!important}
