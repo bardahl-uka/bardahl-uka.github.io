@@ -2053,3 +2053,47 @@ html body #app#app>.row.row.app-tabs>#tabBackup#tabBackup::before{flex-basis:28p
 @media (max-width:700px){html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabQueue#tabQueue,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabOrders#tabOrders,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabEmployees#tabEmployees,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabAccounts#tabAccounts,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabSchedule#tabSchedule,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabBackup#tabBackup,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabPosts#tabPosts{flex:1 1 0!important;min-width:0!important;flex-direction:column!important;gap:3px!important;padding:7px 0!important;font-size:10.5px!important;letter-spacing:-.3px!important;white-space:nowrap!important}}
 @media (max-width:700px){html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabQueue#tabQueue::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabOrders#tabOrders::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabEmployees#tabEmployees::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabAccounts#tabAccounts::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabSchedule#tabSchedule::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabBackup#tabBackup::before,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabPosts#tabPosts::before{width:20px!important;height:20px!important;flex:0 0 auto!important}}
 @media (max-width:380px){html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabQueue#tabQueue,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabOrders#tabOrders,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabEmployees#tabEmployees,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabAccounts#tabAccounts,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabSchedule#tabSchedule,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabBackup#tabBackup,html body.is-leader #app#app>.row.row.app-tabs.app-tabs:has(#tabPosts:not(.hidden)):has(#tabBackup:not(.hidden))>#tabPosts#tabPosts{font-size:9.5px!important}}
+
+/* ===== Боковое меню администратора ===== */
+.adm-burger,.adm-nav,.adm-shade{display:none}
+body.adm-on #app #app>.row.app-tabs,body.adm-on #app>.row.app-tabs{display:none!important}
+body.adm-on .adm-burger{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;width:46px;height:46px;padding:0;border-radius:14px;border:1px solid rgba(255,210,26,.35);background:rgba(17,20,24,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+body.adm-on .adm-burger span{display:block;width:20px;height:2.5px;border-radius:2px;background:#ffd21a;transition:transform .2s,opacity .2s}
+body.adm-open .adm-burger span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+body.adm-open .adm-burger span:nth-child(2){opacity:0}
+body.adm-open .adm-burger span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+body.adm-on .adm-shade{display:block;position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+body.adm-open .adm-shade{opacity:1;pointer-events:auto}
+body.adm-on .adm-nav{display:flex;flex-direction:column;position:fixed;z-index:59;top:0;bottom:0;left:0;width:min(300px,84vw);padding:calc(env(safe-area-inset-top,0px) + 76px) 14px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box;background:linear-gradient(180deg,#0d1116,#0a0d11);border-right:1px solid rgba(255,210,26,.18);box-shadow:8px 0 30px rgba(0,0,0,.45);transform:translateX(-102%);transition:transform .22s ease;overflow-y:auto}
+body.adm-open .adm-nav{transform:none}
+.adm-brand{display:flex;align-items:center;gap:12px;padding:0 6px 18px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.07)}
+.adm-brand img{width:48px;height:48px;border-radius:13px;flex:0 0 48px}
+.adm-brand b{display:block;font-size:21px;letter-spacing:.12em;color:#fff}
+.adm-brand small{display:block;margin-top:3px;font-size:10.5px;letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:#ffd21a}
+.adm-groups{flex:1}
+.adm-gtitle{margin:18px 10px 8px;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#7d858d}
+html body .adm-nav .adm-item{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;margin:2px 0;padding:0 14px;border:0;border-radius:12px;background:transparent;color:#e6e8ea;font-size:17px;font-weight:600;text-align:left;box-shadow:none;cursor:pointer}
+html body .adm-nav .adm-item::before{content:"";flex:0 0 24px;width:24px;height:24px;background:#ffd21a;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+html body .adm-nav .adm-item:hover{background:rgba(255,255,255,.05)}
+html body .adm-nav .adm-item.active{background:#ffd21a;color:#111}
+html body .adm-nav .adm-item.active::before{background:#111}
+.adm-foot{margin-top:14px;padding:14px 10px 0;border-top:1px solid rgba(255,255,255,.07);color:#e6e8ea;font-weight:600;font-size:15px}
+.adm-foot small{display:block;margin-top:3px;color:#7d858d;font-weight:500;font-size:13px}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  body.adm-on .adm-burger,body.adm-on .adm-shade{display:none}
+  body.adm-on .adm-nav{transform:none;width:270px;padding-top:24px;box-shadow:none}
+}
+
+
+body.adm-on .adm-burger{left:48px;top:calc(env(safe-area-inset-top,0px) + 10px);width:40px;height:40px;border-radius:12px;gap:4px}
+body.adm-on .adm-burger span{width:18px}
+body.adm-open .adm-burger span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+body.adm-open .adm-burger span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+body.adm-open .adm-burger{left:calc(min(300px,84vw) - 54px);z-index:61}
+/* вкладка «Копии» в ряду: как остальные (значок над текстом), в конце ряда */
+html body #app#app>.row.row.app-tabs>#tabBackup#tabBackup:not(.hidden){display:flex!important;flex-direction:column;align-items:center;justify-content:center;order:9}
+/* счётчик в боковом меню */
+html body .adm-nav .adm-item .adm-badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#e5484d;color:#fff;font:700 13px/22px system-ui,sans-serif;font-style:normal;text-align:center}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  html body.adm-on{padding-left:270px!important;box-sizing:border-box}
+}
