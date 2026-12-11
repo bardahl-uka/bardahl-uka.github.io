@@ -636,6 +636,8 @@ async function subscribePush(){
 // Нажали на уведомление — открыть раздел «Масло».
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.type==='open-oil'&&canSee()){filter='pending';showOil()}});
 var openOilFromUrl=/[?&]tab=oil\b/.test(location.search);
+// Открыть «Масло» после уведомления (js/open-target.js).
+window.__bardahlOpenOil=function(){if(canSee()){filter='pending';showOil();return true}return false};
 document.addEventListener('pointerup',function once(){if(canSee()){askBadgePermission();document.removeEventListener('pointerup',once)}},true);
 init();
 })();

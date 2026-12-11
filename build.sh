@@ -4,7 +4,7 @@
 # Needs: npx (Node). Tools are fetched on first run.
 set -e
 cd "$(dirname "$0")"
-JS="js/app.js js/clock.js js/backgrounds.js js/opacity-slider.js js/rounds-clip.js js/report-date-sync.js js/no-zoom.js js/schedule.js js/oil.js js/posts.js js/queue-sub.js js/backup.js js/admin-nav.js js/admin-self.js js/chat.js"
+JS="js/app.js js/clock.js js/backgrounds.js js/opacity-slider.js js/rounds-clip.js js/report-date-sync.js js/no-zoom.js js/schedule.js js/oil.js js/posts.js js/queue-sub.js js/backup.js js/admin-nav.js js/admin-self.js js/chat.js js/open-target.js"
 # app.js shares top-level names with the others, so it stays unwrapped; the rest are
 # self-contained and wrapped so an error in one does not stop the others.
 { cat js/app.js; printf '\n;\n'

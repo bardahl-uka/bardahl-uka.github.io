@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v292-chat-input-dark';
+const CACHE_NAME = 'bardahl-combined-v293-open-from-push';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-title-pink.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
@@ -62,17 +62,26 @@ self.addEventListener('push', event => {
     data: { url: data.url || './?tab=oil' }
   };
   const jobs = [self.registration.showNotification(title, options)];
+  // Пришло уведомление, а приложение не на экране — запомним раздел: при следующем открытии приложение откроет его само.
+  jobs.push(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(list => list.some(c => c.visibilityState === 'visible' && c.focused) ? null : setPendingOpen(options.data.url)).catch(() => {}));
   if (typeof data.count === 'number' && self.navigator && self.navigator.setAppBadge) {
     jobs.push((data.count ? self.navigator.setAppBadge(data.count) : self.navigator.clearAppBadge()).catch(() => {}));
   }
   event.waitUntil(Promise.all(jobs));
 });
+// Куда открыть приложение после уведомления (читает js/open-target.js).
+const META_CACHE = 'bardahl-meta';
+function setPendingOpen(url) {
+  const key = new URL('__pending-open', self.registration.scope).href;
+  const abs = new URL(url || './?tab=oil', self.registration.scope).href;
+  return caches.open(META_CACHE).then(c => c.put(key, new Response(JSON.stringify({ url: abs, t: Date.now() }), { headers: { 'Content-Type': 'application/json' } })));
+}
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || './?tab=oil', self.registration.scope).href;
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const chat = /[?&]tab=chat\b/.exec(target), b = (/[?&]b=(\d)/.exec(target) || [])[1], ch = (/[?&]c=(\w+)/.exec(target) || [])[1];
-    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { c.postMessage(chat ? { type: 'open-chat', b, c: ch } : { type: 'open-oil' }); return c.focus(); } }
+  event.waitUntil(setPendingOpen(target).catch(() => {}).then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then(list => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { c.postMessage({ type: 'check-open' }); return c.focus(); } }
     return self.clients.openWindow(target);
   }));
 });

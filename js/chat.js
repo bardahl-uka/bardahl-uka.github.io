@@ -102,13 +102,15 @@ async function applyAccess(){
   if(on&&c){
     try{var r=await c.rpc('chat_my_branches');branches=(!r.error&&Array.isArray(r.data))?r.data.map(Number).filter(function(b){return BR[b]}):[]}catch(e){branches=[]}
   }else branches=[];
+  if(on)accessDone=true;
   var ok=on&&branches.length>0,t=$('tabChat');
   t.classList.toggle('hidden',!ok);t.style.setProperty('display',ok?'':'none','important');
-  if(!ok){hide();stop();return}
+  if(!ok){hide();stop();if(!on)accessDone=false;pendingOpen=null;return}
   if(!cur||branches.indexOf(cur)<0){var p=prof(),k=0;try{k=+localStorage.getItem(brKey())||0}catch(e){}
     cur=branches.indexOf(k)>=0?k:(p&&branches.indexOf(p.branch_id)>=0?p.branch_id:branches[0])}
   try{var kc=localStorage.getItem(brKey()+'-c');if(CH[kc])chan=kc}catch(e){}
   start();
+  if(pendingOpen){var po=pendingOpen;pendingOpen=null;openFromUrl=false;window.__bardahlOpenChat(po.b,po.c);return}
   if(openFromUrl){openFromUrl=false;var m=/[?&]b=(\d)/.exec(location.search);if(m&&branches.indexOf(+m[1])>=0)cur=+m[1];var mc=/[?&]c=(\w+)/.exec(location.search);if(mc&&CH[mc[1]])chan=mc[1];show()}
 }
 function brKey(){return 'bardahl-chat-br-'+uid()}
@@ -473,6 +475,15 @@ function openBranch(b){
 
 /* ---------- подключение ---------- */
 var openFromUrl=/[?&]tab=chat\b/.test(location.search);
+// Открыть чат после уведомления (js/open-target.js). Если доступ ещё грузится — откроем, когда загрузится.
+var pendingOpen=null,accessDone=false;
+window.__bardahlOpenChat=function(b,c){
+  if(!accessDone){pendingOpen={b:b,c:c};return true}
+  if(!branches.length)return false;
+  b=+b;if(b&&branches.indexOf(b)>=0&&b!==cur){cur=b;msgs=[];people=[];loadedFor=''}
+  if(CH[c]&&c!==chan){chan=c;msgs=[];people=[];loadedFor=''}
+  setReply(null);show();return true;
+};
 function init(){
   ensureDom();
   // Любая другая вкладка прячет чат.
