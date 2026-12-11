@@ -37,6 +37,7 @@ function ensureDom(){
     '<div class="chat-chans" id="chatChans"></div>'+
     '<div class="chat-list" id="chatList"><div class="small chat-empty">Загрузка…</div></div>'+
     '<div class="chat-reply hidden" id="chatReply"></div>'+
+    '<div class="chat-pending hidden" id="chatPending"><img alt="Фото"><span>Фото прикреплено — добавьте текст или отправьте</span><button type="button" class="secondary" aria-label="Убрать фото">✕</button></div>'+
     '<div class="chat-rec hidden" id="chatRec"><span class="rec-dot"></span><span id="chatRecTime">0:00</span><span class="rec-hint">Идёт запись…</span>'+
       '<button type="button" class="secondary ci-btn" id="chatRecCancel" aria-label="Отменить">✕</button>'+
       '<button type="button" class="primary ci-btn" id="chatRecSend" aria-label="Отправить">'+IC.send+'</button></div>'+
@@ -65,7 +66,8 @@ function ensureDom(){
   });
   $('chatSendBtn').addEventListener('click',sendText);
   $('chatPhotoBtn').addEventListener('click',function(){$('chatFile').click()});
-  $('chatFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f)sendPhoto(f)});
+  $('chatFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f)attachPhoto(f)});
+  $('chatPending').addEventListener('click',function(e){if(e.target.closest('button'))attachPhoto(null)});
   $('chatMicBtn').addEventListener('click',startRec);
   $('chatRecCancel').addEventListener('click',function(){stopRec(false)});
   $('chatRecSend').addEventListener('click',function(){stopRec(true)});
@@ -90,7 +92,7 @@ function ensureDom(){
   return true;
 }
 function autosize(){var t=$('chatText');t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px'}
-function paintSendBtn(){var has=!!$('chatText').value.trim();$('chatSendBtn').classList.toggle('hidden',!has);$('chatMicBtn').classList.toggle('hidden',has)}
+function paintSendBtn(){var has=!!$('chatText').value.trim()||!!pending;$('chatSendBtn').classList.toggle('hidden',!has);$('chatMicBtn').classList.toggle('hidden',has)}
 
 /* ---------- доступ ---------- */
 async function applyAccess(){
@@ -346,6 +348,7 @@ async function send(payload){
   scheduleLoad();
 }
 async function sendText(){
+  if(pending){sendPhoto();return}
   var ta=$('chatText'),t=ta.value.trim();if(!t||busy)return;
   busy=true;ta.value='';autosize();paintSendBtn();
   try{await send({p_body:t})}catch(e){ta.value=t;autosize();paintSendBtn();say('Не отправилось: '+(e.message||e))}
@@ -356,16 +359,29 @@ async function upload(blob,ext,type){
   var p=path(ext),r=await client().storage.from(BUCKET).upload(p,blob,{contentType:type,upsert:false,cacheControl:'86400'});
   if(r.error)throw r.error;return p;
 }
-async function sendPhoto(file){
-  if(busy)return;busy=true;var btn=$('chatPhotoBtn');btn.disabled=true;btn.classList.add('busy');
-  var cap=$('chatText').value.trim(),p=null;
+/* фото: сначала прикрепляем (можно дописать текст), отправка — кнопкой ➤ */
+var pending=null;
+function attachPhoto(file){
+  if(pending&&pending.url)try{URL.revokeObjectURL(pending.url)}catch(e){}
+  pending=null;var box=$('chatPending');
+  if(file){
+    pending={file:file,url:URL.createObjectURL(file)};
+    pending.ready=resize(file,MAX_SIDE,JPEG_Q);pending.ready.catch(function(){});
+    box.querySelector('img').src=pending.url;box.classList.remove('hidden');
+    setTimeout(function(){try{$('chatText').focus()}catch(e){}},50);
+  }else{box.classList.add('hidden');box.querySelector('img').removeAttribute('src')}
+  paintSendBtn();
+}
+async function sendPhoto(){
+  if(busy||!pending)return;busy=true;var btn=$('chatSendBtn');btn.disabled=true;btn.classList.add('busy');
+  var it=pending,cap=$('chatText').value.trim(),p=null;
   try{
-    var blob=await resize(file,MAX_SIDE,JPEG_Q);
+    var blob=await it.ready;
     p=await upload(blob,'jpg','image/jpeg');
     await send({p_body:cap||null,p_media_path:p,p_media_kind:'photo'});
-    if(cap){$('chatText').value='';autosize();paintSendBtn()}
+    $('chatText').value='';autosize();attachPhoto(null);
   }catch(e){if(p)try{await client().storage.from(BUCKET).remove([p])}catch(x){}say('Фото не отправилось: '+(e.message||e))}
-  finally{busy=false;btn.disabled=false;btn.classList.remove('busy')}
+  finally{busy=false;btn.disabled=false;btn.classList.remove('busy');paintSendBtn()}
 }
 function resize(file,side,q){
   return new Promise(function(resolve,reject){
@@ -434,6 +450,7 @@ function show(){
 }
 function openChan(c){
   if(c===chan||!CH[c])return;
+  attachPhoto(null);
   chan=c;try{localStorage.setItem(brKey()+'-c',c)}catch(e){}
   setReply(null);msgs=[];people=[];loadedFor='';
   $('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
@@ -447,6 +464,7 @@ function hide(){
 }
 function openBranch(b){
   if(b===cur||branches.indexOf(b)<0)return;
+  attachPhoto(null);
   cur=b;try{localStorage.setItem(brKey(),String(b))}catch(e){}
   setReply(null);msgs=[];people=[];loadedFor='';
   $('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
