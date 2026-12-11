@@ -2362,3 +2362,36 @@ html body #leaderStats .leader-kpi strong{font-size:clamp(16px,4.6vw,22px);margi
 /* Статистика: рекорды сверху; «Филиал» и «Дата» одной высоты */
 html body #ordersPage #leaderRecords:not(.hidden){margin:0 0 14px}
 html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #leaderControls #leaderDate{height:52px;min-height:52px;box-sizing:border-box;align-self:end}
+
+/* ===== Нижние вкладки на телефоне + сжимающаяся шапка (js/tabbar.js) ===== */
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){
+  body.tb-on #app>.row.app-tabs{display:none!important}
+  body.tb-on main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+  body.tb-on footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+  .tb-bar{position:fixed;left:0;right:0;bottom:0;z-index:75;display:flex;justify-content:space-around;align-items:stretch;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(12,14,17,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid rgba(255,210,26,.18)}
+  .tb-item{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-height:54px;padding:4px 2px;border:0;border-radius:12px;background:transparent!important;box-shadow:none!important;color:#8f969d;font-size:11px;font-weight:600;letter-spacing:0}
+  .tb-item::before{content:"";width:26px;height:26px;background:#8f969d;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+  .tb-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tb-item.on{color:#ffd21a}
+  .tb-item.on::before{background:#ffd21a}
+  .tb-item.on::after{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 3px 3px;background:#ffd21a}
+  .tb-item em{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px system-ui;font-style:normal;box-sizing:border-box;text-align:center}
+  .tb-more-sheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+  .tb-more-sheet .box{width:100%;background:#14181d;border-radius:18px 18px 0 0;padding:12px 12px calc(96px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid rgba(255,210,26,.2)}
+  .tb-more-sheet .tb-item{background:#1c2127!important;border:1px solid rgba(255,255,255,.06);min-height:76px;font-size:13px;color:#e6e8ea}
+  .tb-more-sheet .tb-item::before{background:#ffd21a}
+  /* сжимающаяся шапка */
+  body.tb-on header{transition:padding .2s}
+  body.tb-on header .brandmark img{transition:transform .2s,height .2s}
+  body.tb-on header .sub{transition:opacity .15s,max-height .2s;max-height:24px;overflow:hidden}
+  body.hdr-compact header{padding-top:calc(env(safe-area-inset-top,0px) + 4px)!important;padding-bottom:6px!important}
+  body.hdr-compact header .sub{opacity:0;max-height:0}
+  body.hdr-compact header .brandmark{transform:scale(.6);transform-origin:center top;margin-bottom:-18px;transition:transform .2s,margin .2s}
+  body.tb-on.kb-open .tb-bar{display:none!important}
+  body.tb-on.kb-open main,body.tb-on.kb-open footer{padding-bottom:16px!important}
+  /* чат: место под нижнюю панель */
+  body.tb-on #chatPage .chat-list{height:calc(100dvh - 335px)}
+}
