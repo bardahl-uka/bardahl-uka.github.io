@@ -74,6 +74,47 @@ Deno.serve(async (req: Request) => {
       return reply(200, { accounts: data || [] });
     }
 
+    // Свой аккаунт администратора: только имя, почта и пароль (роль, блокировка и удаление — нельзя).
+    if (action === "self_get" || action === "self_update") {
+      const { data: me, error: meError } = await admin.from("user_profiles")
+        .select("user_id,email,display_name").eq("user_id", actor.user_id).maybeSingle();
+      if (meError || !me) return reply(404, { error: "Аккаунт не найден" });
+      const authEmail = String(callerData.user.email || me.email || "").toLowerCase();
+      if (action === "self_get") return reply(200, { me: { display_name: me.display_name, email: authEmail || me.email } });
+
+      const display_name = String(body.display_name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const current = String(body.current_password || "");
+      const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+      if (display_name.length < 2 || display_name.length > 100) return reply(400, { error: "Укажите фамилию и имя (2–100 символов)" });
+      if (!okMail) return reply(400, { error: "Проверьте электронную почту" });
+      if (password && (password.length < 10 || password.length > 128)) return reply(400, { error: "Новый пароль: от 10 до 128 символов" });
+      const emailChanged = email !== authEmail;
+      if (emailChanged || password) {
+        if (!current) return reply(400, { error: "Введите текущий пароль" });
+        const check = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { error: pwErr } = await check.auth.signInWithPassword({ email: authEmail, password: current });
+        if (pwErr) return reply(400, { error: "Текущий пароль неверный" });
+        await check.auth.signOut({ scope: "local" }).catch(() => {}); // только эта проверочная сессия, телефон не разлогинит
+        const changes: Record<string, unknown> = {};
+        if (emailChanged) { changes.email = email; changes.email_confirm = true; }
+        if (password) changes.password = password;
+        const { error: authError } = await admin.auth.admin.updateUserById(actor.user_id, changes);
+        if (authError) return reply(400, { error: authError.message || "Не удалось изменить учётную запись" });
+      }
+      const { error: profErr } = await admin.from("user_profiles").update({ display_name, email }).eq("user_id", actor.user_id);
+      if (profErr) {
+        if (emailChanged) await admin.auth.admin.updateUserById(actor.user_id, { email: authEmail, email_confirm: true });
+        throw profErr;
+      }
+      await admin.from("employee_audit_log").insert({
+        actor_user_id: actor.user_id, target_user_id: actor.user_id, action: "update",
+        details: { self: true, display_name, email, old_display_name: me.display_name, email_changed: emailChanged, password_changed: Boolean(password), by: "admin" },
+      });
+      return reply(200, { ok: true });
+    }
+
     const ROLES = ["leader", "manager", "master", "accountant"];
     const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
