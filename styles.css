@@ -2109,3 +2109,14 @@ html body.adm-on header #bardahl-palette-menu{left:auto!important;right:0!import
 
 .adm-foot{text-align:center;white-space:nowrap;font-size:10.5px!important;font-weight:500!important;letter-spacing:.12em;color:#9aa0a6!important}
 @media (max-width:359px){.adm-foot{white-space:normal;letter-spacing:.08em}}
+
+/* «Копии» — компактно */
+#backupPage .bk-row button#bkJson{flex:2 1 0}
+#backupPage .bk-row button#bkXlsx{flex:1 1 0}
+#backupPage .bk-row button{min-height:46px}
+#backupPage .bk-status:empty{display:none}
+#backupPage .bk-sub{margin:16px 2px 8px;font-weight:700;font-size:15px}
+#backupPage .bk-sub span{font-weight:500;font-size:13px;color:#9aa0a6;margin-left:6px}
+#backupPage .bk-item{padding:8px 10px}
+#backupPage .bk-name{flex-direction:row;align-items:baseline;gap:8px}
+#backupPage .bk-row button{font-size:15px}#backupPage .bk-mini{min-height:36px!important;padding:0 12px!important;font-size:14px!important}

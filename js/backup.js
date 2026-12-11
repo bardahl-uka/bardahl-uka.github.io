@@ -23,11 +23,10 @@ function ensureDom(){
   tabs.appendChild(b);
   var page=document.createElement('div');page.id='backupPage';page.className='hidden';
   page.innerHTML='<section class="card bk-card"><h2>Резервная копия</h2>'+
-    '<p class="small bk-lead">Все данные приложения одним файлом: учёт работ, графики, масло (накладные без фото), фотоотчёты (без фото), очередь, сотрудники. Пароли в копию не входят.</p>'+
-    '<div class="bk-row"><button type="button" class="primary" id="bkJson">'+ICON+'<span>Скачать копию</span></button>'+
-    '<button type="button" class="secondary" id="bkXlsx"><span>Скачать для Excel</span></button></div>'+
-    '<div class="small bk-status" id="bkStatus"></div></section>'+
-    '<section class="card bk-card"><h2>Автокопии</h2><p class="small bk-lead">Каждое воскресенье в 03:30 приложение само сохраняет копию. Хранятся последние 8 (около двух месяцев).</p>'+
+    '<div class="bk-row"><button type="button" class="primary" id="bkJson">'+ICON+'<span>Скачать сейчас</span></button>'+
+    '<button type="button" class="secondary" id="bkXlsx"><span>Excel</span></button></div>'+
+    '<div class="small bk-status" id="bkStatus"></div>'+
+    '<div class="bk-sub">Автокопии <span>по воскресеньям · последние 8</span></div>'+
     '<div id="bkList" class="bk-list"><div class="small">Загрузка…</div></div></section>';
   var sched=$('schedulePage');
   if(sched&&sched.parentNode)sched.parentNode.appendChild(page);else tabs.parentNode.appendChild(page);
