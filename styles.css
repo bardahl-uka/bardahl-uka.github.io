@@ -2405,3 +2405,10 @@ html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #
   .tb-bar .tb-item em{left:calc(50% + 4px)}
 }
 @media (max-width:359px){.tb-bar[data-n="7"] .tb-item,.tb-bar[data-n="8"] .tb-item{font-size:8.5px;letter-spacing:-.1px}}
+/* нижняя панель компактнее; чат подгоняется по высоте из js/chat.js */
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .tb-bar{padding-top:4px;padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 12px))}
+  .tb-bar .tb-item{min-height:46px;gap:2px}
+  .tb-bar .tb-item::before{width:23px;height:23px}
+  body.tb-on main,body.tb-on footer{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+}

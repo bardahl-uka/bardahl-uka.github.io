@@ -322,9 +322,9 @@ function sheet(html,cb){
 function closeSheet(){var s=$('chatSheet');if(s)s.classList.add('hidden');sheetCb=null}
 function setReply(m){
   reply=m||null;var el=$('chatReply');
-  if(!m){el.classList.add('hidden');el.innerHTML='';return}
+  if(!m){el.classList.add('hidden');el.innerHTML='';setTimeout(fitList,0);return}
   el.innerHTML=quoteHtml(m.id).replace(' data-jump="'+m.id+'"','')+'<button type="button" class="secondary" aria-label="Убрать ответ">✕</button>';
-  el.classList.remove('hidden');
+  el.classList.remove('hidden');setTimeout(fitList,0);
 }
 
 /* голосовые: свой плеер (одинаково на iPhone и ПК) */
@@ -372,7 +372,7 @@ function attachPhoto(file){
     box.querySelector('img').src=pending.url;box.classList.remove('hidden');
     setTimeout(function(){try{$('chatText').focus()}catch(e){}},50);
   }else{box.classList.add('hidden');box.querySelector('img').removeAttribute('src')}
-  paintSendBtn();
+  paintSendBtn();setTimeout(fitList,0);
 }
 async function sendPhoto(){
   if(busy||!pending)return;busy=true;var btn=$('chatSendBtn');btn.disabled=true;btn.classList.add('busy');
@@ -437,6 +437,20 @@ async function finishRec(){
   finally{busy=false}
 }
 
+/* ---------- высота списка: по экрану (с нижней панелью и вырезами iPhone) ---------- */
+function fitList(){
+  var l=$('chatList'),page=$('chatPage');if(!l||!page||page.classList.contains('hidden'))return;
+  if(document.body.classList.contains('kb-open'))return; // при клавиатуре не дёргаем
+  var vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  var bar=document.querySelector('.tb-bar'),barH=bar&&getComputedStyle(bar).display!=='none'?bar.getBoundingClientRect().height:0;
+  var below=0;['chatReply','chatPending','chatRec','chatInput'].forEach(function(id){var e=$(id);if(e&&!e.classList.contains('hidden'))below+=e.getBoundingClientRect().height});
+  var top=l.getBoundingClientRect().top+(window.scrollY||0);
+  var h=Math.round(vh-top-below-barH-14);
+  l.style.height=Math.max(220,h)+'px';
+}
+window.addEventListener('resize',function(){setTimeout(fitList,60)});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(fitList,60)});
+
 /* ---------- страница ---------- */
 function show(){
   if(!branches.length)return;ensureDom();
@@ -448,6 +462,8 @@ function show(){
   paintHead();
   if(loadedFor!==cur+':'+chan)$('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
   load();loadPeople();
+  try{window.scrollTo(0,0)}catch(e){}
+  setTimeout(fitList,0);setTimeout(fitList,350);
   setTimeout(function(){var l=$('chatList');if(l&&loadedFor===cur+':'+chan)l.scrollTop=l.scrollHeight},30);
 }
 function openChan(c){

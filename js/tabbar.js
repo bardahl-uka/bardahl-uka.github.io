@@ -55,7 +55,11 @@ function go(id){closeMore();var t=$(id);if(t)t.click();try{window.scrollTo({top:
 function schedule(){if(queued)return;queued=true;(window.requestAnimationFrame||setTimeout)(render)}
 /* шапка: сжимается при прокрутке */
 var compact=false;
-function onScroll(){var c=window.scrollY>40;if(c!==compact){compact=c;setCls('hdr-compact',c)}}
+// с запасом: сжимаем после 90px, разжимаем только у самого верха — иначе шапка «рябит»
+// (сжатие сдвигает страницу и снова пересекает порог)
+var lockUntil=0;
+function onScroll(){if(!document.body.classList.contains('tb-on'))return;var y=window.scrollY,now=Date.now();if(now<lockUntil)return;
+  var c=compact?y>4:y>90;if(c!==compact){compact=c;lockUntil=now+350;setCls('hdr-compact',c)}}
 /* клавиатура открыта — панель прячем (как в iPhone) */
 function onFocus(e){var t=e.target;var kb=!!t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!/^(button|checkbox|radio|file|submit)$/.test(t.type||'');setCls('kb-open',kb&&e.type==='focusin')}
 function init(){
