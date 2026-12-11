@@ -40,7 +40,7 @@ function ensureDom(){
     '<div class="chat-pending hidden" id="chatPending"><img alt="Фото"><span>Фото прикреплено — добавьте текст или отправьте</span><button type="button" class="secondary" aria-label="Убрать фото">✕</button></div>'+
     '<div class="chat-rec hidden" id="chatRec"><span class="rec-dot"></span><span id="chatRecTime">0:00</span><span class="rec-hint">Идёт запись…</span>'+
       '<button type="button" class="secondary rec-cancel" id="chatRecCancel" aria-label="Отменить">✕</button>'+
-      '<button type="button" class="primary rec-send" id="chatRecSend">'+IC.send+'</button></div>'+
+      '<button type="button" class="primary rec-send" id="chatRecSend" aria-label="Отправить">'+IC.send+'</button></div>'+
     '<div class="chat-input" id="chatInput"><button type="button" class="secondary ci-btn" id="chatPhotoBtn" aria-label="Фото">'+IC.cam+'</button>'+
       '<input type="file" id="chatFile" accept="image/*" hidden>'+
       '<textarea id="chatText" rows="1" maxlength="2000" placeholder="Сообщение…"></textarea>'+
