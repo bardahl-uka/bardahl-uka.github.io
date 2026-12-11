@@ -135,7 +135,7 @@ function start(){
   if(!loaded)load();
   var c=client();
   if(c&&!channel){try{channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).subscribe()}catch(e){channel=null}}
-  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},90000);
+  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},300000);
 }
 function stop(){closeCamera&&cam.stream&&closeCamera();var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[];urlCache={};urlCacheKey='';noThumb={}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});

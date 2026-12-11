@@ -154,7 +154,7 @@ function start(){
   if(c&&!channel){
     try{channel=c.channel('oil-entries').on('postgres_changes',{event:'*',schema:'public',table:'oil_entries'},scheduleLoad).subscribe()}catch(e){channel=null}
   }
-  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},60000);
+  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},300000);
 }
 function stop(){
   var c=client();

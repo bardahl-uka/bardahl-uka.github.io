@@ -87,7 +87,8 @@ async function queueRpc(name,args={}){
 // Live updates: Supabase Realtime reports data changes; a slow timer is the safety net.
 const LIVE_TABLES={queue_state:'queue',queue_members:'queue',queue_service_log:'queue',work_orders:'orders'};
 // Refresh intervals in ms: [while Realtime works, while it does not].
-const QUEUE_REFRESH=[60000,10000],ORDERS_REFRESH=[300000,30000],ACCESS_CHECK=60000;
+// While Realtime works every change arrives at once, so the timer is only a rare safety net.
+const QUEUE_REFRESH=[300000,10000],ORDERS_REFRESH=[900000,30000],ACCESS_CHECK=300000;
 let liveSync=null;
 function startLiveSync(){
  stopLiveSync();
@@ -154,7 +155,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestLiv
 let identityBusy=false;
 async function syncProfileIdentity(){if(identityBusy||!db||!profile||!profile.user_id)return;identityBusy=true;try{const r=await db.from('user_profiles').select('display_name,email,role,branch_id,is_active,deleted_at').eq('user_id',profile.user_id).maybeSingle();if(r.error||!r.data)return;const n=r.data;if(n.is_active===false||n.deleted_at||n.role!==profile.role||Number(n.branch_id)!==Number(profile.branch_id)){location.reload();return}if(n.email&&n.email!==profile.email)profile.email=n.email;if(n.display_name&&n.display_name!==profile.display_name){profile.display_name=n.display_name;me=n.display_name;try{toast('Ваше имя обновлено: '+n.display_name)}catch(e){}requestLiveSync(true,true)}}catch(e){}finally{identityBusy=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncProfileIdentity()});
-setInterval(()=>{if(!document.hidden)syncProfileIdentity()},60000);
+setInterval(()=>{if(!document.hidden)syncProfileIdentity()},120000);
 window.addEventListener('online',()=>requestLiveSync(true,true));
 async function loadAll(retriedAfterRefresh=false){
  if(!db||!me)return;const actor=me,branch=queueBranch,version=++queueLoadVersion;
