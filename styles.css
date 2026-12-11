@@ -2132,3 +2132,8 @@ html body.adm-boot header #bardahl-palette-menu{left:auto!important;right:0!impo
 
 /* мастера: без старых кнопок «Резервная копия» / «Восстановить» (копии теперь делает админ) */
 html body:not(.is-staff):not(.is-leader):not(.is-admin):not(.is-manager) #ordersPage .backup-actions{display:none!important}
+/* «Бэкап»: строка о последней копии */
+#backupPage .bk-last{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.35}
+#backupPage .bk-last:empty{display:none}
+#backupPage .bk-last.bk-ok{color:#7ee2a0;background:rgba(46,160,90,.12);border:1px solid rgba(46,160,90,.35)}
+#backupPage .bk-last.bk-old{color:#ff8a8d;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.4)}

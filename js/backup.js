@@ -1,7 +1,7 @@
 /* Резервная копия — раздел администратора.
    «Скачать сейчас» — снимок всех данных (rpc backup_snapshot) в файл .json или Excel (.xlsx).
-   Автокопии раз в неделю (воскресенье 03:30, edge-функция weekly-backup) лежат в закрытом хранилище «backups»,
-   хранятся последние 8. Фото в копию не входят; накладные — данными, без фото. */
+   Копии на сервере не хранятся: админ скачивает файл себе. Ниже — когда последний раз скачивали
+   (rpc backup_last / backup_mark); старше 7 дней — красным «пора скачать». Фото в копию не входят. */
 (function(){
 'use strict';
 function $(id){return document.getElementById(id)}
@@ -9,7 +9,6 @@ function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return 
 function client(){try{return typeof db!=='undefined'&&db?db:null}catch(e){return null}}
 function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){return null}}
 function isAdmin(){var p=prof();return !!p&&p.role==='admin'}
-var BUCKET='backups';
 var SHEETS={branches:'Филиалы',user_profiles:'Сотрудники',master_schedule:'График',work_orders:'Учёт работ',oil_entries:'Масло',
   post_reports:'Фотоотчёты',queue_members:'Очередь',queue_state:'Круг',queue_service_log:'Услуги по кругам',queue_round_log:'История кругов',employee_audit_log:'Журнал сотрудников'};
 var ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3 1 0 2-.1 2.9-.2"/><path d="M19 15v6M16.5 18.5 19 21l2.5-2.5"/></svg>';
@@ -25,14 +24,11 @@ function ensureDom(){
   page.innerHTML='<section class="card bk-card"><h2>Резервная копия</h2>'+
     '<div class="bk-row"><button type="button" class="primary" id="bkJson">'+ICON+'<span>Скачать сейчас</span></button>'+
     '<button type="button" class="secondary" id="bkXlsx"><span>Excel</span></button></div>'+
-    '<div class="small bk-status" id="bkStatus"></div>'+
-    '<div class="bk-sub">Автокопии <span>по воскресеньям · последние 8</span></div>'+
-    '<div id="bkList" class="bk-list"><div class="small">Загрузка…</div></div></section>';
+    '<div class="bk-last" id="bkLast"></div><div class="small bk-status" id="bkStatus"></div></section>';
   var sched=$('schedulePage');
   if(sched&&sched.parentNode)sched.parentNode.appendChild(page);else tabs.parentNode.appendChild(page);
   $('bkJson').addEventListener('click',function(){makeNow('json',this)});
   $('bkXlsx').addEventListener('click',function(){makeNow('xlsx',this)});
-  $('bkList').addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button[data-file]');if(t)fromStorage(t.dataset.file,t.dataset.fmt,t)});
   return true;
 }
 function applyAccess(){
@@ -47,7 +43,7 @@ function show(){
   var bc=$('branchControls');if(bc)bc.classList.add('hidden');
   var t=$('tabBackup');t.classList.remove('secondary');t.classList.add('primary');
   $('backupPage').classList.remove('hidden');
-  loadList();
+  loadLast();
 }
 function hide(){
   var p=$('backupPage');if(p)p.classList.add('hidden');
@@ -63,32 +59,27 @@ async function makeNow(fmt,btn){
   try{
     var r=await c.rpc('backup_snapshot');if(r.error)throw r.error;
     save(r.data,fmt,'bardahl-backup-'+today());
-    status('Готово: копия за '+today().split('-').reverse().join('.')+' скачана.');
+    status('');
+    var m=await c.rpc('backup_mark');showLast(m.error?new Date():new Date(m.data));
   }catch(e){status('Не получилось: '+(e.message||e))}
   finally{btn.disabled=false}
 }
-async function loadList(){
-  var c=client(),box=$('bkList');if(!c||!box)return;
-  var r=await c.storage.from(BUCKET).list('',{limit:50,sortBy:{column:'name',order:'desc'}});
-  if(r.error){box.innerHTML='<div class="small">Список не загрузился: '+h(r.error.message)+'</div>';return}
-  var files=(r.data||[]).filter(function(f){return /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f.name)});
-  if(!files.length){box.innerHTML='<div class="small">Автокопий пока нет — первая появится в воскресенье.</div>';return}
-  box.innerHTML=files.map(function(f){
-    var d=f.name.slice(7,17).split('-').reverse().join('.'),sz=f.metadata&&f.metadata.size?kb(f.metadata.size):'';
-    return '<div class="bk-item"><div class="bk-name"><b>'+h(d)+'</b><span class="small">'+h(sz)+'</span></div>'+
-      '<button type="button" class="secondary bk-mini" data-file="'+h(f.name)+'" data-fmt="json">Скачать</button>'+
-      '<button type="button" class="secondary bk-mini" data-file="'+h(f.name)+'" data-fmt="xlsx">Excel</button></div>';
-  }).join('');
+async function loadLast(){
+  var c=client(),el=$('bkLast');if(!c||!el)return;
+  var r=await c.rpc('backup_last');
+  if(r.error){el.className='bk-last';el.textContent='';return}
+  showLast(r.data?new Date(r.data):null);
 }
-async function fromStorage(name,fmt,btn){
-  var c=client();if(!c)return;btn.disabled=true;
-  try{
-    var r=await c.storage.from(BUCKET).download(name);if(r.error)throw r.error;
-    var data=JSON.parse(await r.data.text());
-    save(data,fmt,name.replace(/\.json$/,'').replace(/^backup-/,'bardahl-backup-'));
-  }catch(e){status('Не получилось: '+(e.message||e))}
-  finally{btn.disabled=false}
+function showLast(d){
+  var el=$('bkLast');if(!el)return;
+  if(!d||isNaN(d)){el.className='bk-last bk-old';el.textContent='Копий ещё не скачивали — скачайте первую';return}
+  var days=Math.floor((Date.now()-d.getTime())/864e5);
+  var when=d.toLocaleDateString('ru-RU',{timeZone:'Asia/Almaty',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('ru-RU',{timeZone:'Asia/Almaty',hour:'2-digit',minute:'2-digit'});
+  var ago=days<1?'сегодня':days===1?'вчера':days+' '+plural(days,'день','дня','дней')+' назад';
+  if(days>=7){el.className='bk-last bk-old';el.textContent='Последняя копия '+ago+' ('+when+') — пора скачать'}
+  else{el.className='bk-last bk-ok';el.textContent='Последняя копия: '+when+(days>=1?' · '+ago:'')}
 }
+function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c}
 function save(data,fmt,base){
   var blob=fmt==='xlsx'?toXlsx(data):new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=base+(fmt==='xlsx'?'.xlsx':'.json');
@@ -154,6 +145,6 @@ function init(){
   if(app&&window.MutationObserver)new MutationObserver(function(){applyAccess()}).observe(app,{attributes:true,attributeFilter:['class']});
   applyAccess();
 }
-window.__bardahlBackup={toXlsx:toXlsx};
+window.__bardahlBackup={toXlsx:toXlsx,showLast:showLast};
 init();
 })();

@@ -39,3 +39,8 @@
 `manage-accounts`, `manage-employees` (сотрудники и аккаунты), `oil-push` (уведомления по маслу; администратору не шлёт),
 `post-reports-cleanup` (удаление старых фото), `post-thumbs` (миниатюры для фото без них — запускать вручную при необходимости).
 Отключены (отвечают 410, можно удалить в панели): `oil-purge-test-files`, `bardahl-branch2-provision-once`, `storage-orphans-once`.
+
+
+## Бэкап (обновлено 11.12.2026)
+- Автокопий на сервере нет: cron `bardahl-weekly-backup` удалён, хранилище `backups` удалено, функция `weekly-backup` — заглушка 410.
+- Админ скачивает копию сам (rpc `backup_snapshot`). Факт скачивания пишется в `backup_log` (rpc `backup_mark`), в разделе показывается `backup_last`; старше 7 дней — красным.
