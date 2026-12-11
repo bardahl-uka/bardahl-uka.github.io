@@ -2106,3 +2106,6 @@ body.adm-on .adm-burger{left:12px}
   html body.adm-on header .bardahl-header-tools{left:auto!important;right:71px!important}
 }
 html body.adm-on header #bardahl-palette-menu{left:auto!important;right:0!important}
+
+.adm-foot{text-align:center;white-space:nowrap;font-size:10.5px!important;font-weight:500!important;letter-spacing:.12em;color:#9aa0a6!important}
+@media (max-width:359px){.adm-foot{white-space:normal;letter-spacing:.08em}}

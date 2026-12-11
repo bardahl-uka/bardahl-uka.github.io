@@ -70,7 +70,7 @@ function render(){
       html+='</div>';
     });
     var box=$('admGroups');if(box.innerHTML!==html)box.innerHTML=html;
-    var p=prof(),foot=p&&p.display_name?p.display_name+'<small>Администратор</small>':'Администратор';
+    var foot='BARDAHL · SERVICE PLATFORM · © '+new Date().getFullYear();
     var f=$('admFoot');if(f.innerHTML!==foot)f.innerHTML=foot;
   }
 }
