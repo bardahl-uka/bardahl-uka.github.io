@@ -2353,3 +2353,9 @@ html body #ordersPage #leaderControls #leaderDate{grid-column:2;grid-row:2;margi
 html body #ordersPage #leaderControls>label{margin:0 0 6px;font-size:14px}
 html body #ordersPage #leaderControls #leaderPeriodButtons,html body #ordersPage #leaderControls>.small{grid-column:1/-1}
 html body #ordersPage #leaderControls #leaderPeriodButtons{margin-top:12px}
+/* Статистика: «Сумма работ / Услуг / Авто» в одну строку */
+html body #leaderStats .leader-kpis{grid-template-columns:1.6fr 1fr 1fr;gap:8px}
+html body #leaderStats .leader-kpi{padding:11px 10px;text-align:center}
+html body #leaderStats .leader-kpi span{font-size:12px}
+html body #leaderStats .leader-kpi strong{font-size:clamp(16px,4.6vw,22px);margin-top:4px;white-space:nowrap;overflow-wrap:normal}
+@media (min-width:701px){html body #leaderStats .leader-kpi span{font-size:15px}html body #leaderStats .leader-kpi strong{font-size:clamp(22px,2.4vw,30px)}html body #leaderStats .leader-kpi{padding:14px}}
