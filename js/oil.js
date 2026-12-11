@@ -197,7 +197,8 @@ function tabNotify(n){
     document.title=(n?'('+n+') ':'')+baseTitle.replace(/^\(\d+\)\s*/,'');
     // Администратору цифра на значке приложения не нужна — только внутри приложения.
     var noBadge=myRole()==='admin';
-    if(navigator.setAppBadge){(n&&!noBadge)?navigator.setAppBadge(n).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
+    window.__oilBadge=noBadge?0:n;var tot=window.__oilBadge+(window.__chatUnread||0); // значок = масло + чат
+    if(navigator.setAppBadge){tot?navigator.setAppBadge(tot).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
     var link=document.querySelector('link[rel="icon"]');if(!link)return;
     if(!baseIcon)baseIcon=link.href;
     if(!n){link.href=baseIcon;return}

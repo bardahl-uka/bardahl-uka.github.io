@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v283-control-center';
+const CACHE_NAME = 'bardahl-combined-v284-chat-pilot';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-title-pink.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
@@ -71,7 +71,8 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || './?tab=oil', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { c.postMessage({ type: 'open-oil' }); return c.focus(); } }
+    const chat = /[?&]tab=chat\b/.exec(target), b = (/[?&]b=(\d)/.exec(target) || [])[1];
+    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { c.postMessage(chat ? { type: 'open-chat', b } : { type: 'open-oil' }); return c.focus(); } }
     return self.clients.openWindow(target);
   }));
 });

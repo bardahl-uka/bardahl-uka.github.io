@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 function $(id){return document.getElementById(id)}
-var GROUPS=[['Работа',['tabOrders','tabQueue','tabSchedule','tabOil','tabPosts']],['Управление',['tabAccounts','tabEmployees','tabBackup']]];
+var GROUPS=[['Работа',['tabOrders','tabQueue','tabSchedule','tabOil','tabPosts','tabChat']],['Управление',['tabAccounts','tabEmployees','tabBackup']]];
 var built=false,queued=false;
 var FLAG='bardahl-adm-nav';
 try{var m=/[?&]menu=([01])/.exec(location.search);if(m){if(m[1]==='0')localStorage.setItem(FLAG,'0');else localStorage.removeItem(FLAG)}}catch(e){}

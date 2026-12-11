@@ -44,3 +44,13 @@
 ## Бэкап (обновлено 11.12.2026)
 - Автокопий на сервере нет: cron `bardahl-weekly-backup` удалён, хранилище `backups` удалено, функция `weekly-backup` — заглушка 410.
 - Админ скачивает копию сам (rpc `backup_snapshot`). Факт скачивания пишется в `backup_log` (rpc `backup_mark`), в разделе показывается `backup_last`; старше 7 дней — красным.
+
+## Чат филиалов (пилот с 11.12.2026)
+- Таблицы `chat_messages` (чтение по RLS `chat_can(branch_id)`), `chat_reads` (докуда прочитал). Запись только через rpc:
+  `chat_send`, `chat_delete` (своё), `chat_mark_read`, `chat_people`, `chat_unread`, `chat_my_branches`.
+- Участники: мастера своего филиала (`user_profiles.branch_id`), руководитель и админ — оба филиала.
+- Пилот: `chat_pilot()` = true → в чате только `feature_users(feature='chat')` (Мануйлов, Администратор).
+  Открыть всем: `create or replace function public.chat_pilot() returns boolean language sql immutable as $$ select false $$;`
+- Файлы: хранилище `chat-media/<филиал>/<user_id>/…` (фото jpg, голосовые m4a/webm).
+- Push: триггер `chat_messages_push` → edge `chat-push` (получатели и цифра на значке — `chat_push_targets`).
+- Очистка: cron `chat-cleanup` 22:20 UTC → `chat_cleanup_call()`: фото/голосовые старше 3 дней (файлы удаляет edge `chat-cleanup`), сообщения старше 30 дней.
