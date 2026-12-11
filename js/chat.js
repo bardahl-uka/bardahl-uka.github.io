@@ -156,11 +156,11 @@ async function loadOnce(){
   var c=client(),b=cur;if(!c||!b)return;
   var r=await c.from('chat_messages').select('*').eq('branch_id',b).order('id',{ascending:false}).limit(PAGE);
   if(r.error||b!==cur)return;
-  var list=(r.data||[]).reverse();
+  var all=(r.data||[]).reverse(),list=all.filter(function(m){return !m.deleted_at}); // удалённые — без следа
   // цитаты на сообщения, которых нет в загруженной странице
   var miss=list.filter(function(m){return m.reply_to&&!list.some(function(x){return x.id===m.reply_to})}).map(function(m){return m.reply_to});
   var extra=[];if(miss.length){var q=await c.from('chat_messages').select('*').in('id',miss);if(!q.error)extra=q.data||[]}
-  byId={};list.concat(extra).forEach(function(m){byId[m.id]=m});
+  byId={};all.concat(extra).forEach(function(m){byId[m.id]=m});
   var stick=nearBottom()||loadedFor!==b;
   msgs=list;
   await signMedia();
@@ -205,6 +205,7 @@ function dur(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+(s%60
 function isLead(m){return m.author_role==='leader'||m.author_role==='admin'}
 function quoteHtml(id){
   var q=byId[id];
+  if(q&&q.deleted_at)return '';
   if(!q)return '<span class="quote"><i>Сообщение недоступно</i></span>';
   var what=q.deleted_at?'<i>Сообщение удалено</i>':(q.media_kind==='photo'?'📷 ':q.media_kind==='voice'?'🎤 Голосовое ':'')+h(q.body||'');
   return '<span class="quote" data-jump="'+q.id+'"><b>'+h(q.author_name)+'</b>'+what+'</span>';
@@ -219,7 +220,7 @@ function mediaHtml(m){
 }
 function bubble(m){
   var me=m.user_id===uid();
-  if(m.deleted_at)return '<div class="msg sys'+(me?' me':'')+'" data-id="'+m.id+'"><div class="bubble del">Сообщение удалено<div class="meta"><span>'+tm(m.created_at)+'</span></div></div></div>';
+  if(m.deleted_at)return '';
   return '<div class="msg'+(me?' me':'')+(isLead(m)?' lead':'')+'" data-id="'+m.id+'">'+(me?'':'<span class="who">'+h(m.author_name)+'</span>')+
     '<div class="bubble">'+(m.reply_to?quoteHtml(m.reply_to):'')+mediaHtml(m)+(m.body?'<span class="txt">'+h(m.body)+'</span>':'')+
     '<div class="meta"><span>'+tm(m.created_at)+'</span>'+(me?'<span class="read" data-reads="'+m.id+'"></span>':'')+'</div></div></div>';
