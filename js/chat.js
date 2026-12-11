@@ -70,6 +70,19 @@ function ensureDom(){
   $('chatBranches').addEventListener('click',function(e){var t=e.target.closest('button[data-b]');if(t)openBranch(+t.dataset.b)});
   $('chatReply').addEventListener('click',function(e){if(e.target.closest('button'))setReply(null)});
   $('chatList').addEventListener('click',onListClick);
+  // долгое нажатие (телефон) или правая кнопка (ПК) на любом сообщении, и на фото, — меню «Ответить / Удалить»
+  var lp=null,lpFired=false,lx=0,ly=0;
+  function lpCancel(){clearTimeout(lp);lp=null}
+  $('chatList').addEventListener('touchstart',function(e){
+    var b=e.target.closest('.msg:not(.sys) .bubble');lpFired=false;if(!b)return;
+    var t=e.touches[0];lx=t.clientX;ly=t.clientY;lpCancel();
+    lp=setTimeout(function(){lpFired=true;lp=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}openMenu(+b.parentNode.dataset.id)},480);
+  },{passive:true});
+  $('chatList').addEventListener('touchmove',function(e){var t=e.touches[0];if(Math.abs(t.clientX-lx)>10||Math.abs(t.clientY-ly)>10)lpCancel()},{passive:true});
+  $('chatList').addEventListener('touchend',function(e){lpCancel();if(lpFired){e.preventDefault()}},{passive:false});
+  $('chatList').addEventListener('touchcancel',lpCancel,{passive:true});
+  $('chatList').addEventListener('contextmenu',function(e){var b=e.target.closest('.msg:not(.sys) .bubble');if(!b)return;e.preventDefault();openMenu(+b.parentNode.dataset.id)});
+  onListClick.guard=function(){if(lpFired){lpFired=false;return true}return false};
   $('chatList').addEventListener('scroll',function(){if(nearBottom())markRead()},{passive:true});
   return true;
 }
@@ -248,6 +261,7 @@ function plural(n,a,b,c){var m=n%10,x=n%100;return m===1&&x!==11?a:m>=2&&m<=4&&(
 
 /* ---------- действия ---------- */
 function onListClick(e){
+  if(onListClick.guard&&onListClick.guard())return;
   var t=e.target;
   var rd=t.closest('[data-reads]');if(rd){showReaders(+rd.dataset.reads);return}
   var im=t.closest('img.chat-img');if(im){var v=$('chatViewer');v.querySelector('img').src=im.dataset.full;v.classList.remove('hidden');return}
