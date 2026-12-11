@@ -640,7 +640,7 @@ function drawPersonalWorkReport(){
  const previous=periodBoundsFor(prevKey,leaderPeriodValue),prevOrders=leaderOrders.filter(o=>o.date>=previous.from&&o.date<=previous.to),prevSum=prevOrders.reduce((n,o)=>n+orderSum(o),0);
  const comparison=document.createElement('div');comparison.className='leader-note';
  comparison.textContent='Сравнение с прошлым периодом: '+(prevSum?((totalSum-prevSum)>=0?'+':'')+Math.round((totalSum-prevSum)/prevSum*100)+'% по сумме работ':'нет базы для сравнения');lr.append(comparison);
- const graphTitle=document.createElement('h3');graphTitle.className='leader-section';graphTitle.textContent='Динамика суммы работ';lr.append(graphTitle);
+ const graphTitle=document.createElement('h3');graphTitle.className='leader-section';graphTitle.textContent='Динамика суммы работ';if(leaderPeriodValue!=='day')lr.append(graphTitle); // за день динамика не нужна
  const buckets=new Map();
  list.forEach(o=>{const key=leaderPeriodValue==='year'?o.date.slice(0,7):o.date;buckets.set(key,(buckets.get(key)||0)+orderSum(o))});
  const keys=[];
@@ -648,7 +648,7 @@ function drawPersonalWorkReport(){
  else if(leaderPeriodValue==='month'){const [y,m]=selectedPeriod.from.split('-').map(Number);for(let d=1;d<=new Date(y,m,0).getDate();d++)keys.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)}
  else {for(let m=1;m<=12;m++)keys.push(`${referenceDate.slice(0,4)}-${String(m).padStart(2,'0')}`)}
  const max=Math.max(1,...keys.map(k=>buckets.get(k)||0)),chart=document.createElement('div');chart.className='leader-chart';
- keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});lr.append(chart);
+ keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);
  const title=document.createElement('h3');title.className='leader-section';title.textContent='Рейтинг мастеров';lr.append(title);
  const namedMasters=rankingMasters();
  const ranked=namedMasters.map(name=>{const orders=list.filter(o=>normalizeWorkMaster(o.master)===normalizeWorkMaster(name));return {name,orders:orders.length,services:orders.reduce((n,o)=>n+orderServiceCount(o),0),sum:orders.reduce((n,o)=>n+orderSum(o),0)}}).sort((a,b)=>b.sum-a.sum||b.services-a.services||a.name.localeCompare(b.name,'ru'));
@@ -742,7 +742,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
  const previous=periodBoundsFor(prevKey,leaderPeriodValue),prevOrders=leaderOrders.filter(o=>o.date>=previous.from&&o.date<=previous.to),prevSum=prevOrders.reduce((n,o)=>n+orderSum(o),0);
  const comparison=document.createElement('div');comparison.className='leader-note';
  comparison.textContent='Сравнение с прошлым периодом: '+(prevSum?((totalSum-prevSum)>=0?'+':'')+Math.round((totalSum-prevSum)/prevSum*100)+'% по сумме работ':'нет базы для сравнения');lr.append(comparison);
- const graphTitle=document.createElement('h3');graphTitle.className='leader-section';graphTitle.textContent='Динамика суммы работ';lr.append(graphTitle);
+ const graphTitle=document.createElement('h3');graphTitle.className='leader-section';graphTitle.textContent='Динамика суммы работ';if(leaderPeriodValue!=='day')lr.append(graphTitle); // за день динамика не нужна
  const buckets=new Map();
  list.forEach(o=>{const key=leaderPeriodValue==='year'?o.date.slice(0,7):o.date;buckets.set(key,(buckets.get(key)||0)+orderSum(o))});
  const keys=[];
@@ -750,7 +750,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
  else if(leaderPeriodValue==='month'){const [y,m]=selectedPeriod.from.split('-').map(Number);for(let d=1;d<=new Date(y,m,0).getDate();d++)keys.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)}
  else {for(let m=1;m<=12;m++)keys.push(`${referenceDate.slice(0,4)}-${String(m).padStart(2,'0')}`)}
  const max=Math.max(1,...keys.map(k=>buckets.get(k)||0)),chart=document.createElement('div');chart.className='leader-chart';
- keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});lr.append(chart);
+ keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);
  lr.append(makeLeaderTopServices('all','Топ услуг за '+({day:'день',month:'месяц',year:'год'}[leaderPeriodValue]||'день'),[[leaderPeriodValue,'',list]]));
  const title=document.createElement('h3');title.className='leader-section';title.textContent='Рейтинг мастеров';lr.append(title);
  const namedMasters=rankingMasters();
