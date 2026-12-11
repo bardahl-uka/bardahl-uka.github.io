@@ -2,7 +2,7 @@
    Текст, фото, голосовые; ответ с цитатой; удалить своё; «кто прочитал»; push и счётчик.
    Сервер: таблица chat_messages (только чтение по RLS), rpc chat_send / chat_delete / chat_mark_read /
    chat_people / chat_unread / chat_my_branches; файлы — хранилище chat-media/<филиал>/<user_id>/…
-   Фото и голосовые хранятся 3 дня; сообщения «Общий» — 3 дня, «Инструменты» — 7 дней (cron chat-cleanup). Доступ решает сервер (пилот: feature_users 'chat'). */
+   Хранение: «Общий» — всё 3 дня, «Инструменты» — всё 7 дней (cron chat-cleanup). Доступ решает сервер (пилот: feature_users 'chat'). */
 (function(){
 'use strict';
 function $(id){return document.getElementById(id)}
@@ -217,7 +217,7 @@ function quoteHtml(id){
   return '<span class="quote" data-jump="'+q.id+'"><b>'+h(q.author_name)+'</b>'+what+'</span>';
 }
 function mediaHtml(m){
-  if(m.media_gone)return '<span class="gone">'+(m.media_kind==='voice'?'🎤 Голосовое удалено':'📷 Фото удалено')+' (хранится 3 дня)</span>';
+  if(m.media_gone)return '<span class="gone">'+(m.media_kind==='voice'?'🎤 Голосовое удалено':'📷 Фото удалено')+' (хранится '+(m.channel==='tools'?'7 дней':'3 дня')+')</span>';
   if(!m.media_path)return '';
   var u=urls[m.media_path]&&urls[m.media_path].url;
   if(m.media_kind==='photo')return u?'<img class="chat-img" src="'+h(u)+'" alt="Фото" loading="lazy" data-full="'+h(u)+'">':'<span class="gone">📷 Фото загружается…</span>';
