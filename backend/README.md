@@ -54,4 +54,4 @@
   Открыть всем: `create or replace function public.chat_pilot() returns boolean language sql immutable as $$ select false $$;`
 - Файлы: хранилище `chat-media/<филиал>/<user_id>/…` (фото jpg, голосовые m4a/webm).
 - Push: триггер `chat_messages_push` → edge `chat-push` (получатели и цифра на значке — `chat_push_targets`).
-- Очистка: cron `chat-cleanup` 22:20 UTC → `chat_cleanup_call()`: фото/голосовые старше 3 дней (файлы удаляет edge `chat-cleanup`), сообщения старше 30 дней.
+- Очистка: cron `chat-cleanup` 22:20 UTC → `chat_cleanup_call()`: фото/голосовые старше 3 дней (файлы удаляет edge `chat-cleanup`), сообщения старше 7 дней.

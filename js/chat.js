@@ -2,7 +2,7 @@
    Текст, фото, голосовые; ответ с цитатой; удалить своё; «кто прочитал»; push и счётчик.
    Сервер: таблица chat_messages (только чтение по RLS), rpc chat_send / chat_delete / chat_mark_read /
    chat_people / chat_unread / chat_my_branches; файлы — хранилище chat-media/<филиал>/<user_id>/…
-   Фото и голосовые хранятся 3 дня, текст 30 дней (cron chat-cleanup). Доступ решает сервер (пилот: feature_users 'chat'). */
+   Фото и голосовые хранятся 3 дня, сообщения 7 дней (cron chat-cleanup). Доступ решает сервер (пилот: feature_users 'chat'). */
 (function(){
 'use strict';
 function $(id){return document.getElementById(id)}
