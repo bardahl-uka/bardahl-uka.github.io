@@ -18,7 +18,7 @@ function ensureDom(){
   var tabs=document.querySelector('#app .app-tabs');
   if(!tabs||$('tabBackup'))return !!tabs;
   var b=document.createElement('button');b.type='button';b.id='tabBackup';b.className='secondary hidden';
-  b.innerHTML='<span>Копии</span>';
+  b.innerHTML='<span>Бэкап</span>';
   b.addEventListener('click',show);
   tabs.appendChild(b);
   var page=document.createElement('div');page.id='backupPage';page.className='hidden';
