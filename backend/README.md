@@ -46,6 +46,7 @@
 - Админ скачивает копию сам (rpc `backup_snapshot`). Факт скачивания пишется в `backup_log` (rpc `backup_mark`), в разделе показывается `backup_last`; старше 7 дней — красным.
 
 ## Чат филиалов (пилот с 11.12.2026)
+- Разделы: `channel` = general (Общий) | tools (Инструменты — что купить), у каждого филиала свои.
 - Таблицы `chat_messages` (чтение по RLS `chat_can(branch_id)`), `chat_reads` (докуда прочитал). Запись только через rpc:
   `chat_send`, `chat_delete` (своё), `chat_mark_read`, `chat_people`, `chat_unread`, `chat_my_branches`.
 - Участники: мастера своего филиала (`user_profiles.branch_id`), руководитель и админ — оба филиала.

@@ -12,6 +12,7 @@ function prof(){try{return typeof profile!=='undefined'?profile:null}catch(e){re
 function uid(){var p=prof();return p&&p.user_id||''}
 function say(m){try{if(typeof toast==='function')toast(m)}catch(e){}}
 var BUCKET='chat-media',BR={1:'Металлургов',2:'КШТ'},MAX_SIDE=1600,JPEG_Q=0.82,PAGE=150,MAX_VOICE=300;
+var CH={general:'Общий',tools:'🛠 Инструменты'},chan='general';
 var branches=[],cur=0,msgs=[],byId={},people=[],unread={},urls={},channel=null,pollTimer=null,loadTimer=null,
     reply=null,busy=false,started=false,loadedFor=0;
 
@@ -33,6 +34,7 @@ function ensureDom(){
   var page=document.createElement('div');page.id='chatPage';page.className='hidden';
   page.innerHTML='<section class="card chat-card">'+
     '<div class="chat-head"><div class="chat-title"><h2 id="chatTitle">Чат</h2><small id="chatSub"></small></div><div class="chat-branch" id="chatBranches"></div></div>'+
+    '<div class="chat-chans" id="chatChans"></div>'+
     '<div class="chat-list" id="chatList"><div class="small chat-empty">Загрузка…</div></div>'+
     '<div class="chat-reply hidden" id="chatReply"></div>'+
     '<div class="chat-rec hidden" id="chatRec"><span class="rec-dot"></span><span id="chatRecTime">0:00</span><span class="rec-hint">Идёт запись…</span>'+
@@ -68,6 +70,7 @@ function ensureDom(){
   $('chatRecCancel').addEventListener('click',function(){stopRec(false)});
   $('chatRecSend').addEventListener('click',function(){stopRec(true)});
   $('chatBranches').addEventListener('click',function(e){var t=e.target.closest('button[data-b]');if(t)openBranch(+t.dataset.b)});
+  $('chatChans').addEventListener('click',function(e){var t=e.target.closest('button[data-c]');if(t)openChan(t.dataset.c)});
   $('chatReply').addEventListener('click',function(e){if(e.target.closest('button'))setReply(null)});
   $('chatList').addEventListener('click',onListClick);
   // долгое нажатие (телефон) или правая кнопка (ПК) на любом сообщении, и на фото, — меню «Ответить / Удалить»
@@ -102,8 +105,9 @@ async function applyAccess(){
   if(!ok){hide();stop();return}
   if(!cur||branches.indexOf(cur)<0){var p=prof(),k=0;try{k=+localStorage.getItem(brKey())||0}catch(e){}
     cur=branches.indexOf(k)>=0?k:(p&&branches.indexOf(p.branch_id)>=0?p.branch_id:branches[0])}
+  try{var kc=localStorage.getItem(brKey()+'-c');if(CH[kc])chan=kc}catch(e){}
   start();
-  if(openFromUrl){openFromUrl=false;var m=/[?&]b=(\d)/.exec(location.search);if(m&&branches.indexOf(+m[1])>=0)cur=+m[1];show()}
+  if(openFromUrl){openFromUrl=false;var m=/[?&]b=(\d)/.exec(location.search);if(m&&branches.indexOf(+m[1])>=0)cur=+m[1];var mc=/[?&]c=(\w+)/.exec(location.search);if(mc&&CH[mc[1]])chan=mc[1];show()}
 }
 function brKey(){return 'bardahl-chat-br-'+uid()}
 
@@ -114,7 +118,7 @@ function start(){
   if(!channel){
     try{channel=c.channel('chat-messages').on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},function(p){
       var row=p&&(p.new||p.old);
-      if(row&&row.branch_id===cur&&visible())scheduleLoad();
+      if(row&&row.branch_id===cur&&(row.channel||'general')===chan&&visible())scheduleLoad();
       refreshUnreadSoon();
     }).subscribe()}catch(e){channel=null}
   }
@@ -130,15 +134,15 @@ function scheduleLoad(){clearTimeout(loadTimer);loadTimer=setTimeout(load,250)}
 var uTimer=null;function refreshUnreadSoon(){clearTimeout(uTimer);uTimer=setTimeout(refreshUnread,700)}
 async function refreshUnread(){
   var c=client();if(!c||!branches.length)return;
-  try{var r=await c.rpc('chat_unread');if(r.error)return;unread={};(r.data||[]).forEach(function(x){unread[x.branch_id]=Number(x.unread)||0})}catch(e){return}
-  if(visible()&&document.visibilityState==='visible'&&nearBottom())unread[cur]=0;
+  try{var r=await c.rpc('chat_unread');if(r.error)return;unread={};(r.data||[]).forEach(function(x){unread[x.branch_id+':'+(x.channel||'general')]=Number(x.unread)||0})}catch(e){return}
+  if(visible()&&document.visibilityState==='visible'&&nearBottom())unread[cur+':'+chan]=0;
   paintBadges();
 }
 function paintBadges(){
-  var n=branches.reduce(function(a,b){return a+(unread[b]||0)},0),bd=$('chatBadge');
+  var n=Object.keys(unread).reduce(function(a,k){return a+(unread[k]||0)},0),bd=$('chatBadge');
   if(bd){bd.textContent=String(n);bd.classList.toggle('hidden',!n)}
   window.__chatUnread=n;updateAppBadge();
-  paintBranches();
+  paintBranches();paintChans();
 }
 function updateAppBadge(){
   try{var t=(window.__oilBadge||0)+(window.__chatUnread||0);
@@ -153,26 +157,26 @@ function load(){
   return loading;
 }
 async function loadOnce(){
-  var c=client(),b=cur;if(!c||!b)return;
-  var r=await c.from('chat_messages').select('*').eq('branch_id',b).order('id',{ascending:false}).limit(PAGE);
-  if(r.error||b!==cur)return;
+  var c=client(),b=cur,ch=chan;if(!c||!b)return;
+  var r=await c.from('chat_messages').select('*').eq('branch_id',b).eq('channel',ch).order('id',{ascending:false}).limit(PAGE);
+  if(r.error||b!==cur||ch!==chan)return;
   var all=(r.data||[]).reverse(),list=all.filter(function(m){return !m.deleted_at}); // удалённые — без следа
   // цитаты на сообщения, которых нет в загруженной странице
   var miss=list.filter(function(m){return m.reply_to&&!list.some(function(x){return x.id===m.reply_to})}).map(function(m){return m.reply_to});
   var extra=[];if(miss.length){var q=await c.from('chat_messages').select('*').in('id',miss);if(!q.error)extra=q.data||[]}
   byId={};all.concat(extra).forEach(function(m){byId[m.id]=m});
-  var stick=nearBottom()||loadedFor!==b;
+  var key=b+':'+ch,stick=nearBottom()||loadedFor!==key;
   msgs=list;
   await signMedia();
-  if(b!==cur)return;
+  if(b!==cur||ch!==chan)return;
   paint(stick);
-  loadedFor=b;
-  if(people._b!==b)loadPeople();
+  loadedFor=key;
+  if(people._b!==key)loadPeople();
   markRead();
 }
 async function loadPeople(){
-  var c=client(),b=cur;if(!c||!b)return;
-  try{var r=await c.rpc('chat_people',{p_branch:b});if(r.error||b!==cur)return;people=r.data||[];people._b=b}catch(e){return}
+  var c=client(),b=cur,ch=chan;if(!c||!b)return;
+  try{var r=await c.rpc('chat_people',{p_branch:b,p_channel:ch});if(r.error||b!==cur||ch!==chan)return;people=r.data||[];people._b=b+':'+ch}catch(e){return}
   paintHead();paintReads();
 }
 async function signMedia(){
@@ -187,10 +191,10 @@ function markRead(){
   clearTimeout(markTimer);
   markTimer=setTimeout(async function(){
     if(!visible()||document.visibilityState!=='visible'||!msgs.length||!nearBottom())return;
-    var last=msgs[msgs.length-1].id,c=client(),b=cur;
-    if(markRead._last===b+':'+last)return;markRead._last=b+':'+last;
-    try{await c.rpc('chat_mark_read',{p_branch:b,p_last_id:last})}catch(e){}
-    unread[b]=0;paintBadges();
+    var last=msgs[msgs.length-1].id,c=client(),b=cur,ch=chan;
+    if(markRead._last===b+':'+ch+':'+last)return;markRead._last=b+':'+ch+':'+last;
+    try{await c.rpc('chat_mark_read',{p_branch:b,p_last_id:last,p_channel:ch})}catch(e){}
+    unread[b+':'+ch]=0;paintBadges();
   },400);
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&started){refreshUnread();if(visible()){load();loadPeople()}}});
@@ -228,7 +232,7 @@ function bubble(m){
 function paint(stick){
   var l=$('chatList');if(!l)return;
   paintHead();
-  if(!msgs.length){l.innerHTML='<div class="small chat-empty">Сообщений пока нет. Напишите первым 👋</div>';return}
+  if(!msgs.length){l.innerHTML='<div class="small chat-empty">'+(chan==='tools'?'Здесь пишем, что нужно купить: инструмент, расходники, оборудование 🛠':'Сообщений пока нет. Напишите первым 👋')+'</div>';return}
   var out=[],day='';
   msgs.forEach(function(m){var d=dkey(m.created_at);if(d!==day){day=d;out.push('<div class="chat-day">'+dlabel(m.created_at)+'</div>')}out.push(bubble(m))});
   var prevBottom=l.scrollHeight-l.scrollTop;
@@ -241,15 +245,21 @@ function paint(stick){
 function paintHead(){
   var t=$('chatTitle'),s=$('chatSub');if(!t)return;
   t.textContent=branches.length>1?'Чат':'Чат · '+(BR[cur]||'');
-  var n=people._b===cur?people.length:0;
+  var n=people._b===cur+':'+chan?people.length:0;
   s.textContent=n?n+' '+plural(n,'участник','участника','участников'):'';
-  paintBranches();
+  paintBranches();paintChans();
 }
 function paintBranches(){
   var box=$('chatBranches');if(!box)return;
   if(branches.length<2){box.innerHTML='';return}
-  box.innerHTML=branches.map(function(b){var n=b===cur?0:(unread[b]||0);
+  box.innerHTML=branches.map(function(b){var n=b===cur?0:((unread[b+':general']||0)+(unread[b+':tools']||0));
     return '<button type="button" class="'+(b===cur?'primary':'secondary')+'" data-b="'+b+'">'+BR[b]+(n?' <em class="cnt">'+n+'</em>':'')+'</button>'}).join('');
+}
+function paintChans(){
+  var box=$('chatChans');if(!box)return;
+  box.innerHTML=Object.keys(CH).map(function(c){var n=c===chan?0:(unread[cur+':'+c]||0);
+    return '<button type="button" class="'+(c===chan?'primary':'secondary')+'" data-c="'+c+'">'+CH[c]+(n?' <em class="cnt">'+n+'</em>':'')+'</button>'}).join('');
+  var ta=$('chatText');if(ta)ta.placeholder=chan==='tools'?'Что нужно купить…':'Сообщение…';
 }
 function readersOf(m){return people.filter(function(p){return p.user_id!==m.user_id&&Number(p.last_read_id)>=m.id})}
 function paintReads(){
@@ -329,7 +339,7 @@ function toggleVoice(vo){
 /* ---------- отправка ---------- */
 async function send(payload){
   var c=client();if(!c)throw new Error('Нет соединения');
-  var r=await c.rpc('chat_send',Object.assign({p_branch:cur,p_body:null,p_media_path:null,p_media_kind:null,p_duration:null,p_reply_to:reply?reply.id:null},payload));
+  var r=await c.rpc('chat_send',Object.assign({p_branch:cur,p_body:null,p_media_path:null,p_media_kind:null,p_duration:null,p_reply_to:reply?reply.id:null,p_channel:chan},payload));
   if(r.error)throw r.error;
   setReply(null);
   if(r.data){byId[r.data.id]=r.data;if(!msgs.some(function(x){return x.id===r.data.id}))msgs.push(r.data);await signMedia();paint(true)}
@@ -418,9 +428,16 @@ function show(){
   var t=$('tabChat');t.classList.remove('secondary');t.classList.add('primary');
   $('chatPage').classList.remove('hidden');
   paintHead();
-  if(loadedFor!==cur)$('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
+  if(loadedFor!==cur+':'+chan)$('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
   load();loadPeople();
-  setTimeout(function(){var l=$('chatList');if(l&&loadedFor===cur)l.scrollTop=l.scrollHeight},30);
+  setTimeout(function(){var l=$('chatList');if(l&&loadedFor===cur+':'+chan)l.scrollTop=l.scrollHeight},30);
+}
+function openChan(c){
+  if(c===chan||!CH[c])return;
+  chan=c;try{localStorage.setItem(brKey()+'-c',c)}catch(e){}
+  setReply(null);msgs=[];people=[];loadedFor='';
+  $('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
+  paintHead();load();loadPeople();
 }
 function hide(){
   var p=$('chatPage');if(p)p.classList.add('hidden');
@@ -431,7 +448,7 @@ function hide(){
 function openBranch(b){
   if(b===cur||branches.indexOf(b)<0)return;
   cur=b;try{localStorage.setItem(brKey(),String(b))}catch(e){}
-  setReply(null);msgs=[];people=[];loadedFor=0;
+  setReply(null);msgs=[];people=[];loadedFor='';
   $('chatList').innerHTML='<div class="small chat-empty">Загрузка…</div>';
   paintHead();load();loadPeople();
 }
@@ -447,7 +464,7 @@ function init(){
   var app=$('app'),was=null;
   if(app&&window.MutationObserver)new MutationObserver(function(){var hid=app.classList.contains('hidden');if(hid===was)return;was=hid;applyAccess()}).observe(app,{attributes:true,attributeFilter:['class']});
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(ev){
-    if(ev.data&&ev.data.type==='open-chat'&&branches.length){if(ev.data.b&&branches.indexOf(+ev.data.b)>=0)cur=+ev.data.b;show()}});
+    if(ev.data&&ev.data.type==='open-chat'&&branches.length){if(ev.data.b&&branches.indexOf(+ev.data.b)>=0)cur=+ev.data.b;if(CH[ev.data.c])chan=ev.data.c;people=[];loadedFor='';show()}});
   applyAccess();
 }
 init();
