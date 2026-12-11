@@ -17,6 +17,9 @@ function enabled(){if(off)return false;try{return localStorage.getItem(FLAG)!=='
 /* предохранитель: если меню вдруг начнёт перерисовываться без остановки — выключаем его, приложение работает с обычными вкладками */
 var burst=0,burstAt=0;
 function guard(){var t=Date.now();if(t-burstAt>2000){burstAt=t;burst=0}if(++burst>120){off=true;try{document.body.classList.remove('adm-on','adm-open')}catch(e){}return false}return true}
+var WAS='bardahl-was-admin';
+function remember(v){try{if(v)localStorage.setItem(WAS,'1');else localStorage.removeItem(WAS)}catch(e){}}
+function wasAdmin(){try{return localStorage.getItem(WAS)==='1'}catch(e){return false}}
 function setCls(name,want){var b=document.body,has=b.classList.contains(name);if(want&&!has)b.classList.add(name);else if(!want&&has)b.classList.remove(name)}
 
 function on(){var app=$('app');return enabled()&&document.body.classList.contains('is-admin')&&!!app&&!app.classList.contains('hidden')}
@@ -46,7 +49,10 @@ function schedule(){if(queued)return;queued=true;(window.requestAnimationFrame||
 function render(){
   if(off||!guard())return;
   {
-    var active=on();
+    var active=on(),app=$('app'),inApp=!!app&&!app.classList.contains('hidden'),b=document.body.classList;
+    // запоминаем, что на этом устройстве заходит админ: тогда кнопка тем справа уже во время загрузки
+    if(inApp){var adm=b.contains('is-admin');if(adm!==wasAdmin())remember(adm)}
+    setCls('adm-boot',!inApp&&wasAdmin());
     setCls('adm-on',active);
     if(!active){close();return}
     build();
