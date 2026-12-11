@@ -465,6 +465,17 @@ function periodBoundsFor(date,period){
 function normalizeWorkMaster(value){return String(value||'').replace(/\s+/g,' ').trim().toLocaleLowerCase('ru')}
 function workItemCount(it){if(it.name!=='Шприцовка'&&it.name!=='Замена масла в редукторе')return 1;const q=Number(it.quantity);const max=it.name==='Шприцовка'?24:2;return Number.isInteger(q)&&q>=1&&q<=max?q:1}
 function orderServiceCount(o){return (Array.isArray(o.items)?o.items:[]).reduce((n,it)=>n+workItemCount(it),0)}
+// График «за месяц»: сумма над каждым днём (в тыс.), выбранный день выделен, нажатие на день — его сумма строкой ниже.
+function leaderMonthMarks(chart,keys,buckets,list,ref){
+ const cols=[...chart.children],cnt=new Map();list.forEach(o=>cnt.set(o.date,(cnt.get(o.date)||0)+1));
+ chart.classList.add('month');
+ const det=document.createElement('div');det.className='leader-chart-detail';
+ const show=k=>{cols.forEach((c,i)=>c.classList.toggle('sel',keys[i]===k));const v=buckets.get(k)||0,d=new Date(k+'T12:00:00'),n=cnt.get(k)||0;
+  det.textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' — '+moneyWork(v)+(n?' · '+n+' авто':'')};
+ cols.forEach((c,i)=>{const v=buckets.get(keys[i])||0;if(v){const t=document.createElement('span');t.className='leader-chart-val';t.textContent=v>=1000?Math.round(v/1000)+'к':String(v);c.querySelector('.leader-chart-barbox').prepend(t)}c.addEventListener('click',()=>show(keys[i]))});
+ show(keys.includes(ref)?ref:keys[keys.length-1]);
+ return det;
+}
 function orderSum(o){return Number(o.total)||((Array.isArray(o.items)?o.items:[]).reduce((n,it)=>n+(Number(it.price)||0),0))}
 function summarizeServices(orders){const map=new Map();orders.forEach(o=>(Array.isArray(o.items)?o.items:[]).forEach(it=>{const name=String(it.name||'Услуга без названия');map.set(name,(map.get(name)||0)+workItemCount(it))}));return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ru'))}
 function appendPeriodSummary(root,orders,label){
@@ -648,7 +659,7 @@ function drawPersonalWorkReport(){
  else if(leaderPeriodValue==='month'){const [y,m]=selectedPeriod.from.split('-').map(Number);for(let d=1;d<=new Date(y,m,0).getDate();d++)keys.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)}
  else {for(let m=1;m<=12;m++)keys.push(`${referenceDate.slice(0,4)}-${String(m).padStart(2,'0')}`)}
  const max=Math.max(1,...keys.map(k=>buckets.get(k)||0)),chart=document.createElement('div');chart.className='leader-chart';
- keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);
+ keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);if(leaderPeriodValue==='month')lr.append(leaderMonthMarks(chart,keys,buckets,list,referenceDate));
  const title=document.createElement('h3');title.className='leader-section';title.textContent='Рейтинг мастеров';lr.append(title);
  const namedMasters=rankingMasters();
  const ranked=namedMasters.map(name=>{const orders=list.filter(o=>normalizeWorkMaster(o.master)===normalizeWorkMaster(name));return {name,orders:orders.length,services:orders.reduce((n,o)=>n+orderServiceCount(o),0),sum:orders.reduce((n,o)=>n+orderSum(o),0)}}).sort((a,b)=>b.sum-a.sum||b.services-a.services||a.name.localeCompare(b.name,'ru'));
@@ -750,7 +761,7 @@ function drawBranchReport(branchId,sourceOrders,branchRecords,branchStats){
  else if(leaderPeriodValue==='month'){const [y,m]=selectedPeriod.from.split('-').map(Number);for(let d=1;d<=new Date(y,m,0).getDate();d++)keys.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)}
  else {for(let m=1;m<=12;m++)keys.push(`${referenceDate.slice(0,4)}-${String(m).padStart(2,'0')}`)}
  const max=Math.max(1,...keys.map(k=>buckets.get(k)||0)),chart=document.createElement('div');chart.className='leader-chart';
- keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);
+ keys.forEach((key,i)=>{const value=buckets.get(key)||0,col=document.createElement('div');col.className='leader-chart-col';col.title=key+' — '+moneyWork(value);const bb=document.createElement('div');bb.className='leader-chart-barbox';const bar=document.createElement('div');bar.className='leader-chart-bar';bar.style.height=(value?Math.max(2,value/max*100):0)+'%';bb.append(bar);const lab=document.createElement('div');lab.textContent=leaderPeriodValue==='year'?String(i+1):leaderPeriodValue==='month'?String(i+1):'День';col.append(bb,lab);chart.append(col)});if(leaderPeriodValue!=='day')lr.append(chart);if(leaderPeriodValue==='month')lr.append(leaderMonthMarks(chart,keys,buckets,list,referenceDate));
  lr.append(makeLeaderTopServices('all','Топ услуг за '+({day:'день',month:'месяц',year:'год'}[leaderPeriodValue]||'день'),[[leaderPeriodValue,'',list]]));
  const title=document.createElement('h3');title.className='leader-section';title.textContent='Рейтинг мастеров';lr.append(title);
  const namedMasters=rankingMasters();
