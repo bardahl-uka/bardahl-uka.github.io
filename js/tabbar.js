@@ -1,17 +1,20 @@
 /* Нижние вкладки на телефоне (как в приложениях iPhone) и сжимающаяся шапка.
    Панель ничего не делает сама — нажимает те же кнопки вкладок, вся логика разделов прежняя.
-   Порядок: Работы/Статистика, Очередь, Чат, Масло, остальное — в «Ещё». У админа своё боковое меню — панели нет.
+   Все вкладки в одной панели, порядок как был сверху. У админа своё боковое меню — панели нет.
    Safari: классы меняем только если они реально другие, перерисовка — раз в кадр и только при изменениях. */
 (function(){
 'use strict';
 var PRI=['tabOrders','tabQueue','tabChat','tabOil','tabSchedule','tabEmployees','tabPosts','tabAccounts','tabBackup'];
-var MAX=5,bar=null,sheet=null,queued=false,lastSig='';
+var MAX=99,bar=null,sheet=null,queued=false,lastSig='';
 var MORE_ICON='url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%275%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2719%27 cy=%2712%27 r=%272.4%27/%3E%3C/svg%3E")';
 function $(id){return document.getElementById(id)}
 function setCls(n,on){var b=document.body,h=b.classList.contains(n);if(on&&!h)b.classList.add(n);else if(!on&&h)b.classList.remove(n)}
 function phone(){return !(window.matchMedia&&matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches)}
-function tabs(){return [].slice.call(document.querySelectorAll('#app .app-tabs > button')).filter(function(t){return !t.classList.contains('hidden')&&t.style.display!=='none'})
-  .sort(function(a,b){var x=PRI.indexOf(a.id),y=PRI.indexOf(b.id);return (x<0?99:x)-(y<0?99:y)})}
+// Все вкладки помещаются в панель, в том же порядке, что был сверху (без «Ещё»).
+function tabs(){var all=[].slice.call(document.querySelectorAll('#app .app-tabs > button'));
+  return all.filter(function(t){return !t.classList.contains('hidden')&&t.style.display!=='none'})
+  .map(function(t){var o=0;try{o=parseInt(getComputedStyle(t).order,10)||0}catch(e){}return {t:t,o:o,i:all.indexOf(t)}})
+  .sort(function(a,b){return a.o-b.o||a.i-b.i}).map(function(x){return x.t})}
 function info(t){
   var label='',cnt='';
   [].forEach.call(t.childNodes,function(n){if(n.nodeType===3)label+=n.textContent;else if(n.nodeType===1){if(/badge/.test(n.className||'')){if(!n.classList.contains('hidden')){var v=n.textContent.trim();if(v&&v!=='0')cnt=v}}else label+=n.textContent}});
@@ -35,7 +38,7 @@ function render(){
     html+='<button type="button" class="tb-item'+(act?' on':'')+'" data-more="1" style="--i:'+MORE_ICON.replace(/"/g,'&quot;')+'"><span>Ещё</span>'+(n?'<em>'+n+'</em>':'')+'</button>'}
   if(!bar){bar=document.createElement('nav');bar.className='tb-bar';bar.setAttribute('aria-label','Разделы');document.body.appendChild(bar);
     bar.addEventListener('click',onClick)}
-  bar.style.display='';
+  bar.style.display='';bar.setAttribute('data-n',String(main.length+(rest.length?1:0)));
   if(html!==lastSig){lastSig=html;bar.innerHTML=html}
   if(sheet){var box=sheet.querySelector('.box'),h2=rest.map(btn).join('');if(box.innerHTML!==h2)box.innerHTML=h2}
   bar._rest=rest;

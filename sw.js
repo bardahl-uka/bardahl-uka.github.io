@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v304-bottom-tabs';
+const CACHE_NAME = 'bardahl-combined-v305-tabs-all';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-title-pink.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;

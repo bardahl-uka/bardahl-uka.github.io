@@ -2395,3 +2395,13 @@ html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #
   /* чат: место под нижнюю панель */
   body.tb-on #chatPage .chat-list{height:calc(100dvh - 335px)}
 }
+/* нижняя панель: все вкладки помещаются (6–7 штук) */
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .tb-bar{padding-left:2px;padding-right:2px}
+  .tb-bar .tb-item{padding:4px 0;gap:3px}
+  .tb-bar[data-n="6"] .tb-item{font-size:10.5px}
+  .tb-bar[data-n="7"] .tb-item,.tb-bar[data-n="8"] .tb-item{font-size:9.5px}
+  .tb-bar[data-n="7"] .tb-item::before,.tb-bar[data-n="8"] .tb-item::before{width:23px;height:23px}
+  .tb-bar .tb-item em{left:calc(50% + 4px)}
+}
+@media (max-width:359px){.tb-bar[data-n="7"] .tb-item,.tb-bar[data-n="8"] .tb-item{font-size:8.5px;letter-spacing:-.1px}}
