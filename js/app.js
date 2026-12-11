@@ -974,7 +974,7 @@ function syncJoinBranchControl(p){
 }
 function initializeLeaderStatsFilter(){
  let select=$('leaderStatsBranch');if(!select){
- const row=document.createElement('div');row.className='leader-stats-branch';const label=document.createElement('label');label.htmlFor='leaderStatsBranch';label.textContent='Филиал для статистики';select=document.createElement('select');select.id='leaderStatsBranch';
+ const row=document.createElement('div');row.className='leader-stats-branch';const label=document.createElement('label');label.htmlFor='leaderStatsBranch';label.textContent='Филиал';select=document.createElement('select');select.id='leaderStatsBranch';
  for(const [value,name]of [['1','Металлургов'],['2','КШТ'],['all','Оба филиала']]){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option)}
  row.append(label,select);$('leaderControls').prepend(row);
  select.addEventListener('change',()=>{statsBranch=select.value;try{localStorage.setItem('bardahl-leader-stats-'+profile.user_id,statsBranch)}catch(e){}drawWorkReport();drawWorkOrders()});

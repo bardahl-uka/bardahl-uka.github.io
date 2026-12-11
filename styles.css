@@ -2343,3 +2343,13 @@ html body #chatPage .chat-input textarea#chatText:focus{outline:none!important;b
 #leaderStats .leader-chart.month .leader-chart-col.sel>div:last-child{color:#ffd21a;font-weight:700}
 #leaderStats .leader-chart-detail{margin:6px 0 2px;padding:9px 12px;border-radius:12px;background:rgba(255,210,26,.1);border:1px solid rgba(255,210,26,.3);color:#ffd21a;font-weight:700;font-size:14px;text-align:center}
 #leaderStats .leader-chart.month{padding-left:4px;padding-right:4px}#leaderStats .leader-chart.year{gap:3px;overflow-x:visible}#leaderStats .leader-chart.year .leader-chart-col{min-width:0}
+/* Статистика: «Филиал» и «Дата» в одну строку */
+html body #ordersPage #leaderControls:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:end}
+html body #ordersPage #leaderControls .leader-stats-branch{display:contents}
+html body #ordersPage #leaderControls .leader-stats-branch>label{grid-column:1;grid-row:1}
+html body #ordersPage #leaderControls #leaderStatsBranch{grid-column:1;grid-row:2;width:100%;min-width:0;margin:0}
+html body #ordersPage #leaderControls>label[for="leaderDate"]{grid-column:2;grid-row:1}
+html body #ordersPage #leaderControls #leaderDate{grid-column:2;grid-row:2;margin:0}
+html body #ordersPage #leaderControls>label{margin:0 0 6px;font-size:14px}
+html body #ordersPage #leaderControls #leaderPeriodButtons,html body #ordersPage #leaderControls>.small{grid-column:1/-1}
+html body #ordersPage #leaderControls #leaderPeriodButtons{margin-top:12px}
