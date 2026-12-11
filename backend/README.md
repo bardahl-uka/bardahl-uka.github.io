@@ -55,3 +55,9 @@
 - Файлы: хранилище `chat-media/<филиал>/<user_id>/…` (фото jpg, голосовые m4a/webm).
 - Push: триггер `chat_messages_push` → edge `chat-push` (получатели и цифра на значке — `chat_push_targets`).
 - Очистка: cron `chat-cleanup` 22:20 UTC → `chat_cleanup_call()`: «Общий» — сообщения, фото, голосовые 3 дня; «Инструменты» — всё 7 дней (файлы удаляет edge `chat-cleanup` по `chat_old_files()`).
+
+## Значок приложения и фотоотчёт (11.12.2026)
+- `app_badge(user)` — общая цифра на значке: масло (как раньше по группам) + непрочитанный чат + фотоотчёт (только руководителю: сколько мастеров прислали после `post_seen`). Её ставят oil-push, chat-push, post-push.
+- Фотоотчёт: триггер `post_reports_push` → edge `post-push` — push только руководителю, один на мастера (tag). Мастерам и админу push нет.
+- «Просмотрено» руководителя/админа — `post_seen` (rpc `post_reports_mark_seen`).
+- После уведомления приложение открывает его раздел: SW пишет цель в кэш `bardahl-meta`, читает `js/open-target.js`.

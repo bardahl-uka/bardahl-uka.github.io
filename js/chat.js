@@ -149,7 +149,7 @@ function paintBadges(){
   paintBranches();paintChans();
 }
 function updateAppBadge(){
-  try{var t=(window.__oilBadge||0)+(window.__chatUnread||0);
+  try{var t=(window.__oilBadge||0)+(window.__chatUnread||0)+(window.__postsBadge||0);
     if(navigator.setAppBadge){t?navigator.setAppBadge(t).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}}catch(e){}
 }
 window.__bardahlBadgeUpdate=updateAppBadge;

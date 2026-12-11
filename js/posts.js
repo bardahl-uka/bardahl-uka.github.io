@@ -31,8 +31,12 @@ function curBr(){var v=0;try{v=+localStorage.getItem(brKey())||0}catch(e){}if(!B
 function setBr(v){try{localStorage.setItem(brKey(),String(v))}catch(e){}}
 function seenKey(b){var p=prof();return 'bardahl-posts-seen-'+(p&&p.user_id||'')+'-'+b}
 function lastSeen(b){try{var v=localStorage.getItem(seenKey(b));if(v==null){var p=prof();v=localStorage.getItem('bardahl-posts-seen-'+(p&&p.user_id||''))}return +v||0}catch(e){return 0}}
-function markSeen(){if(!canSend())try{localStorage.setItem(seenKey(curBr()),String(Date.now()))}catch(e){}paintBadge()}
-function newIn(b){var t=lastSeen(b);return rows.filter(function(r){return r.branch_id===b&&new Date(r.created_at).getTime()>t}).length}
+function markSeen(){if(!canSend()){try{localStorage.setItem(seenKey(curBr()),String(Date.now()))}catch(e){}
+  // и на сервере — чтобы цифра в push руководителю была верной
+  var c=client(),b=curBr();if(c&&markSeen._b!==b+':'+rows.length){markSeen._b=b+':'+rows.length;try{c.rpc('post_reports_mark_seen',{p_branch:b}).then(function(){},function(){})}catch(e){}}}
+  paintBadge()}
+// Цифра = сколько МАСТЕРОВ прислали новые фото (а не сколько фото/отправок).
+function newIn(b){var t=lastSeen(b),who={};rows.forEach(function(r){if(r.branch_id===b&&new Date(r.created_at).getTime()>t)who[r.created_by||r.master_name]=1});return Object.keys(who).length}
 
 /* ---------- разметка ---------- */
 function ensureDom(){
@@ -145,6 +149,8 @@ function paintBadge(){
   var b=$('postsBadge');if(!b)return;
   var n=canSend()?0:BR_ORDER.reduce(function(a,x){return a+newIn(x)},0);
   b.textContent=String(n);b.classList.toggle('hidden',!n);
+  // на значке приложения — только у руководителя
+  window.__postsBadge=role()==='leader'?n:0;try{window.__bardahlBadgeUpdate&&window.__bardahlBadgeUpdate()}catch(e){}
   paintBrs();
 }
 
@@ -159,6 +165,8 @@ function showPosts(){
   render();markSeen();
   if(!loaded)load();
 }
+// Открыть фотоотчёт после уведомления (js/open-target.js).
+window.__bardahlOpenPosts=function(b){if(!canSee()||canSend())return false;b=+b;if(BR[b])setBr(b);showPosts();return true};
 function hidePosts(){var p=$('postsPage');if(p)p.classList.add('hidden');var t=$('tabPosts');if(t){t.classList.remove('primary');t.classList.add('secondary')}}
 
 function render(){
