@@ -2097,3 +2097,12 @@ html body .adm-nav .adm-item .adm-badge{margin-left:auto;min-width:22px;height:2
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
   html body.adm-on{padding-left:270px!important;box-sizing:border-box}
 }
+/* админ: кнопка тем справа, рядом с выходом; ☰ на её прежнем месте слева */
+body.adm-on .adm-burger{left:12px}
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){
+  html body.adm-on header #bardahl-bg-picker{left:auto!important;right:49px!important}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  html body.adm-on header .bardahl-header-tools{left:auto!important;right:71px!important}
+}
+html body.adm-on header #bardahl-palette-menu{left:auto!important;right:0!important}
