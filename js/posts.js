@@ -75,7 +75,18 @@ function applyAccess(){
 }
 
 /* ---------- данные ---------- */
-async function load(){
+// Одна загрузка за раз: обновление по таймеру, realtime и возврат в приложение не должны
+// запускаться параллельно — иначе ссылки подписываются дважды и фото качаются заново.
+var loading=null,loadAgain=false;
+function load(){
+  if(loading){loadAgain=true;return loading}
+  loading=(async function(){
+    try{do{loadAgain=false;await loadOnce()}while(loadAgain)}
+    finally{loading=null}
+  })();
+  return loading;
+}
+async function loadOnce(){
   var c=client();if(!c||!canSee())return;
   var r=await c.from('post_reports').select('*').order('created_at',{ascending:false}).limit(300);
   if(r.error)return;
@@ -84,14 +95,41 @@ async function load(){
   paintBadge();
   if(!$('postsPage').classList.contains('hidden')){paintList();markSeen()}
 }
-var noThumb={}; // у старых фото миниатюр нет — показываем полное
-async function signAll(){
-  var c=client(),now=Date.now(),need=[];
-  rows.forEach(function(r){(r.photos||[]).forEach(function(p,i){if(!(urlCache[p]&&urlCache[p].exp>now))need.push(p);var t=thumbOf(p);if(i<5&&!(urlCache[t]&&urlCache[t].exp>now)&&!noThumb[t])need.push(t)})});
-  for(var i=0;i<need.length;i+=100){
-    var res=await c.storage.from(BUCKET).createSignedUrls(need.slice(i,i+100),3600);
-    (res.data||[]).forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:now+50*60000};else if(x.path&&/_t\.jpg$/.test(x.path))noThumb[x.path]=1});
+/* Подписанные ссылки живут сутки и хранятся в localStorage (по каждому пользователю).
+   Пока ссылка та же, браузер берёт фото из своего кэша и не качает его снова.
+   Новую ссылку просим только за час до конца срока. */
+var SIGN_TTL=86400,SIGN_MARGIN=3600000;
+var noThumb={}; // миниатюры, которые не удалось подписать: в ленте вместо них значок, полное фото — только по нажатию
+var urlCacheKey='';
+function cacheKey(){var p=prof();return 'bardahl-posts-urls-'+(p&&p.user_id||'')}
+function fresh(path){var u=urlCache[path];return !!(u&&u.exp-SIGN_MARGIN>Date.now())}
+function loadUrlCache(){
+  var k=cacheKey();if(urlCacheKey===k)return;
+  urlCacheKey=k;urlCache={};
+  try{var o=JSON.parse(localStorage.getItem(k)||'{}');for(var p in o)if(o[p]&&o[p].url&&o[p].exp>Date.now())urlCache[p]=o[p]}catch(e){}
+}
+function saveUrlCache(){
+  // храним только ссылки на фото, которые сейчас есть в отчётах
+  var keep={},now=Date.now();
+  rows.forEach(function(r){(r.photos||[]).forEach(function(p){[p,thumbOf(p)].forEach(function(x){var u=urlCache[x];if(u&&u.exp>now)keep[x]=u})})});
+  urlCache=keep;
+  try{localStorage.setItem(urlCacheKey||cacheKey(),JSON.stringify(keep))}catch(e){}
+}
+async function signPaths(paths){
+  var c=client();if(!c||!paths.length)return;
+  for(var i=0;i<paths.length;i+=100){
+    var t0=Date.now(),res=await c.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),SIGN_TTL);
+    if(res.error)continue;
+    (res.data||[]).forEach(function(x){if(x.signedUrl)urlCache[x.path]={url:x.signedUrl,exp:t0+SIGN_TTL*1000};else if(x.path&&/_t\.jpg$/.test(x.path))noThumb[x.path]=1});
   }
+}
+async function signAll(){
+  if(!client())return;
+  loadUrlCache();
+  var need=[];
+  rows.forEach(function(r){(r.photos||[]).forEach(function(p,i){if(!fresh(p))need.push(p);var t=thumbOf(p);if(i<5&&!fresh(t)&&!noThumb[t])need.push(t)})});
+  await signPaths(need);
+  saveUrlCache();
 }
 function start(){
   if(!loaded)load();
@@ -99,7 +137,7 @@ function start(){
   if(c&&!channel){try{channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).subscribe()}catch(e){channel=null}}
   if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},90000);
 }
-function stop(){closeCamera&&cam.stream&&closeCamera();var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[]}
+function stop(){closeCamera&&cam.stream&&closeCamera();var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[];urlCache={};urlCacheKey='';noThumb={}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
 
 /* Счётчик на вкладке: новые отчёты для тех, кто смотрит (руководитель, владелец). */
@@ -169,7 +207,10 @@ function paintList(){
     if(d!==day){day=d;html+='<div class="posts-day">'+h(d)+'</div>'}
     html+=card(r);
   });
-  box.innerHTML=html||('<p class="small posts-empty">Нет отчётов</p>');
+  html=html||('<p class="small posts-empty">Нет отчётов</p>');
+  // Ничего не изменилось — не пересоздаём картинки (иначе недогруженные фото начинают качаться заново).
+  if(box._html===html)return;
+  box._html=html;box.innerHTML=html;
   Array.prototype.forEach.call(box.querySelectorAll('[data-open]'),function(el){el.addEventListener('click',function(){
     var r=rows.find(function(x){return String(x.id)===el.dataset.rid});if(!r)return;openViewer(r.photos,+el.dataset.open)})});
   Array.prototype.forEach.call(box.querySelectorAll('[data-rmph]'),function(el){el.addEventListener('click',function(ev){
@@ -187,9 +228,10 @@ function card(r){
   var out='<div class="card posts-card"><div class="posts-head"><b>'+h(short(r.master_name))+'</b><span>'+stamp(r.created_at)+'</span></div>';
   if(r.note)out+='<div class="posts-note">'+h(r.note)+'</div>';
   out+='<div class="posts-grid n'+Math.min(show.length,5)+'">'+show.map(function(path,i){
-    var u=urlCache[thumbOf(path)]||urlCache[path];
+    // В ленте только миниатюра (~35 КБ). Полное фото (~0,9 МБ) — только при открытии.
+    var u=urlCache[thumbOf(path)];
     var x=false?'<span class="posts-x'+(phArm===path?' armed':'')+'" role="button" data-rmph="'+h(path)+'" data-rid="'+r.id+'" aria-label="Удалить фото">'+(phArm===path?'Удалить?':'✕')+'</span>':'';
-    return '<div class="posts-cell"><button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'')+(i===4&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>'+x+'</div>';
+    return '<div class="posts-cell"><button type="button" class="posts-ph" data-rid="'+r.id+'" data-open="'+i+'">'+(u?'<img src="'+h(u.url)+'" alt="" loading="lazy">':'<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;opacity:.5">📷</span>')+(i===4&&more>0?'<span class="posts-more">+'+more+'</span>':'')+'</button>'+x+'</div>';
   }).join('')+'</div>';
   if(mine)out+='<div class="oil-actions">'+(delArm===r.id?'<span class="oil-ask">Удалить?</span><button type="button" class="secondary oil-mini oil-yes" data-del="'+r.id+'">Да</button><button type="button" class="secondary oil-mini" data-nodel="1">Нет</button>':'<button type="button" class="secondary oil-mini oil-mini-del" data-del="'+r.id+'">Удалить</button>')+'</div>';
   return out+'</div>';
@@ -200,8 +242,13 @@ function openViewer(list,i){viewer.list=list||[];viewer.i=i||0;$('postsViewer').
 function closeViewer(){var v=$('postsViewer');v.classList.add('hidden');v.querySelector('img').removeAttribute('src')}
 function step(d){if(!viewer.list.length)return;viewer.i=(viewer.i+d+viewer.list.length)%viewer.list.length;showCur()}
 function showCur(){
-  var v=$('postsViewer'),u=urlCache[viewer.list[viewer.i]];
-  v.querySelector('img').src=u?u.url:'';
+  var v=$('postsViewer'),path=viewer.list[viewer.i],u=urlCache[path],img=v.querySelector('img');
+  if(u&&u.exp>Date.now())img.src=u.url;
+  else{
+    // ссылки нет или истекла — подписываем только это фото
+    img.removeAttribute('src');
+    signPaths([path]).then(function(){saveUrlCache();var n=urlCache[path];if(n&&viewer.list[viewer.i]===path&&!v.classList.contains('hidden'))img.src=n.url});
+  }
   v.querySelector('.pv-count').textContent=(viewer.i+1)+' / '+viewer.list.length;
   var many=viewer.list.length>1;v.querySelector('.pv-prev').style.display=many?'':'none';v.querySelector('.pv-next').style.display=many?'':'none';
 }
@@ -218,7 +265,9 @@ async function save(path,btn){
 
 /* ---------- камера: снимать подряд, каждое фото сразу в отчёт ---------- */
 var cam={stream:null,el:null,zoom:1,hwZoom:false,torch:false};
-var MAX_SIDE=2048,JPEG_Q=.85; // чётко и не тяжело (~500–700 КБ); было 1280/0.75 — мыльно, 2560/0.88 — долго грузилось
+var MAX_SIDE=1600,JPEG_Q=.7; // ~250–400 КБ на фото; было 2048/0.85 (~0,9 МБ). 1280/0.75 было мыльно, 2560/0.88 — долго грузилось
+// Фото удаляются через 3 дня: столько же браузеру разрешено держать их в кэше (раньше — 1 час).
+var CACHE_SECONDS='259200';
 // Миниатюра для ленты (~30 КБ) лежит рядом с фото: «…/имя_t.jpg». Полное фото грузится только при открытии.
 var THUMB_SIDE=420,THUMB_Q=.72;
 function thumbOf(path){return String(path).replace(/\.jpg$/,'_t.jpg')}
@@ -368,10 +417,10 @@ async function send(){
         var i=next++;
         var it=await prep(list[i]),blob=it.ready;
         var path=p.user_id+'/'+stamp0+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
-        var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+        var up=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:CACHE_SECONDS});
         if(up.error)throw up.error;
         out[i]=path;paths.push(path);
-        try{var tb=it.thumb||await resize(blob,THUMB_SIDE,THUMB_Q);await client().storage.from(BUCKET).upload(thumbOf(path),tb,{contentType:'image/jpeg',upsert:false});paths.push(thumbOf(path))}catch(e){}
+        try{var tb=it.thumb||await resize(blob,THUMB_SIDE,THUMB_Q);await client().storage.from(BUCKET).upload(thumbOf(path),tb,{contentType:'image/jpeg',upsert:false,cacheControl:CACHE_SECONDS});paths.push(thumbOf(path))}catch(e){}
         done++;btn.textContent='Отправляем '+done+' из '+list.length+'…';
       }
     }
