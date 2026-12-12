@@ -152,16 +152,17 @@ function start(){
   if(!loaded)load();
   var c=client();
   if(c&&!channel){
-    try{channel=c.channel('oil-entries').on('postgres_changes',{event:'*',schema:'public',table:'oil_entries'},scheduleLoad).subscribe()}catch(e){channel=null}
+    // After a reconnect Realtime may have missed changes: reload once (not on the first connect).
+    try{var joined=false;channel=c.channel('oil-entries').on('postgres_changes',{event:'*',schema:'public',table:'oil_entries'},scheduleLoad).on('system',{},function(m){if(!m||m.extension!=='postgres_changes'||m.status!=='ok')return;if(joined)scheduleLoad();joined=true}).subscribe()}catch(e){channel=null}
   }
-  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},300000);
+  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},900000);
 }
 function stop(){
   var c=client();
   if(channel&&c){try{c.removeChannel(channel)}catch(e){}}
   channel=null;clearInterval(pollTimer);pollTimer=null;entries=[];loaded=false;pushDone=false;
 }
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel&&(!window.bardahlWasAway||window.bardahlWasAway(120000)))load()});
 
 // Новая запись, которая ждёт меня: короткий сигнал и вибрация (без всплывающей надписи).
 function ping(){
