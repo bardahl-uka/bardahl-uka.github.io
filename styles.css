@@ -2444,3 +2444,9 @@ html body #ordersPage #leaderRecords details.leader-top-services .service-record
 html body #ordersPage #leaderRecords details.leader-top-services .service-record-meta,html body #ordersPage #leaderRecords details.leader-top-services .service-record-comment{color:#aeb4ba}
 html body #ordersPage #leaderRecords details.leader-records-area .record-pair{margin:0}
 html body #ordersPage #leaderRecords:empty{display:none!important}
+/* «Рекорды» и «Топ услуг» в одну строку; открытый — на всю ширину */
+html body #ordersPage #leaderStats .lr-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+html body #ordersPage #leaderStats .lr-pair>details.leader-top-services{margin:0!important;min-width:0}
+html body #ordersPage #leaderStats .lr-pair>details[open]{grid-column:1/-1;order:-1}
+html body #ordersPage #leaderStats .lr-pair>details>summary{min-height:44px!important;padding:8px 10px!important;font-size:14px!important;gap:6px!important;white-space:nowrap}
+html body #ordersPage #leaderStats .lr-pair>details>summary svg,html body #ordersPage #leaderStats .lr-pair>details>summary .bd-icon{width:20px!important;height:20px!important}
