@@ -2412,3 +2412,35 @@ html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #
   .tb-bar .tb-item::before{width:23px;height:23px}
   body.tb-on main,body.tb-on footer{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* рекорды руководителя — раскрывающийся блок как «Топ услуг» */
+/* leader: top services */
+html body #ordersPage #leaderRecords details.leader-top-services{margin:14px 0 0}
+html body #ordersPage #leaderRecords details.leader-top-services>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:9px 14px;border:1px solid #34383f;border-radius:12px;background:#15191f;color:#f6f6f6;font-size:15px;font-weight:800;list-style:none;cursor:pointer}
+html body #ordersPage #leaderRecords details.leader-top-services>summary::-webkit-details-marker{display:none}
+html body #ordersPage #leaderRecords details.leader-top-services>summary::after{content:"";width:9px;height:9px;margin-right:4px;border:solid #ffd21a;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}
+html body #ordersPage #leaderRecords details.leader-top-services[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+html body #ordersPage #leaderRecords details.leader-top-services .top-services-body{margin-top:8px;padding:10px 12px;border:1px solid #34383f;border-radius:12px;background:#15191f}
+html body #ordersPage #leaderRecords details.leader-top-services .top-services-periods{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+html body #ordersPage #leaderRecords details.leader-top-services .top-services-periods button{min-height:36px;margin:0;padding:6px;border-radius:9px;border:1px solid #454b52;background:#25282a;color:#f6f6f6;font-size:14px;font-weight:700}
+html body #ordersPage #leaderRecords details.leader-top-services .top-services-periods button[aria-pressed="true"]{background:#ffd21a;border-color:#ffd21a;color:#111}
+html body #ordersPage #leaderRecords details.leader-top-services .top-service-row{margin-top:9px;font-size:14px;color:#f6f6f6}
+html body #ordersPage #leaderRecords details.leader-top-services .top-service-row>div:first-child{display:flex;justify-content:space-between;gap:10px}
+html body #ordersPage #leaderRecords details.leader-top-services .top-service-track{height:6px;margin-top:5px;border-radius:9px;background:#343a3f;overflow:hidden}
+html body #ordersPage #leaderRecords details.leader-top-services .top-service-track i{display:block;height:100%;background:#ffd21a}
+html body #ordersPage #leaderRecords details.leader-top-services>summary{justify-content:flex-start}
+html body #ordersPage #leaderRecords details.leader-top-services>summary::after{margin-left:auto}
+/* leader top services: records of services typed in by masters */
+html body #ordersPage #leaderRecords details.leader-top-services button.top-service-toggle{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none!important;color:inherit;font:inherit;text-align:left;cursor:pointer}
+html body #ordersPage #leaderRecords details.leader-top-services button.top-service-toggle>div:first-child{display:flex;justify-content:space-between;gap:10px}
+html body #ordersPage #leaderRecords details.leader-top-services button.top-service-toggle>div:first-child>span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:9px;vertical-align:2px;border:solid #ffd21a;border-width:0 2px 2px 0;transform:rotate(45deg)}
+html body #ordersPage #leaderRecords details.leader-top-services button.top-service-toggle[aria-expanded="true"]>div:first-child>span::after{vertical-align:-1px;transform:rotate(225deg)}
+html body #ordersPage #leaderRecords details.leader-top-services .service-records{margin-top:8px;border-left:3px solid #ffd21a;padding-left:9px}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record{margin-top:6px;padding:8px 10px;border-radius:9px;background:#23282c;font-size:13px;line-height:1.45}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record>div{display:flex;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record>div>span:last-child:not(:first-child){flex:0 0 auto}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record-name{color:#ffd21a;font-weight:800}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record-car{font-weight:700}
+html body #ordersPage #leaderRecords details.leader-top-services .service-record-meta,html body #ordersPage #leaderRecords details.leader-top-services .service-record-comment{color:#aeb4ba}
+html body #ordersPage #leaderRecords details.leader-records-area .record-pair{margin:0}
+html body #ordersPage #leaderRecords:empty{display:none!important}
