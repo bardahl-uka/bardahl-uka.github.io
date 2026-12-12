@@ -7,6 +7,12 @@ const MANAGER="Менеджер", LEADER="Руководитель", SERVICES=["
 let queueBranch=1,statsBranch='all',queueLoadVersion=0;
 let db=null,me="",role="",isManager=false,isLeader=false,isAdmin=false,profile=null,snapshot=null,selectedServices=[],positionEditorOpen=false;
 const $=id=>document.getElementById(id);
+// How long the app was in the background before it came back (other modules use it too),
+// so that a quick switch to another app and back does not reload everything from the database.
+let pageHiddenAt=document.hidden?Date.now():0,lastAwayMs=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pageHiddenAt=Date.now();else{lastAwayMs=pageHiddenAt?Date.now()-pageHiddenAt:0;pageHiddenAt=0}});
+window.bardahlWasAway=ms=>lastAwayMs>=ms;
+const AWAY_RELOAD=120000;
 function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function connect(){if(!window.supabase){$("notice").textContent="Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.";$("notice").classList.remove("hidden");$("loginCard").classList.remove("hidden");return false}if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return true}
@@ -96,21 +102,24 @@ function startLiveSync(){
  const channel=db.channel('bardahl-live-'+now);
  for(const [table,kind] of Object.entries(LIVE_TABLES)){
   if(kind==='orders'&&isManager)continue;
-  channel.on('postgres_changes',{event:'*',schema:'public',table},()=>requestLiveSync(kind==='queue',kind==='orders'));
+  // A changed order arrives with the event itself, so the list is updated without reloading it.
+  channel.on('postgres_changes',{event:'*',schema:'public',table},kind==='orders'?applyOrderChange:p=>{if(otherQueueBranch(table,p))return;requestLiveSync(true,false)});
  }
  // The server confirms the database subscription separately, also after every reconnect.
  channel.on('system',{},message=>{
   if(liveSync!==s||message?.extension!=='postgres_changes')return;
   s.ready=message.status==='ok';
-  if(s.ready)requestLiveSync(true,true);
+  if(s.ready){clearTimeout(s.resume);s.resume=null;requestLiveSync(true,true)}
  });
  s.channel=channel;
  channel.subscribe(status=>{if(status!=='SUBSCRIBED')s.ready=false});
  s.timer=setInterval(liveTick,5000);
 }
+// A change in another branch's queue does not concern the queue on screen.
+function otherQueueBranch(table,p){const r=(p&&p.new&&Object.keys(p.new).length?p.new:p&&p.old)||{},b=table==='queue_state'?r.id:r.branch_id;return b!=null&&Number(b)!==Number(queueBranch)}
 function stopLiveSync(){
  const s=liveSync;if(!s)return;liveSync=null;
- clearInterval(s.timer);clearTimeout(s.debounce);
+ clearInterval(s.timer);clearTimeout(s.debounce);clearTimeout(s.resume);
  db.removeChannel(s.channel);
 }
 function liveTick(){
@@ -119,12 +128,12 @@ function liveTick(){
  const queue=now-s.queueAt>=QUEUE_REFRESH[slot],orders=now-s.ordersAt>=ORDERS_REFRESH[slot];
  if(queue||orders||s.queue||s.orders)requestLiveSync(queue,orders);
 }
-// Several changes arriving together (for example a daily reset) cause a single reload.
+// Several changes arriving together (one queue action changes three tables) cause a single reload.
 function requestLiveSync(queue=false,orders=false){
  const s=liveSync;if(!s)return;
  s.queue=s.queue||queue;s.orders=s.orders||(orders&&!isManager);
  if(document.hidden||s.debounce)return;
- s.debounce=setTimeout(()=>{s.debounce=null;runLiveSync(s)},300);
+ s.debounce=setTimeout(()=>{s.debounce=null;runLiveSync(s)},1200);
 }
 async function runLiveSync(s){
  if(liveSync!==s||s.busy||!me||document.hidden||!(s.queue||s.orders))return;
@@ -135,6 +144,9 @@ async function runLiveSync(s){
    s.accessAt=Date.now();
    const fresh=await getProfile();
    if(fresh.user_id!==profile.user_id||fresh.is_active===false)throw new Error('Доступ к аккаунту отозван');
+   // Queue branch changed on another device: check the branch again on the next queue load.
+   const qb=Number(fresh.role==='manager'?fresh.branch_id:(fresh.queue_branch_id||fresh.branch_id));
+   if(qb&&qb!==queueBranch)ensuredFor='';
   }
   if(liveSync!==s)return;
   if(queue){s.queueAt=Date.now();await loadAll()}
@@ -150,16 +162,27 @@ async function runLiveSync(s){
   if(liveSync===s&&(s.queue||s.orders))requestLiveSync();
  }
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestLiveSync(true,true)});
+// Back after a quick look at another app: Realtime kept the data fresh, nothing to reload.
+// Back after a longer break: reload once. The connection usually reconnects first and asks for
+// the reload itself, so wait a moment for it instead of loading everything twice.
+document.addEventListener('visibilitychange',()=>{
+ const s=liveSync;if(document.hidden||!s)return;
+ if(s.ready&&!bardahlWasAway(AWAY_RELOAD))return;
+ clearTimeout(s.resume);s.resume=setTimeout(()=>{s.resume=null;requestLiveSync(true,true)},2500);
+});
 // Имя, фамилия, почта, роль и филиал, изменённые в «Аккаунтах», подхватываются без повторного входа.
 let identityBusy=false;
 async function syncProfileIdentity(){if(identityBusy||!db||!profile||!profile.user_id)return;identityBusy=true;try{const r=await db.from('user_profiles').select('display_name,email,role,branch_id,is_active,deleted_at').eq('user_id',profile.user_id).maybeSingle();if(r.error||!r.data)return;const n=r.data;if(n.is_active===false||n.deleted_at||n.role!==profile.role||Number(n.branch_id)!==Number(profile.branch_id)){location.reload();return}if(n.email&&n.email!==profile.email)profile.email=n.email;if(n.display_name&&n.display_name!==profile.display_name){profile.display_name=n.display_name;me=n.display_name;try{toast('Ваше имя обновлено: '+n.display_name)}catch(e){}requestLiveSync(true,true)}}catch(e){}finally{identityBusy=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncProfileIdentity()});
-setInterval(()=>{if(!document.hidden)syncProfileIdentity()},120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bardahlWasAway(AWAY_RELOAD))syncProfileIdentity()});
+setInterval(()=>{if(!document.hidden)syncProfileIdentity()},600000);
 window.addEventListener('online',()=>requestLiveSync(true,true));
+// The daily queue reset (work day starts at 20:30 Almaty time, UTC+5) is needed once per work day,
+// not on every reload: every queue action on the server runs the same reset check anyway.
+let ensuredFor='';
+function queueWorkDate(){return new Date(Date.now()+5*3600000-(20*3600000+30*60000)).toISOString().slice(0,10)}
 async function loadAll(retriedAfterRefresh=false){
  if(!db||!me)return;const actor=me,branch=queueBranch,version=++queueLoadVersion;
- try{if(!isLeader){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);setTimeout(()=>requestLiveSync(true,true),0);return}}const results=await Promise.all([
+ try{const ensureKey=actor+'|'+branch+'|'+queueWorkDate();if(!isLeader&&ensuredFor!==ensureKey){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);setTimeout(()=>requestLiveSync(true,true),0);return}ensuredFor=ensureKey}const results=await Promise.all([
   db.from('queue_state').select('*').eq('id',branch).single(),
   db.from('queue_members').select('*').eq('branch_id',branch).order('position',{ascending:true,nullsFirst:false}),
   db.from('queue_service_log').select('*').eq('branch_id',branch).order('created_at',{ascending:false}).limit(500)
@@ -440,20 +463,49 @@ function addSelectedCatalogWork(){
 }
 $('toggleWorkCatalog').addEventListener('click',()=>{const panel=$('workCatalogPanel');panel.classList.toggle('hidden');$('toggleWorkCatalog').textContent=panel.classList.contains('hidden')?'Услуги+':'− Скрыть список услуг'});
 $('addCatalogWork').addEventListener('click',addSelectedCatalogWork);
-let orderLoadVersion=0;
+let orderLoadVersion=0,ordersLoading=0,pendingOrderChanges=[];
+function mapWorkOrder(o){return {id:o.id,userId:o.user_id,car:o.car||'',master:o.master_name||'',branchId:o.branch_id||1,date:o.order_date||'',items:Array.isArray(o.items)?o.items:[],total:Number(o.total)||0,comment:o.comment||'',createdAt:o.created_at}}
+function drawOrdersIfChanged(){const renderKey=role+'|'+profile.user_id+'|'+workToday()+'|'+JSON.stringify(workOrders);if(renderKey===lastOrdersRenderKey)return;lastOrdersRenderKey=renderKey;drawWorkReport();drawWorkOrders()}
 async function loadWorkOrders(){
  if(!db)return;
- const version=++orderLoadVersion,actor=me,actorRole=role,branch=statsBranch,rows=[],pageSize=500;
- for(let from=0;;from+=pageSize){
+ const version=++orderLoadVersion,actor=me,actorRole=role,branch=statsBranch,rows=[];
+ // The leader reads all orders: bigger pages mean fewer requests. If the server serves
+ // at most 500 rows per request, continue with pages of 500.
+ let pageSize=actorRole==='leader'?1000:500;
+ ordersLoading++;
+ try{
+ for(let from=0;;){
    let query=db.from('work_orders').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+pageSize-1);
    if(actorRole==='master')query=query.eq('user_id',profile.user_id);else if(actorRole!=='leader')query=query.eq('master_name','__no_user__');
    const r=await query;if(r.error)throw r.error;
    if(version!==orderLoadVersion||me!==actor||role!==actorRole||statsBranch!==branch)return;
-   const batch=r.data||[];rows.push(...batch);if(batch.length<pageSize)break;
+   const batch=r.data||[];rows.push(...batch);from+=batch.length;
+   if(batch.length===pageSize)continue;
+   if(pageSize===1000&&batch.length===500){pageSize=500;continue}
+   break;
  }
- workOrders=rows.map(o=>({id:o.id,userId:o.user_id,car:o.car||'',master:o.master_name||'',branchId:o.branch_id||1,date:o.order_date||'',items:Array.isArray(o.items)?o.items:[],total:Number(o.total)||0,comment:o.comment||'',createdAt:o.created_at}));
- const renderKey=actorRole+'|'+profile.user_id+'|'+workToday()+'|'+JSON.stringify(workOrders);if(renderKey===lastOrdersRenderKey)return;lastOrdersRenderKey=renderKey;
- drawWorkReport();drawWorkOrders();
+ }finally{ordersLoading--}
+ workOrders=rows.map(mapWorkOrder);
+ // Changes that arrived while loading: apply them on top of the loaded list.
+ if(!ordersLoading){const later=pendingOrderChanges;pendingOrderChanges=[];later.forEach(p=>applyOrderChange(p,true))}
+ drawOrdersIfChanged();
+}
+// Realtime: apply one changed order to the list in place of reloading every order.
+function applyOrderChange(p,quiet){
+ const s=liveSync;if(!s||isManager||!profile)return;
+ if(role!=='master'&&role!=='leader')return;
+ const row=p&&p.new&&p.new.id?p.new:null,oldId=p&&p.old&&p.old.id;
+ if(p&&p.eventType==='DELETE'?!oldId:!row)return requestLiveSync(false,true);
+ // A full load is running and its result may miss this change: apply it when the load ends.
+ if(ordersLoading){pendingOrderChanges.push(p);return}
+ if(p.eventType==='DELETE')workOrders=workOrders.filter(o=>o.id!==oldId);
+ else{
+  if(role==='master'&&row.user_id!==profile.user_id)return;
+  const o=mapWorkOrder(row),i=workOrders.findIndex(x=>x.id===o.id);
+  if(i>=0)workOrders[i]=o;else workOrders.push(o);
+  workOrders.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))||String(b.id).localeCompare(String(a.id)));
+ }
+ if(!quiet)drawOrdersIfChanged();
 }
 let savingOrder=false;
 async function saveWorkOrder(){refreshWorkDayIfNeeded();if(savingOrder)return;savingOrder=true;$('saveOrder').disabled=true;try{if(isManager||isLeader)return toast('Нет доступа к оформлению заказов');const car=$('orderCar').value.trim();if(!car||!workCart.length)return toast('Укажите автомобиль и добавьте хотя бы одну услугу');if(workCart.some(x=>!String(x.name||'').trim()||!Number.isFinite(Number(x.price))||Number(x.price)<=0))return toast('Укажите название и стоимость каждой услуги');if(!db)return toast('Нет соединения с общей базой');const selectedWorkDate=editingOrderId?$('orderDate').value:($('reportDate').value||workToday());if(!/^\d{4}-\d{2}-\d{2}$/.test(selectedWorkDate)||!Number.isFinite(Date.parse(selectedWorkDate+'T12:00:00'))||new Date(selectedWorkDate+'T12:00:00').toISOString().slice(0,10)!==selectedWorkDate||selectedWorkDate>workToday())return toast('Выберите корректную дату работ, не позднее сегодняшней');const payload={car,master_name:(isLeader?$('orderMaster').value:me)||null,queue_service:null,order_date:selectedWorkDate,items:workCart.map(x=>({name:x.name,price:Number(x.price),...(x.quantity?{quantity:Number(x.quantity)}:{}),...(x.isCustomSto?{isCustomSto:true}:{})})),total:workCart.reduce((a,x)=>a+Number(x.price||0),0),updated_at:new Date().toISOString()};if(!editingOrderId){payload.branch_id=queueBranch;payload.comment=$('workComment').value.trim();}let r;if(editingOrderId){const original=workOrders.find(o=>o.id===editingOrderId);if(!canModifyWorkOrder(original))return toast('12 часов истекли или заказ принадлежит другому мастеру');r=await db.from('work_orders').update(payload).eq('id',editingOrderId).eq('user_id',profile.user_id).gte('created_at',new Date(Date.now()-WORK_EDIT_WINDOW_MS).toISOString());}else r=await db.from('work_orders').insert(payload);if(r.error)return toast('Ошибка сохранения заказа: '+r.error.message);editingOrderId=null;workCart=[];$('workComment').value='';$('workComment').classList.remove('hidden');$('savedComment').classList.add('hidden');$('orderCar').value='';$('orderMaster').value='';$('orderDate').value=workToday();resetWorkChecklist();$('workCatalogPanel').classList.add('hidden');$('toggleWorkCatalog').textContent='Услуги+';$('saveOrder').textContent='Сохранить заказ';$('cancelEdit').classList.add('hidden');drawWorkCart();saveContinuity();toast('Заказ сохранён');try{await loadWorkOrders()}catch(e){toast('Заказ сохранён, но список не обновлён: '+e.message)}}catch(e){toast('Не удалось сохранить или обновить заказ: '+e.message)}finally{savingOrder=false;$('saveOrder').disabled=false}}

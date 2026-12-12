@@ -138,11 +138,12 @@ async function signAll(){
 function start(){
   if(!loaded)load();
   var c=client();
-  if(c&&!channel){try{channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).subscribe()}catch(e){channel=null}}
-  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},300000);
+  // After a reconnect Realtime may have missed changes: reload once (not on the first connect).
+  if(c&&!channel){try{var joined=false;channel=c.channel('post-reports').on('postgres_changes',{event:'*',schema:'public',table:'post_reports'},function(){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}).on('system',{},function(m){if(!m||m.extension!=='postgres_changes'||m.status!=='ok')return;if(joined){clearTimeout(reloadTimer);reloadTimer=setTimeout(load,500)}joined=true}).subscribe()}catch(e){channel=null}}
+  if(!pollTimer)pollTimer=setInterval(function(){if(document.visibilityState==='visible')load()},900000);
 }
 function stop(){closeCamera&&cam.stream&&closeCamera();var c=client();if(channel&&c){try{c.removeChannel(channel)}catch(e){}}channel=null;clearInterval(pollTimer);pollTimer=null;rows=[];loaded=false;picked=[];urlCache={};urlCacheKey='';noThumb={}}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel)load()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&channel&&(!window.bardahlWasAway||window.bardahlWasAway(120000)))load()});
 
 /* Счётчик на вкладке: новые отчёты для тех, кто смотрит (руководитель, владелец). */
 function paintBadge(){
