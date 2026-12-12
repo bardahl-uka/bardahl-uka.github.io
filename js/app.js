@@ -180,15 +180,28 @@ window.addEventListener('online',()=>requestLiveSync(true,true));
 // not on every reload: every queue action on the server runs the same reset check anyway.
 let ensuredFor='';
 function queueWorkDate(){return new Date(Date.now()+5*3600000-(20*3600000+30*60000)).toISOString().slice(0,10)}
-async function loadAll(retriedAfterRefresh=false){
- if(!db||!me)return;const actor=me,branch=queueBranch,version=++queueLoadVersion;
- try{const ensureKey=actor+'|'+branch+'|'+queueWorkDate();if(!isLeader&&ensuredFor!==ensureKey){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);setTimeout(()=>requestLiveSync(true,true),0);return}ensuredFor=ensureKey}const results=await Promise.all([
+// The queue in one request (database function queue_snapshot). Until that function exists
+// in the database, the three separate requests are used, as before.
+let queueSnapshotRpc=true;
+async function loadQueueSnapshot(branch){
+ if(queueSnapshotRpc){
+  const r=await db.rpc('queue_snapshot',{p_branch:branch});
+  if(!r.error){const d=r.data||{};if(!d.state)throw new Error('Очередь филиала недоступна');return {state:d.state,members:d.members||[],services:d.services||[]}}
+  if(r.error.code!=='PGRST202'&&r.error.code!=='42883')throw r.error;
+  queueSnapshotRpc=false;
+ }
+ const results=await Promise.all([
   db.from('queue_state').select('*').eq('id',branch).single(),
   db.from('queue_members').select('*').eq('branch_id',branch).order('position',{ascending:true,nullsFirst:false}),
   db.from('queue_service_log').select('*').eq('branch_id',branch).order('created_at',{ascending:false}).limit(500)
  ]);for(const r of results)if(r.error)throw r.error;
+ return {state:results[0].data,members:results[1].data,services:results[2].data};
+}
+async function loadAll(retriedAfterRefresh=false){
+ if(!db||!me)return;const actor=me,branch=queueBranch,version=++queueLoadVersion;
+ try{const ensureKey=actor+'|'+branch+'|'+queueWorkDate();if(!isLeader&&ensuredFor!==ensureKey){const reset=await db.rpc('ensure_daily_reset');if(reset.error)throw reset.error;if(reset.data?.branch_id&&Number(reset.data.branch_id)!==branch){profile.queue_branch_id=Number(reset.data.branch_id);queueBranch=Number(reset.data.branch_id);statsBranch=String(queueBranch);snapshot=null;setupBranchControls(profile);setTimeout(()=>requestLiveSync(true,true),0);return}ensuredFor=ensureKey}const next=await loadQueueSnapshot(branch);
  if(me!==actor||queueBranch!==branch||version!==queueLoadVersion)return;
- snapshot={state:results[0].data,members:results[1].data,services:results[2].data};render();
+ snapshot=next;render();
  }catch(e){if(me!==actor||queueBranch!==branch||version!==queueLoadVersion)return;if(!retriedAfterRefresh&&isExpiredJwtError(e)&&await refreshExpiredSession()){if(me===actor&&queueBranch===branch)await loadAll(true);return}toast('Ошибка загрузки: '+e.message)}
 }
 function panelHtml(m,round){
