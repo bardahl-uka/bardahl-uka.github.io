@@ -2450,3 +2450,9 @@ html body #ordersPage #leaderStats .lr-pair>details.leader-top-services{margin:0
 html body #ordersPage #leaderStats .lr-pair>details[open]{grid-column:1/-1;order:-1}
 html body #ordersPage #leaderStats .lr-pair>details>summary{min-height:44px!important;padding:8px 10px!important;font-size:14px!important;gap:6px!important;white-space:nowrap}
 html body #ordersPage #leaderStats .lr-pair>details>summary svg,html body #ordersPage #leaderStats .lr-pair>details>summary .bd-icon{width:20px!important;height:20px!important}
+
+/* Password eye toggle */
+.pw-wrap{position:relative;display:block}
+.pw-wrap>input{width:100%;padding-right:52px!important}
+.pw-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:42px;height:42px;min-height:0!important;padding:0!important;margin:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5a5f66!important;cursor:pointer}
+.pw-eye:active{color:#7a8088!important}
