@@ -277,7 +277,7 @@ async function removeMasterFromQueue(name,button){
 }
 async function resetCircles(){if(!isManager&&!isAdmin)return toast('Сброс доступен только менеджеру или администратору');if(!confirm('Сбросить отметки кругов и начать очередь заново? Мастера и их позиции сохранятся.'))return;const b=$('resetCirclesBtn');if(b){b.disabled=true;b.textContent='Сбрасываем…'}try{const r=await queueRpc('manager_reset_circles',{p_manager:me});if(r.error)throw r.error;selectedServices=[];await loadAll();toast('Очередь сброшена. Мастера и позиции сохранены.')}catch(e){toast('Не удалось сбросить очередь: '+(e.message||String(e)))}finally{if(b){b.disabled=false;b.textContent='Сбросить очередь'}}}
 async function leaveQueue(){if(!confirm('Выйти из очереди и освободить своё место?'))return;try{const r=await queueRpc('leave_queue',{p_name:me});if(r.error)throw r.error;toast('Вы вышли из очереди');selectedServices=[];positionEditorOpen=false;await loadAll()}catch(e){toast('Не удалось выйти: '+e.message)}}
-async function logout(){clearContinuityForCurrentUser();resetNewUiState();orderLoadVersion++;workCart=[];editingOrderId=null;leaderSelectedMaster=null;$('orderCar').value='';$('orderDate').value=workToday();$('saveOrder').textContent='Сохранить заказ';$('cancelEdit').classList.add('hidden');drawWorkCart();stopLiveSync();try{if(db)await db.auth.signOut()}catch(e){}me='';role='';isManager=false;isLeader=false;isAdmin=false;document.body.classList.remove('is-staff');document.body.classList.remove('is-manager');document.body.classList.remove('is-admin');document.body.classList.remove('is-leader');adminAccounts=[];profile=null;snapshot=null;workOrders=[];selectedServices=[];positionEditorOpen=false;$("app").classList.add('hidden');$("passwordChangeCard").classList.add('hidden');$("loginCard").classList.remove('hidden');$("loginEmail").value='';$("loginPassword").value='';}
+async function logout(){clearContinuityForCurrentUser();resetNewUiState();orderLoadVersion++;workCart=[];editingOrderId=null;leaderSelectedMaster=null;$('orderCar').value='';$('orderDate').value=workToday();$('saveOrder').textContent='Сохранить заказ';$('cancelEdit').classList.add('hidden');drawWorkCart();stopLiveSync();woCache=null;try{Object.keys(localStorage).filter(k=>k.indexOf('bardahl-wo-cache-')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}try{if(db)await db.auth.signOut()}catch(e){}me='';role='';isManager=false;isLeader=false;isAdmin=false;document.body.classList.remove('is-staff');document.body.classList.remove('is-manager');document.body.classList.remove('is-admin');document.body.classList.remove('is-leader');adminAccounts=[];profile=null;snapshot=null;workOrders=[];selectedServices=[];positionEditorOpen=false;$("app").classList.add('hidden');$("passwordChangeCard").classList.add('hidden');$("loginCard").classList.remove('hidden');$("loginEmail").value='';$("loginPassword").value='';}
 $("loginBtn").addEventListener('click',login);$("changePasswordBtn").addEventListener('click',changeFirstPassword);$("loginPassword").addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('boxSelect').addEventListener('change',render);$("joinBtn").addEventListener('click',joinQueue);$("leaveBtn").addEventListener('click',leaveQueue);$("headerLogoutBtn").addEventListener('click',()=>{if(confirm('Выйти из аккаунта?'))logout()});$("resetCirclesBtn").addEventListener('click',resetCircles);$("queue").addEventListener('click',e=>{const b=e.target.closest('button[data-action="remove-service"]');if(b){removeServiceLog(b.dataset.logId,b);return}const rm=e.target.closest('button[data-action="remove-master"]');if(rm)removeMasterFromQueue(rm.dataset.master,rm)});
 $("myPanel").addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b&&b.dataset.action==='toggle-service'){toggleService(b.dataset.service);return}if(e.target.closest('#saveServicesBtn'))saveServices()});// Shared cloud order book — stored in the same Supabase project as the queue.
 // WORK_CATALOG (прайс услуг) находится в index.html
@@ -479,24 +479,54 @@ $('addCatalogWork').addEventListener('click',addSelectedCatalogWork);
 let orderLoadVersion=0,ordersLoading=0,pendingOrderChanges=[];
 function mapWorkOrder(o){return {id:o.id,userId:o.user_id,car:o.car||'',master:o.master_name||'',branchId:o.branch_id||1,date:o.order_date||'',items:Array.isArray(o.items)?o.items:[],total:Number(o.total)||0,comment:o.comment||'',createdAt:o.created_at}}
 function drawOrdersIfChanged(){const renderKey=role+'|'+profile.user_id+'|'+workToday()+'|'+JSON.stringify(workOrders);if(renderKey===lastOrdersRenderKey)return;lastOrdersRenderKey=renderKey;drawWorkReport();drawWorkOrders()}
+// Заказы: первый раз — полная загрузка, дальше — только изменённые с прошлого раза (по updated_at,
+// который ставит сервер) + сверка «сколько заказов и какие id» одним маленьким запросом (work_orders_sync_check).
+// Не сошлось (удалили заказ, другой формат, ошибка) — обычная полная загрузка. Кэш — в памяти и в localStorage.
+let woCache=null;
+function woCacheKey(uid,r){return 'bardahl-wo-cache-v1-'+uid+'-'+r}
+function woSortRows(rows){return rows.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(b.id).localeCompare(String(a.id)))}
+function woMaxUpdated(rows){let m='';for(const r of rows){const t=r.updated_at||r.created_at||'';if(t>m)m=t}return m}
+async function woHash(ids){const txt=ids.slice().sort().join(',');const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function woLoadCache(uid,r){if(woCache&&woCache.uid===uid&&woCache.role===r)return woCache;try{const j=JSON.parse(localStorage.getItem(woCacheKey(uid,r))||'null');if(j&&j.v===1&&Array.isArray(j.rows)&&j.syncAt){woCache={uid,role:r,rows:j.rows,syncAt:j.syncAt};return woCache}}catch(e){}return null}
+function woSaveCache(uid,r,rows){woCache={uid,role:r,rows,syncAt:woMaxUpdated(rows)};try{localStorage.setItem(woCacheKey(uid,r),JSON.stringify({v:1,syncAt:woCache.syncAt,rows}))}catch(e){try{localStorage.removeItem(woCacheKey(uid,r))}catch(_){}}}
+async function woFetchAll(actorRole,since){
+ const rows=[];let pageSize=actorRole==='leader'?1000:500;
+ for(let from=0;;){
+  let query=db.from('work_orders').select('*');
+  if(since)query=query.gt('updated_at',since);
+  query=query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+pageSize-1);
+  if(actorRole==='master')query=query.eq('user_id',profile.user_id);else if(actorRole!=='leader')query=query.eq('master_name','__no_user__');
+  const r=await query;if(r.error)throw r.error;
+  const batch=r.data||[];rows.push(...batch);from+=batch.length;
+  if(batch.length===pageSize)continue;
+  if(pageSize===1000&&batch.length===500){pageSize=500;continue}
+  break;
+ }
+ return rows;
+}
+async function woIncremental(actorRole,cache){
+ // 2 минуты запаса: заказ, сохранённый чуть раньше, но видимый позже, не потеряется.
+ const since=new Date(new Date(cache.syncAt).getTime()-120000).toISOString();
+ const [changed,chk]=await Promise.all([woFetchAll(actorRole,since),db.rpc('work_orders_sync_check',{p_user:actorRole==='master'?profile.user_id:null})]);
+ if(chk.error||!chk.data)return null;
+ const byId=new Map(cache.rows.map(x=>[x.id,x]));for(const x of changed)byId.set(x.id,x);
+ const rows=[...byId.values()];
+ const info=Array.isArray(chk.data)?chk.data[0]:chk.data;
+ if(!info||Number(info.n)!==rows.length||String(info.h)!==await woHash(rows.map(x=>x.id)))return null;
+ return woSortRows(rows);
+}
 async function loadWorkOrders(){
  if(!db)return;
- const version=++orderLoadVersion,actor=me,actorRole=role,branch=statsBranch,rows=[];
- // The leader reads all orders: bigger pages mean fewer requests. If the server serves
- // at most 500 rows per request, continue with pages of 500.
- let pageSize=actorRole==='leader'?1000:500;
+ const version=++orderLoadVersion,actor=me,actorRole=role,branch=statsBranch,uid=profile&&profile.user_id;
+ if(actorRole!=='master'&&actorRole!=='leader'){workOrders=[];drawOrdersIfChanged();return}
+ let rows=null;
  ordersLoading++;
  try{
- for(let from=0;;){
-   let query=db.from('work_orders').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+pageSize-1);
-   if(actorRole==='master')query=query.eq('user_id',profile.user_id);else if(actorRole!=='leader')query=query.eq('master_name','__no_user__');
-   const r=await query;if(r.error)throw r.error;
-   if(version!==orderLoadVersion||me!==actor||role!==actorRole||statsBranch!==branch)return;
-   const batch=r.data||[];rows.push(...batch);from+=batch.length;
-   if(batch.length===pageSize)continue;
-   if(pageSize===1000&&batch.length===500){pageSize=500;continue}
-   break;
- }
+  const cache=woLoadCache(uid,actorRole);
+  if(cache&&window.crypto&&crypto.subtle){try{rows=await woIncremental(actorRole,cache)}catch(e){rows=null}}
+  if(version!==orderLoadVersion||me!==actor||role!==actorRole||statsBranch!==branch)return;
+  if(!rows){rows=await woFetchAll(actorRole,null);if(version!==orderLoadVersion||me!==actor||role!==actorRole||statsBranch!==branch)return}
+  woSaveCache(uid,actorRole,rows);
  }finally{ordersLoading--}
  workOrders=rows.map(mapWorkOrder);
  // Changes that arrived while loading: apply them on top of the loaded list.
