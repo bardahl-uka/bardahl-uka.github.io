@@ -2457,5 +2457,31 @@ html body #ordersPage #leaderStats .lr-pair>details>summary svg,html body #order
 .pw-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:42px;height:42px;min-height:0!important;padding:0!important;margin:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5a5f66!important;cursor:pointer}
 .pw-eye:active{color:#7a8088!important}
 
+/* Queue: "Авто" — cars per master today, first column (pilot: Manuylov only).
+   Existing queue CSS is keyed to column numbers (and some rules use :has(#id)), so with the extra
+   column (.has-cars) widths and sticky columns are restated with a stronger selector. */
+.q-cars-cell{text-align:center;vertical-align:middle}
+.q-cars-num{font-size:22px;font-weight:900;color:#ffd21a;line-height:1}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th,#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td{width:auto!important;min-width:0!important;max-width:none!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(n+4):nth-child(-n+8){padding:2px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(2),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(2),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(3),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(3){text-align:center!important}
+@media (width<=700px){
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars{width:788px!important;min-width:788px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(1){width:56px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(2){width:51px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(3){width:39px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(1),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(1){position:sticky!important;left:0!important;box-shadow:none!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(2),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(2){position:sticky!important;left:56px!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(3),#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(3){position:static!important;left:auto!important;box-shadow:none!important;background:transparent!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(3):before,#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars td:nth-child(3):before{content:none!important;display:none!important}
+}
+@media (width>=701px){
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(1){width:5%!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(2){width:10%!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(3){width:6%!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th:nth-child(n+4):nth-child(-n+8){width:14.2%!important}
+#queueTableCard #queueTbl#queueTbl#queueTbl.has-cars th#queueActionHead{width:8%!important}
+}
+
 /* Footer text right above the bottom tab bar (phone, masters/leader) */
 html body.tb-on:not(.kb-open)>footer{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}
