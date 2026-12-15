@@ -2487,4 +2487,4 @@ html body #ordersPage #leaderStats .lr-pair>details>summary svg,html body #order
 html body.tb-on:not(.kb-open)>footer{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}
 
 /* Work order comment: one line like other fields, grows while typing */
-#ordersPage textarea#workComment{min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.35;padding:11px 12px;box-sizing:border-box}
+#ordersPage textarea#workComment{margin-top:12px;min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.35;padding:11px 12px;box-sizing:border-box}
