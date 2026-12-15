@@ -28,3 +28,13 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+/* «Топ услуг» и «Мои рекорды» у мастера — в одну строку (как у руководителя); открытый — на всю ширину сверху. */
+(function(){
+  function init(){
+    var box=document.getElementById('masterReportControls');if(!box||box.querySelector('.master-lr-pair'))return;
+    var top=box.querySelector('details.master-top-services'),rec=[].slice.call(box.querySelectorAll('details.master-records-area')).filter(function(d){return !d.classList.contains('master-top-services')})[0];
+    if(!top||!rec)return;
+    var pair=document.createElement('div');pair.className='master-lr-pair';top.parentNode.insertBefore(pair,top);pair.appendChild(top);pair.appendChild(rec);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

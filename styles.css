@@ -2545,3 +2545,12 @@ html body #ordersPage #leaderControls>.small{grid-row:3!important}
 html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #leaderControls #leaderDate{background:#15191f!important;border:1px solid #34383f!important;height:44px!important;min-height:44px!important;padding-top:0!important;padding-bottom:0!important}
 /* Master report date: no yellow focus frame when the date picker opens */
 html body #ordersPage #masterReportControls .report-date-button-wrap:focus-within,html body #ordersPage #masterReportControls .report-date-button-wrap #reportDate:focus{outline:none!important;box-shadow:none!important}
+/* Master: «Топ услуг» + «Мои рекорды» in one row; the opened one goes full width on top */
+html body #ordersPage #masterReportControls .master-lr-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
+html body #ordersPage #masterReportControls .master-lr-pair>details{margin:0!important;min-width:0}
+html body #ordersPage #masterReportControls .master-lr-pair>details[open]{grid-column:1/-1;order:-1}
+html body #ordersPage #masterReportControls .master-lr-pair>details>summary{min-height:44px!important;padding:8px 10px!important;font-size:14px!important;gap:6px!important;white-space:nowrap}
+html body #ordersPage #masterReportControls .master-lr-pair>details>summary svg,html body #ordersPage #masterReportControls .master-lr-pair>details>summary .bd-icon{width:20px!important;height:20px!important}
+html body #ordersPage #masterReportControls .master-lr-pair>details>summary{font-size:13.5px!important;padding:8px 8px 8px 10px!important}
+html body #ordersPage #masterReportControls .master-lr-pair>details>summary .records-chevron{transform:rotate(45deg) translateY(-3px) scale(.75)!important;margin-left:auto!important}
+html body #ordersPage #masterReportControls .master-lr-pair>details[open]>summary .records-chevron{transform:rotate(225deg) translateY(-3px) scale(.75)!important}
