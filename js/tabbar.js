@@ -31,8 +31,8 @@ function render(){
   // только мастера и руководитель (у админа боковое меню, у менеджеров и бухгалтера свой экран)
   var on=phone()&&!!app&&!app.classList.contains('hidden')&&!bc.contains('adm-on')&&!bc.contains('is-admin')&&!bc.contains('is-manager')&&!bc.contains('is-accountant')&&ts.length>=2;
   setCls('tb-on',on);
-  // пилот: меню-«капсула» как в Instagram — пока только Мануйлов
-  var ig=false;try{ig=on&&typeof profile!=='undefined'&&profile&&profile.user_id==='c251937e-f168-4492-8e2c-124ce4fd10af'}catch(e){}
+  // меню-«капсула» как в Instagram — у всех, у кого нижнее меню (мастера и руководитель), с 15.12.2026
+  var ig=on;
   setCls('tb-ig',ig);
   if(!on){if(bar)bar.style.display='none';closeMore();return}
   var list=ts.map(info),main=list.length>MAX?list.slice(0,MAX-1):list,rest=list.length>MAX?list.slice(MAX-1):[];
