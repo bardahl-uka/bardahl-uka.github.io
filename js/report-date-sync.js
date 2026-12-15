@@ -16,3 +16,15 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else init();
 })();
+/* Дата у руководителя/админа (#leaderDate): показываем как 15.12.2026 поверх обычного поля выбора даты. */
+(function(){
+  function fmt(v){var p=(v||'').split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:'Выбрать дату'}
+  function init(){
+    var inp=document.getElementById('leaderDate');if(!inp||inp.dataset.fmt)return;inp.dataset.fmt='1';
+    var wrap=document.createElement('div');wrap.className='ld-wrap';inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+    var out=document.createElement('span');out.className='ld-display';out.setAttribute('aria-hidden','true');wrap.appendChild(out);
+    function upd(){var t=fmt(inp.value);if(out.textContent!==t)out.textContent=t}
+    inp.addEventListener('change',upd);inp.addEventListener('input',upd);inp.addEventListener('blur',upd);document.addEventListener('visibilitychange',upd);upd();setTimeout(upd,500);setTimeout(upd,2000);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

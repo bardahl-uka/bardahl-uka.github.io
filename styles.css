@@ -2530,3 +2530,9 @@ html body #ordersPage .leader-stats-branch>label,html body #ordersPage #leaderCo
 html body #ordersPage #leaderStatsBranch,html body #ordersPage #leaderControls>#leaderDate{font-size:16px!important;font-weight:600!important;text-align:center!important;text-align-last:center!important}
 html body #ordersPage #leaderStatsBranch{padding-left:20px!important;padding-right:20px!important}
 html body #ordersPage #leaderControls>#leaderDate::-webkit-date-and-time-value{text-align:center!important}
+/* Leader date shown as dd.mm.yyyy over the native date field */
+#ordersPage #leaderControls .ld-wrap{position:relative}
+html body #ordersPage #leaderControls .ld-wrap>#leaderDate{color:transparent!important;-webkit-text-fill-color:transparent!important}
+#ordersPage #leaderControls .ld-display{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:16px;font-weight:600;color:var(--text,#f2f4f7)}
+html body #ordersPage #leaderControls>.ld-wrap{grid-column:2;grid-row:2;margin:0;align-self:end}
+html body #ordersPage #leaderControls .ld-wrap>#leaderDate{width:100%;display:block}
