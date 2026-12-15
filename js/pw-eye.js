@@ -15,3 +15,10 @@
   function run(){IDS.forEach(add)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
+/* Комментарий к заказу: одна строка, растёт пока печатаешь, после ухода из поля снова одна строка. */
+(function(){
+  function fit(t){t.style.height='44px';if(t.scrollHeight>t.clientHeight+1)t.style.height=Math.min(t.scrollHeight+2,200)+'px'}
+  function run(){var t=document.getElementById('workComment');if(!t||t.dataset.fit)return;t.dataset.fit='1';
+    t.addEventListener('input',function(){fit(t)});t.addEventListener('focus',function(){fit(t)});t.addEventListener('blur',function(){t.style.height=''})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();
