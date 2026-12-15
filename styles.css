@@ -2554,3 +2554,16 @@ html body #ordersPage #masterReportControls .master-lr-pair>details>summary svg,
 html body #ordersPage #masterReportControls .master-lr-pair>details>summary{font-size:13.5px!important;padding:8px 8px 8px 10px!important}
 html body #ordersPage #masterReportControls .master-lr-pair>details>summary .records-chevron{transform:rotate(45deg) translateY(-3px) scale(.75)!important;margin-left:auto!important}
 html body #ordersPage #masterReportControls .master-lr-pair>details[open]>summary .records-chevron{transform:rotate(225deg) translateY(-3px) scale(.75)!important}
+/* History date shown as dd.mm.yyyy over the native field */
+#ordersPage .hd-wrap{position:relative}
+#ordersPage .hd-wrap>#historyDate{width:100%}
+html body #ordersPage .hd-wrap.on>#historyDate{color:transparent!important;-webkit-text-fill-color:transparent!important}
+#ordersPage .hd-wrap .hd-display{display:none}
+#ordersPage .hd-wrap.on .hd-display{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--text,#f2f4f7);font-size:16px}
+/* Order form + order history fields: same colour as «Рекорды»/«Топ услуг» */
+html body #ordersPage #orderCar,html body #ordersPage textarea#workComment,html body #ordersPage #orderSearch,html body #ordersPage #historyPeriod,html body #ordersPage #historyDate{background:#15191f!important;border:1px solid #34383f!important}
+/* Order history: «День» and date in one row, search below */
+html body #ordersPage #historyControls.history-filter-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:10px 0 8px!important}
+html body #ordersPage #historyControls>*{min-width:0}
+html body #ordersPage #historyControls #historyPeriod,html body #ordersPage #historyControls #historyDate{height:44px!important;min-height:44px!important;text-align:center!important;text-align-last:center!important}
+html body #ordersPage #orderSearch{margin:0 0 8px!important}

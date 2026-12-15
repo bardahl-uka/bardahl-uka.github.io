@@ -1026,7 +1026,7 @@ function syncAllOrderHistoryDates(date,origin){
 function historyDateValue(state){return state.period==='month'?state.date.slice(0,7):state.period==='year'?state.date.slice(0,4):state.date}
 function setHistoryDate(state,value){if(state.period==='year'&&/^\d{4}$/.test(value))state.date=value+'-01-01';else if(state.period==='month'&&/^\d{4}-\d{2}$/.test(value))state.date=value+'-01';else if(state.period==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(value))state.date=value;else return false;return true}
 function configureHistoryDate(input,state){const type=state.period==='month'?'month':state.period==='year'?'number':'date';if(input.type!==type)input.type=type;input.disabled=state.period==='all';if(state.period==='year'){input.min='1900';input.max='9999';input.step='1'}else{input.removeAttribute('min');input.removeAttribute('max');input.removeAttribute('step')}if(document.activeElement!==input)input.value=historyDateValue(state)}
-function historyHint(state,count){const scope=state.period==='all'?'за всё время':state.period==='day'?'за '+state.date:state.period==='month'?'за '+state.date.slice(0,7):'за '+state.date.slice(0,4)+' год';return (state.query?'Результаты поиска ':'Заказы ')+scope+' · '+count}
+function historyHint(state,count){const dd=String(state.date||''),scope=state.period==='all'?'за всё время':state.period==='day'?'за '+dd.slice(8,10)+'.'+dd.slice(5,7)+'.'+dd.slice(0,4):state.period==='month'?'за '+dd.slice(5,7)+'.'+dd.slice(0,4):'за '+dd.slice(0,4)+' год';return (state.query?'Результаты поиска ':'Заказы ')+scope+' · '+count}
 function orderHistoryCard(o,editable){
  const card=document.createElement('article');card.className='work-order';
  const title=document.createElement('h3');title.textContent=o.car||'Автомобиль не указан';

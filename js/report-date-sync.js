@@ -38,3 +38,19 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+/* История заказов (#historyDate): дата как 15.12.2026, месяц как 12.2026 (год — как есть). Поле создаётся и меняется
+   приложением, поэтому проверяем его раз в 0,7 с и только когда вкладка открыта; меняем текст, только если он другой. */
+(function(){
+  function fmt(inp){var v=inp.value||'',p=v.split('-');if(inp.type==='date'&&p.length===3)return p[2]+'.'+p[1]+'.'+p[0];if(inp.type==='month'&&p.length===2)return p[1]+'.'+p[0];return null}
+  function tick(){
+    if(document.hidden)return;var inp=document.getElementById('historyDate');if(!inp)return;
+    var wrap=inp.parentNode;if(!wrap.classList||!wrap.classList.contains('hd-wrap')){wrap=document.createElement('div');wrap.className='hd-wrap';inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);var o=document.createElement('span');o.className='hd-display';o.setAttribute('aria-hidden','true');wrap.appendChild(o)}
+    var out=wrap.querySelector('.hd-display'),t=fmt(inp),on=t!==null&&!inp.disabled;
+    if(wrap.classList.contains('on')!==on)wrap.classList.toggle('on',on);
+    if(on&&out.textContent!==t)out.textContent=t;
+  }
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='historyDate')tick()},true);
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='historyDate')tick()},true);
+  setInterval(tick,700);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
+})();
