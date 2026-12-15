@@ -2488,3 +2488,9 @@ html body.tb-on:not(.kb-open)>footer{padding-bottom:calc(62px + env(safe-area-in
 
 /* Work order comment: one line like other fields, grows while typing */
 #ordersPage textarea#workComment{margin-top:12px;min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.35;padding:11px 12px;box-sizing:border-box}
+
+/* Master reports: [Дата отчёта][Среднее за день] in one row, month tile removed */
+#masterReportControls .master-compact-controls>.master-month-tile[hidden]{display:none!important}
+#masterReportControls .master-compact-controls>.master-month-average{margin:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:8px}
+#masterReportControls .master-compact-controls>.master-month-average strong{font-size:22px}
+#masterReportControls .master-compact-controls>.master-month-average small{font-size:14px!important;color:var(--muted,#9aa1ab)!important;letter-spacing:.2px}
