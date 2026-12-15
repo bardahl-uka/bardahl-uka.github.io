@@ -2524,3 +2524,9 @@ html body.tb-ig .tb-bar{bottom:calc(env(safe-area-inset-bottom,0px)*.45 + 6px)!i
 html body.tb-ig.tb-shrink .tb-bar{transform:scale(.84)}
 html body.tb-ig:not(.kb-open) main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)*.45)!important}
 html body.tb-ig:not(.kb-open)>footer{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px)*.45)!important}
+
+/* Leader/admin stats: «Филиал» and «Дата» — centered labels, same font in both fields, values centered */
+html body #ordersPage .leader-stats-branch>label,html body #ordersPage #leaderControls>label[for="leaderDate"]{text-align:center!important;font-size:14px!important;display:block!important;width:100%!important}
+html body #ordersPage #leaderStatsBranch,html body #ordersPage #leaderControls>#leaderDate{font-size:16px!important;font-weight:600!important;text-align:center!important;text-align-last:center!important}
+html body #ordersPage #leaderStatsBranch{padding-left:20px!important;padding-right:20px!important}
+html body #ordersPage #leaderControls>#leaderDate::-webkit-date-and-time-value{text-align:center!important}
