@@ -2502,3 +2502,14 @@ html body #ordersPage #masterReportControls .master-month-average strong{display
 html body #ordersPage #masterReportControls .report-date-button-wrap{background:transparent!important;border:0!important;box-shadow:none!important}
 html body #ordersPage #masterReportControls .report-date-button-wrap #reportDateDisplay{color:#ffd21a!important;font-size:18px!important;font-weight:800!important}
 html body #ordersPage #masterReportControls .master-month-average strong{border:0!important;background:transparent!important;font-size:18px!important;font-weight:800!important}
+
+/* Floating "capsule" tab bar like Instagram — pilot (body.tb-ig, Manuylov only), icons only */
+html body.tb-ig .tb-bar{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:auto!important;border-radius:34px!important;padding:6px!important;background:rgba(22,26,31,.78)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important;gap:2px}
+html body.tb-ig .tb-bar .tb-item{border-radius:26px!important;min-height:52px!important;padding:0!important;transition:background .2s}
+html body.tb-ig .tb-bar .tb-item.on{background:rgba(255,255,255,.12)!important}
+html body.tb-ig .tb-bar .tb-item.on::after{display:none!important}
+html body.tb-ig .tb-bar .tb-item span{display:none!important}
+html body.tb-ig .tb-bar .tb-item::before{width:27px!important;height:27px!important}
+html body.tb-ig .tb-bar .tb-item em{top:4px!important}
+html body.tb-ig:not(.kb-open) main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+html body.tb-ig:not(.kb-open)>footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
