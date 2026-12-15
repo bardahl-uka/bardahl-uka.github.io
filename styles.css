@@ -2456,3 +2456,9 @@ html body #ordersPage #leaderStats .lr-pair>details>summary svg,html body #order
 .pw-wrap>input{width:100%;padding-right:52px!important}
 .pw-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:42px;height:42px;min-height:0!important;padding:0!important;margin:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5a5f66!important;cursor:pointer}
 .pw-eye:active{color:#7a8088!important}
+
+/* Manager queue: cars per master today */
+.q-cars-cell{text-align:center;vertical-align:middle}
+.q-cars-num{font-size:22px;font-weight:900;color:#ffd21a;line-height:1}
+#queueTableCard .queue-table thead th#qCarsHead{width:56px!important;min-width:56px!important;max-width:56px!important}
+#queueTableCard .queue-table.has-cars{min-width:666px!important;width:666px!important}
