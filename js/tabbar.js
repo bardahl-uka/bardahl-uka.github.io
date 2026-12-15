@@ -61,7 +61,12 @@ var compact=false;
 // с запасом: сжимаем после 90px, разжимаем только у самого верха — иначе шапка «рябит»
 // (сжатие сдвигает страницу и снова пересекает порог)
 var lockUntil=0;
-function onScroll(){if(!document.body.classList.contains('tb-on'))return;var y=window.scrollY,now=Date.now();if(now<lockUntil)return;
+/* капсула (пилот tb-ig): листаешь вниз — уменьшается, вверх или у самого верха — обычная, как в Instagram */
+var lastY=0,shrink=false;
+function igScroll(y){if(!document.body.classList.contains('tb-ig')){if(shrink){shrink=false;setCls('tb-shrink',false)}lastY=y;return}
+  var d=y-lastY,s=shrink;if(y<40)s=false;else if(d>8)s=true;else if(d<-8)s=false;
+  if(Math.abs(d)>8||y<40)lastY=y;if(s!==shrink){shrink=s;setCls('tb-shrink',s)}}
+function onScroll(){igScroll(window.scrollY);if(!document.body.classList.contains('tb-on'))return;var y=window.scrollY,now=Date.now();if(now<lockUntil)return;
   var c=compact?y>4:y>90;if(c!==compact){compact=c;lockUntil=now+350;setCls('hdr-compact',c)}}
 /* клавиатура открыта — панель прячем (как в iPhone) */
 function onFocus(e){var t=e.target;var kb=!!t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!/^(button|checkbox|radio|file|submit)$/.test(t.type||'');setCls('kb-open',kb&&e.type==='focusin')}
