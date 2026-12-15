@@ -2498,3 +2498,7 @@ html body.tb-on:not(.kb-open)>footer{padding-bottom:calc(62px + env(safe-area-in
 html body #ordersPage #masterReportControls .master-compact-controls>.record-tile:not([hidden]){padding:10px 10px!important;min-height:78px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:6px!important;text-align:center!important}
 html body #ordersPage #masterReportControls .master-compact-controls>.record-tile:not([hidden])>label,html body #ordersPage #masterReportControls .master-compact-controls>.record-tile:not([hidden])>small{font-size:13px!important;color:#9aa1ab!important;margin:0!important;text-align:center!important}
 html body #ordersPage #masterReportControls .master-month-average strong{display:flex!important;align-items:center;justify-content:center;height:32px;border:1px solid #caa600;border-radius:9px;background:#252a2e;font-size:17px!important}
+/* Master reports row: no inner frames, date and average in yellow */
+html body #ordersPage #masterReportControls .report-date-button-wrap{background:transparent!important;border:0!important;box-shadow:none!important}
+html body #ordersPage #masterReportControls .report-date-button-wrap #reportDateDisplay{color:#ffd21a!important;font-size:18px!important;font-weight:800!important}
+html body #ordersPage #masterReportControls .master-month-average strong{border:0!important;background:transparent!important;font-size:18px!important;font-weight:800!important}
