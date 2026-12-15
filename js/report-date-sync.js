@@ -6,7 +6,7 @@
     function update(){
       var parts=(input.value||'').split('-').map(Number);
       if(parts.length===3&&parts.every(Number.isFinite)){
-        output.textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(parts[0],parts[1]-1,parts[2])));
+        output.textContent=String(parts[2]).padStart(2,'0')+'.'+String(parts[1]).padStart(2,'0')+'.'+parts[0];
       }else output.textContent='Выбрать дату';
     }
     input.addEventListener('change',update);
