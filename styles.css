@@ -2513,3 +2513,6 @@ html body.tb-ig .tb-bar .tb-item::before{width:27px!important;height:27px!import
 html body.tb-ig .tb-bar .tb-item em{top:4px!important}
 html body.tb-ig:not(.kb-open) main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 html body.tb-ig:not(.kb-open)>footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+/* Capsule tab bar (pilot): frosted glass like Instagram */
+html body.tb-ig .tb-bar{background:rgba(44,49,56,.55)!important;-webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 12px 32px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html body.tb-ig .tb-bar .tb-item.on{background:rgba(255,255,255,.16)!important}
