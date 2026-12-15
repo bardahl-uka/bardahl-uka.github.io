@@ -2536,3 +2536,8 @@ html body #ordersPage #leaderControls .ld-wrap>#leaderDate{color:transparent!imp
 #ordersPage #leaderControls .ld-display{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:16px;font-weight:600;color:var(--text,#f2f4f7)}
 html body #ordersPage #leaderControls>.ld-wrap{grid-column:2;grid-row:2;margin:0;align-self:end}
 html body #ordersPage #leaderControls .ld-wrap>#leaderDate{width:100%;display:block}
+/* Leader/admin stats: no «Филиал»/«Дата» captions */
+html body #ordersPage .leader-stats-branch>label,html body #ordersPage #leaderControls>label[for="leaderDate"]{display:none!important}
+html body #ordersPage #leaderControls #leaderStatsBranch,html body #ordersPage #leaderControls>.ld-wrap{grid-row:1!important}
+html body #ordersPage #leaderControls #leaderPeriodButtons{grid-row:2!important}
+html body #ordersPage #leaderControls>.small{grid-row:3!important}
