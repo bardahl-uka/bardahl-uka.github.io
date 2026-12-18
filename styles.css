@@ -2558,3 +2558,6 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
  html body[data-bg-style="mobile1"]::before{background-image:linear-gradient(rgba(5,7,9,.12),rgba(5,7,9,.24)),url("assets/mobile-bg-1.webp")}
  html body[data-bg-style="mobile2"]::before{background-image:linear-gradient(rgba(5,7,9,.18),rgba(5,7,9,.30)),url("assets/mobile-bg-2.webp")}
 }
+/* Масло: поля ввода — стекло (у всех) */
+#oilPage#oilPage#oilPage :is(textarea,input:not([type=file])){background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#oilPage#oilPage#oilPage :is(textarea,input:not([type=file])):focus{border-color:#ffd21a!important}

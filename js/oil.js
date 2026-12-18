@@ -288,7 +288,7 @@ function render(){
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+(isAcc()&&k==='invoice'?'Перемещение':KIND[k].title)+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
-      '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
+      '<textarea id="oilNote" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
