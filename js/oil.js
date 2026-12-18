@@ -309,12 +309,17 @@ function render(){
   page.innerHTML=html;
   bind(page);
 }
+// Записи, которые ждут интернета (очередь «Нет связи»).
+function outboxHtml(){
+  var q=window.bdOutbox?window.bdOutbox.list('oil'):[];
+  return q.map(function(x){var d=x.data||{},k=KIND[d.p_kind]||KIND.bottled;return '<div class="card oil-entry wait oil-queued"><div class="oil-row"><div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · <em>⏳ ждёт отправки</em></span>'+(d.p_note?'<b>'+h(d.p_note)+(d.p_box?' · бокс '+h(d.p_box):'')+'</b>':'')+(d.p_comment?'<div class="oil-cm">'+h(d.p_comment)+'</div>':'')+'<div class="oil-by">сохранено в телефоне · '+fullTime(x.at)+'</div></div></div></div>'}).join('');
+}
 function mainListHtml(){
   if(!loaded)return bdSkel(3);
-  var list=pendingList().filter(inMyBr);
-  if(isAcc())return (list.length?list.map(card).join(''):'')+todayDoneHtml();
-  if(!list.length)return '';
-  return list.map(card).join('');
+  var list=pendingList().filter(inMyBr),q=outboxHtml();
+  if(isAcc())return q+(list.length?list.map(card).join(''):'')+todayDoneHtml();
+  if(!list.length)return q;
+  return q+list.map(card).join('');
 }
 // Фоновое обновление: меняем только список и счётчики, форму ввода не трогаем (текст не стирается).
 function softRefresh(){
@@ -516,6 +521,13 @@ async function doSend(kind,file,notes,box,cm){
   if(busy)return;
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
   var btn=$('oilSend');busy=true;if(btn){btn.disabled=true;btn.textContent='Отправляем…'}lastLocal=Date.now();
+  // Нет связи: записи без фото кладём в очередь (уйдут сами), с фото — просим повторить позже.
+  if(!navigator.onLine&&window.bdOutbox){
+    busy=false;if(btn){btn.disabled=false;btn.textContent='Отправить'}
+    if(file)return say('Нет связи — фото отправить не получится. Попробуйте, когда появится интернет');
+    notes.forEach(function(n){window.bdOutbox.add('oil',{p_kind:kind,p_photo_path:null,p_note:n||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null})});
+    say('Нет связи — запись сохранена и уйдёт сама');render();return;
+  }
   try{
     var path=null;
     if(file){
@@ -532,7 +544,9 @@ async function doSend(kind,file,notes,box,cm){
     say(notes.length>1?'Отправлено записей: '+notes.length:'Отправлено');
     filter='pending';
     await load();render();
-  }catch(e){say('Не удалось отправить: '+(e.message||e))}
+  }catch(e){
+    if(!file&&window.bdOutbox&&window.bdOutbox.isNetErr(e)){notes.slice(typeof i==='number'?i:0).forEach(function(n){window.bdOutbox.add('oil',{p_kind:kind,p_photo_path:null,p_note:n||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null})});say('Нет связи — запись сохранена и уйдёт сама');render()}
+    else say('Не удалось отправить: '+(e.message||e))}
   finally{busy=false;var b2=$('oilSend');if(b2){b2.disabled=false;b2.textContent='Отправить'}}
 }
 // Сохранить фото: на телефоне — через «Поделиться» (там есть «Сохранить изображение»), на ПК — скачивание файла.
@@ -663,5 +677,6 @@ var openOilFromUrl=/[?&]tab=oil\b/.test(location.search);
 // Открыть «Масло» после уведомления (js/open-target.js).
 window.__bardahlOpenOil=function(){if(canSee()){filter='pending';showOil();return true}return false};
 document.addEventListener('pointerup',function once(){if(canSee()){askBadgePermission();document.removeEventListener('pointerup',once)}},true);
+if(window.bdOutbox)window.bdOutbox.register('oil',async function(d){var c=client();if(!c)return false;var r=await c.rpc('oil_create',d);if(r.error)throw r.error;setTimeout(function(){Promise.resolve().then(load).catch(function(){}).then(function(){try{render()}catch(e){}})},0);return true});
 init();
 })();

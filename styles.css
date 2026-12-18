@@ -1731,3 +1731,11 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 @keyframes bdSk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.bd-skel .sk{animation:none}}
 .sk-tr td{background:transparent!important;border:0!important;padding:6px 4px!important}
+/* Нет связи */
+#bdOffline{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,120,40,.18);border:1px solid rgba(255,140,60,.6);color:#ffcf9e;font-size:14px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#bdOffline[hidden]{display:none!important}
+#bdOffline b{display:block;font-weight:800}
+#bdOffline small{display:block;margin-top:2px;color:#e8c9ab;font-size:12px}
+#bdOffline.bd-off-send{background:rgba(255,210,26,.12);border-color:rgba(255,210,26,.5);color:#ffe68a}
+#oilPage .oil-queued{border-left-color:#ff9a4a!important}
+#oilPage .oil-queued em{color:#ffb36b}
