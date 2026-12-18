@@ -2561,3 +2561,4 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 /* Масло: поля ввода — стекло (у всех) */
 #oilPage#oilPage#oilPage :is(textarea,input:not([type=file])){background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #oilPage#oilPage#oilPage :is(textarea,input:not([type=file])):focus{border-color:#ffd21a!important}
+#oilPage#oilPage#oilPage :is(textarea,input:not([type=file])):is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
