@@ -54,6 +54,7 @@ var BARREL='<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap
 var ICO_WRITEOFF=svgIco(BARREL+'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 24h8M37.5 20l4 4-4 4"/></g>');
 var ICO_BOTTLED=svgIco('<g transform="translate(5 0)">'+BARREL+'</g>');
 var ICO_INVOICE=svgIco('<defs><mask id="oilChk"><rect width="48" height="48" fill="#fff"/><path d="M29.5 35l2.5 2.5 4.5-5" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h19l9 9v27a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="currentColor" fill-opacity=".22"/><path d="M29 5v9h9"/><path d="M13 20h10M13 26h14M13 32h7"/></g><circle cx="33" cy="35" r="8.5" fill="currentColor" mask="url(#oilChk)"/>');
+function kindOf(e){var k=KIND[e.kind]||KIND.invoice;return fromAcc(e)?{icon:k.icon,title:'Перемещение'}:k}
 var KIND={invoice:{icon:ICO_INVOICE,title:'Накладная'},bottled:{icon:ICO_BOTTLED,title:'Поставили на розлив'},writeoff:{icon:ICO_WRITEOFF,title:'Списано в розлив'}};
 
 /* ---------- разметка ---------- */
@@ -274,7 +275,7 @@ function todayDoneHtml(){
   var d0=new Date();d0.setHours(0,0,0,0);
   var list=entries.filter(function(e){if(waitingOn(e)||!inMyBr(e))return false;var t=doneTime(e);return t&&t>=d0}).sort(function(a,b){return doneTime(b)-doneTime(a)});
   if(!list.length)return '';
-  return '<div class="card oil-today"><p class="oil-sec">Сегодня отмечено</p>'+list.map(function(e){var k=KIND[e.kind]||KIND.invoice,t=doneTime(e);
+  return '<div class="card oil-today"><p class="oil-sec">Сегодня отмечено</p>'+list.map(function(e){var k=kindOf(e),t=doneTime(e);
     return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+h(short(doneBy(e))||'—')+' · '+fullTime(t)+'</small></div><span class="oil-today-ok">'+(e.kind==='bottled'?'✓ списано':'✓ подтверждено')+'</span></div>'}).join('')+'</div>';
 }
 function render(){
@@ -368,7 +369,7 @@ function archFiltered(){
     if(archByBr()&&e.branch_id!==archBr())return false;
     if(arch.kind!=='all'&&e.kind!==arch.kind)return false;
     if(!q)return true;
-    return matches([e.note,e.comment,e.written_off_note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id],(KIND[e.kind]||{}).title].join(' '),q);
+    return matches([e.note,e.comment,e.written_off_note,e.box&&('бокс '+e.box),e.created_by_name,e.read_by_name,e.written_off_by_name,e.ack_by_name,BR[e.branch_id],kindOf(e).title].join(' '),q);
   });
 }
 function archiveHtml(){
@@ -401,7 +402,7 @@ function bindArchive(page){
 // «Удалить» — только у того, кто отправил запись, и только 1 час после отправки.
 function canDelete(e){var p=prof();return !!(p&&e.created_by&&e.created_by===p.user_id&&Date.now()-new Date(e.created_at).getTime()<3600000)}
 function card(e){
-  var k=KIND[e.kind]||KIND.invoice,u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
+  var k=kindOf(e),u=e.photo_path&&urlCache[e.photo_path],w=waitingOn(e),done=!w;
   // У накладной текст — это комментарий: показываем его отдельным блоком под заголовком.
   var text=e.kind==='invoice'?'':(e.note||k.title);
   if(e.kind==='bottled'&&e.box)text+=(text?' · ':'')+'бокс '+e.box;
