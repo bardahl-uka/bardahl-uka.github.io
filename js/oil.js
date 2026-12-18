@@ -284,7 +284,7 @@ function render(){
   var html='<div class="card oil-card">';
   if(kinds.length){
     if(isAcc())html+='<div class="oil-brtabs" role="tablist">'+[1,2].map(function(b){return '<button type="button" role="tab" class="oil-brtab'+(accBr===b?' on':'')+'" data-br="'+b+'">'+brTabText(b)+'</button>'}).join('')+'</div>';
-    html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+KIND[k].title+'</button>'}).join('')+'</div>';
+    html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+(isAcc()&&k==='invoice'?'Перемещение':KIND[k].title)+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
     if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
       '<textarea id="oilNote" rows="2" maxlength="500" placeholder="Комментарий"></textarea>';
