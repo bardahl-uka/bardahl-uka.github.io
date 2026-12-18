@@ -271,12 +271,19 @@ function chipsHtml(){
 }
 function doneTime(e){return [e.ack_at,e.read_at,e.written_off_at].filter(Boolean).map(function(t){return new Date(t)}).sort(function(a,b){return b-a})[0]}
 function doneBy(e){return e.ack_by_name||e.written_off_by_name||e.read_by_name||''}
+// Подпись в «Сегодня отмечено»: у бочки на розлив и накладной мастера — кто поставил/прислал, потом кто отметил.
+function todaySub(e,t){
+  var by=h(short(doneBy(e))||'—')+', '+fullTime(t);
+  if(e.kind==='bottled')return 'Поставил '+h(short(e.created_by_name)||'—')+(e.box?', бокс '+h(e.box):'')+' · списал '+by;
+  if(e.kind==='invoice'&&!fromAcc(e))return 'Прислал '+h(short(e.created_by_name)||'—')+' · принял '+by;
+  return by.replace(', ',' · ');
+}
 function todayDoneHtml(){
   var d0=new Date();d0.setHours(0,0,0,0);
   var list=entries.filter(function(e){if(waitingOn(e)||!inMyBr(e))return false;var t=doneTime(e);return t&&t>=d0}).sort(function(a,b){return doneTime(b)-doneTime(a)});
   if(!list.length)return '';
   return '<div class="card oil-today"><p class="oil-sec">Сегодня отмечено</p>'+list.map(function(e){var k=kindOf(e),t=doneTime(e);
-    return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+h(short(doneBy(e))||'—')+' · '+fullTime(t)+'</small></div><span class="oil-today-ok">'+(e.kind==='bottled'?'✓ списано':'✓ подтверждено')+'</span></div>'}).join('')+'</div>';
+    return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+todaySub(e,t)+'</small></div><span class="oil-today-ok">'+(e.kind==='bottled'?'✓ списано':'✓ подтверждено')+'</span></div>'}).join('')+'</div>';
 }
 function render(){
   var page=$('oilPage');if(!page)return;
