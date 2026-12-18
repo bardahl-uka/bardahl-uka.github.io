@@ -261,7 +261,7 @@ async function loadMonthStats(){
   var c=client();if(!c||mst.busy)return;mst.busy=true;
   var m=mst.month||curMonth(),from=mShift(m,-1),to=mShift(m,1);
   try{
-    var r=await c.from('oil_entries').select('id,kind,note,box,comment,branch_id,created_at,created_by_role,created_by_name,written_off_at,written_off_by_name,read_at,read_by_name,ack_at,ack_by_name').is('deleted_at',null)
+    var r=await c.from('oil_entries').select('id,kind,note,box,comment,photo_path,branch_id,created_at,created_by_role,created_by_name,written_off_at,written_off_by_name,read_at,read_by_name,ack_at,ack_by_name').is('deleted_at',null)
       .gte('created_at',new Date(+from.slice(0,4),+from.slice(5,7)-1,1).toISOString()).lt('created_at',new Date(+to.slice(0,4),+to.slice(5,7)-1,1).toISOString()).limit(5000);
     if(!r.error){mst.rows=r.data||[];mst.from=m;mst.at=Date.now()}
   }catch(e){}
@@ -286,6 +286,7 @@ function accStatsHtml(){
     '<div class="oil-tiles">'+[['b',c.b+d(c.b,p.b),'на розлив'],['w',c.w+d(c.w,p.w),'списано'],['inv',c.inv+d(c.inv,p.inv),'накладных']].map(function(t){return '<button type="button" data-mt="'+t[0]+'" class="'+(mst.sel===t[0]?'on':'')+'" aria-pressed="'+(mst.sel===t[0])+'"><b>'+t[1]+'</b><span>'+t[2]+'</span></button>'}).join('')+'</div>'+
     '</div>';
 }
+document.addEventListener('click',function(ev){var r=ev.target.closest&&ev.target.closest('#oilPage .oil-sel-open');if(!r)return;var v=$('oilViewer');if(!v)return;v.querySelector('img').src=r.dataset.full;v.dataset.name=r.dataset.name||'nakladnaya.jpg';v.classList.remove('hidden')});
 document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('#oilStats [data-mt],#oilPage [data-mt-close]');if(!t)return;
   mst.sel=(t.hasAttribute('data-mt-close')||mst.sel===t.dataset.mt)?null:t.dataset.mt;
   if(mst.sel&&filter!=='pending'){filter='pending';render();}else{var st=$('oilStats');if(st)st.outerHTML=accStatsHtml();var box=$('oilMainList');if(box){box.innerHTML=mainListHtml();bind(box)}}
@@ -319,13 +320,17 @@ function selRows(){
 }
 function selHtml(){
   var list=selRows(),m=mst.month||curMonth(),name=MONTHS[+m.slice(5,7)-1];
+  var now=Date.now(),miss=list.some(function(e){return e.photo_path&&!(urlCache[e.photo_path]&&urlCache[e.photo_path].exp>now)});
+  if(miss&&!mst.signing){mst.signing=true;signUrls(list).catch(function(){}).then(function(){mst.signing=false;var bx=$('oilMainList');if(mst.sel&&bx){bx.innerHTML=mainListHtml();bind(bx)}})}
   return '<div class="card oil-today oil-sel"><div class="oil-sel-h"><p class="oil-sec">'+MT[mst.sel]+' · '+name+' · '+BR[accBr]+' <span class="oil-cnt">'+list.length+'</span></p><button type="button" class="oil-sel-x" data-mt-close aria-label="Закрыть">✕</button></div>'+
     (list.length?list.map(function(e){var k=kindOf(e);
       var sub=e.kind==='bottled'?'Поставил '+h(short(e.created_by_name)||'—')+(e.box?', бокс '+h(e.box):'')+' · '+fullTime(e.created_at)+(e.written_off_at?' · списал '+h(short(e.written_off_by_name)||'—')+', '+fullTime(e.written_off_at):''):
         e.kind==='invoice'?'Прислал '+h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+(e.read_at?' · принял '+h(short(e.read_by_name)||'—'):''):
         h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+(e.ack_at?' · подтвердил '+h(short(e.ack_by_name)||'—'):'');
       var ok=e.kind==='bottled'?(e.written_off_at?'<span class="oil-today-ok">✓ списано</span>':'<span class="oil-today-ok oil-wait">ждёт</span>'):(e.ack_at||e.read_at?'<span class="oil-today-ok">✓ подтверждено</span>':'<span class="oil-today-ok oil-wait">ждёт</span>');
-      return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+sub+'</small>'+(e.comment?'<small class="oil-sel-cm">'+h(e.comment)+'</small>':'')+'</div>'+ok+'</div>'}).join(''):'<p class="small" style="margin:6px 0 2px">За этот месяц записей нет.</p>')+'</div>';
+      var u=e.photo_path&&urlCache[e.photo_path],ut=e.photo_path&&urlCache[thumbOf(e.photo_path)];
+      var ph=e.photo_path?(u?'<img class="oil-sel-thumb" src="'+h((ut||u).url)+'" alt="Накладная" loading="lazy">':'<span class="oil-sel-thumb oil-thumb-empty">фото</span>'):'<span class="oil-today-ico">'+k.icon+'</span>';
+      return '<div class="oil-today-row'+(u?' oil-sel-open" data-full="'+h(u.url)+'" data-name="nakladnaya-'+e.id+'.jpg" role="button" tabindex="0" title="Открыть фото"':'"')+'>'+ph+'<div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+sub+'</small>'+(e.comment?'<small class="oil-sel-cm">'+h(e.comment)+'</small>':'')+'</div>'+ok+'</div>'}).join(''):'<p class="small" style="margin:6px 0 2px">За этот месяц записей нет.</p>')+'</div>';
 }
 function todayDoneHtml(){
   var d0=new Date();d0.setHours(0,0,0,0);
