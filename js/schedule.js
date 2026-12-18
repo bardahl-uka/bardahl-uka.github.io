@@ -700,7 +700,7 @@ async function showSchedule(){
   work=null;
   var page=$('schedulePage');
   page.classList.remove('hidden');
-  page.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка графика…</p></div>';
+  page.innerHTML=bdSkel(6);
   await Promise.all([loadSaved(),loadMasterNames()]);
   if(page.classList.contains('hidden')) return; // успели уйти с вкладки
   render();

@@ -207,7 +207,7 @@ function paintBrs(){
 }
 function paintList(){
   var box=$('postsList');if(!box)return;
-  if(!loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';return}
+  if(!loaded){box.innerHTML=bdSkel(3);return}
   var html='',day='';
   var cur=canSend()?0:curBr();
   rows.forEach(function(r){

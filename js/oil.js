@@ -310,7 +310,7 @@ function render(){
   bind(page);
 }
 function mainListHtml(){
-  if(!loaded)return '<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка…</p></div>';
+  if(!loaded)return bdSkel(3);
   var list=pendingList().filter(inMyBr);
   if(isAcc())return (list.length?list.map(card).join(''):'')+todayDoneHtml();
   if(!list.length)return '';
@@ -392,7 +392,7 @@ function archiveHtml(){
 }
 function paintArchiveList(){
   var box=$('oilArchList'),sum=$('oilArchSum');if(!box)return;
-  if(!arch.loaded){box.innerHTML='<div class="card"><p class="small" style="margin:0;text-align:center">Загрузка архива…</p></div>';if(sum)sum.textContent='';return}
+  if(!arch.loaded){box.innerHTML=bdSkel(4);if(sum)sum.textContent='';return}
   var list=archFiltered(),inv=0,bot=0;
   var doneRows=arch.rows.filter(function(e){return !waitingOn(e)&&(!archByBr()||e.branch_id===archBr())});
   doneRows.forEach(function(e){if(e.kind==='invoice')inv++;else if(e.kind==='bottled')bot++});

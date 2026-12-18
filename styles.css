@@ -1721,3 +1721,13 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 html body main :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border-color:#ffd21a!important}
 html body main select option{background:#1b1e22;color:#f2f2f2}
 html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="mobile1"],[data-bg-style="mobile2"],[data-bg-style="custom"]) #loginCard:not(.hidden){background:rgba(34,36,40,.45)!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+/* Скелетон загрузки */
+.bd-skel{display:grid;gap:12px;padding:4px 0}
+.card.bd-skel{padding:14px!important}
+.bd-skel .sk-row{display:flex;gap:12px;align-items:center}
+.bd-skel .sk-lines{flex:1;display:grid;gap:8px}
+.bd-skel .sk{display:block;height:12px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.16) 40%,rgba(255,255,255,.07) 80%);background-size:300% 100%;animation:bdSk 1.3s ease-in-out infinite}
+.bd-skel .sk-ava{width:40px;height:40px;border-radius:10px;flex:none}
+@keyframes bdSk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.bd-skel .sk{animation:none}}
+.sk-tr td{background:transparent!important;border:0!important;padding:6px 4px!important}
