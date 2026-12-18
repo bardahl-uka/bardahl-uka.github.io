@@ -253,7 +253,7 @@ function kindsForMe(){return isFloor()?(canInvoice()?['bottled','invoice']:['bot
 /* ---------- рабочее окно бухгалтера ---------- */
 function brTabText(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return BR[b]+(n?'<span class="oil-cnt">'+n+'</span>':'')}
 var MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-// Счётчик по месяцам у бухгалтера: ‹ месяц › · 4 плитки в строку с разницей к прошлому месяцу · частые масла.
+// Счётчик по месяцам у бухгалтера: ‹ месяц › · 4 плитки в строку с разницей к прошлому месяцу.
 var mst={month:null,rows:null,busy:false,at:0,from:null};
 function mKey(d){d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function mShift(m,k){var y=+m.slice(0,4),mo=+m.slice(5,7)-1+k;var d=new Date(y,mo,1);return mKey(d)}
@@ -279,13 +279,11 @@ function accStatsHtml(){
       inv:x.filter(function(e){return e.kind==='invoice'&&e.created_by_role!=='accountant'}).length,x:x}}
   var c=cnt(m),p=cnt(mShift(m,-1));
   var pHas=p.x.length>0;function d(a,b){var k=a-b;if(!pHas)return '';return k?'<i class="'+(k>0?'up':'dn')+'">'+(k>0?'▲':'▼')+Math.abs(k)+'</i>':''}
-    var top={};c.x.forEach(function(e){if(e.kind==='invoice')return;splitOils(e.note).forEach(function(o){var k=o.replace(/\s+/g,' ').trim().replace(/^списал[аи]?\s+(бочку\s+)?/i,'');if(!k||/^бокс(\s|\d|$)/i.test(k))return;k=k.charAt(0).toUpperCase()+k.slice(1);top[k]=(top[k]||0)+1})});
-  var tl=Object.keys(top).sort(function(a,b){return top[b]-top[a]}).slice(0,3);
-  var name=MONTHS[+m.slice(5,7)-1];name=name.charAt(0).toUpperCase()+name.slice(1)+' '+m.slice(0,4);
+    var name=MONTHS[+m.slice(5,7)-1];name=name.charAt(0).toUpperCase()+name.slice(1)+' '+m.slice(0,4);
   var last=m>=curMonth();
   return '<div class="oil-mstats" id="oilStats"><div class="oil-mon"><button type="button" class="oil-mar" data-ms="-1" aria-label="Предыдущий месяц">‹</button><b>'+name+' · '+BR[accBr]+'</b><button type="button" class="oil-mar" data-ms="1" aria-label="Следующий месяц"'+(last?' disabled':'')+'>›</button></div>'+
     '<div class="oil-tiles"><div><b>'+c.b+d(c.b,p.b)+'</b><span>на розлив</span></div><div><b>'+c.w+d(c.w,p.w)+'</b><span>списано</span></div><div><b>'+c.wait+'</b><span>ждут</span></div><div><b>'+c.inv+d(c.inv,p.inv)+'</b><span>накладных</span></div></div>'+
-    (tl.length?'<div class="oil-mtop">Чаще всего: '+tl.map(function(k){return '<b>'+h(k)+'</b> — '+top[k]}).join(', ')+'</div>':'')+'</div>';
+    '</div>';
 }
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#oilStats [data-ms]');if(!b||b.disabled)return;var k=+b.dataset.ms;var n=mShift(mst.month||curMonth(),k);if(n>curMonth())return;mst.month=n;mst.rows=null;var st=$('oilStats');if(st)st.outerHTML=accStatsHtml()});
 // Быстрые масла: чаще всего списываемые/поставленные на розлив (из истории), нажатие — вписать в поле.
