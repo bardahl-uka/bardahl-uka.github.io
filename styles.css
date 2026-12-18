@@ -1770,3 +1770,13 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 #oilPage .oil-tiles i{display:block;margin:0;vertical-align:0;font-size:10.5px;line-height:1.1;min-height:11px}
 #oilPage .oil-tiles span{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #oilPage .oil-mtop{margin-top:8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Счётчик: 3 плитки-кнопки, выбранная подсвечена; список справа */
+#oilPage .oil-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+#oilPage#oilPage .oil-tiles>button{display:block;width:100%;min-height:0!important;padding:6px 4px!important;border-radius:12px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;color:inherit!important;text-align:center;cursor:pointer;font-weight:400!important;box-shadow:none!important}
+#oilPage#oilPage .oil-tiles>button:hover{border-color:rgba(255,210,26,.55)!important}
+#oilPage#oilPage .oil-tiles>button.on{background:rgba(255,210,26,.16)!important;border-color:#ffd21a!important}
+#oilPage .oil-sel-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#oilPage .oil-sel-h .oil-sec{margin:4px 4px 8px}
+#oilPage#oilPage .oil-sel-x{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.1)!important;border:0!important;color:#ddd!important;font-size:14px!important}
+#oilPage .oil-today-ok.oil-wait{color:#ffb36b}
+#oilPage .oil-sel-cm{color:#cfd3d6!important;font-style:italic}

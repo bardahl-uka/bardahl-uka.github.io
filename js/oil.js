@@ -261,11 +261,12 @@ async function loadMonthStats(){
   var c=client();if(!c||mst.busy)return;mst.busy=true;
   var m=mst.month||curMonth(),from=mShift(m,-1),to=mShift(m,1);
   try{
-    var r=await c.from('oil_entries').select('kind,note,branch_id,created_at,created_by_role,written_off_at').is('deleted_at',null)
+    var r=await c.from('oil_entries').select('id,kind,note,box,comment,branch_id,created_at,created_by_role,created_by_name,written_off_at,written_off_by_name,read_at,read_by_name,ack_at,ack_by_name').is('deleted_at',null)
       .gte('created_at',new Date(+from.slice(0,4),+from.slice(5,7)-1,1).toISOString()).lt('created_at',new Date(+to.slice(0,4),+to.slice(5,7)-1,1).toISOString()).limit(5000);
     if(!r.error){mst.rows=r.data||[];mst.from=m;mst.at=Date.now()}
   }catch(e){}
   mst.busy=false;var st=$('oilStats');if(st)st.outerHTML=accStatsHtml();
+  if(mst.sel&&filter==='pending'){var bx=$('oilMainList');if(bx){bx.innerHTML=mainListHtml();bind(bx)}}
 }
 function accStatsHtml(){
   var m=mst.month||(mst.month=curMonth());
@@ -282,9 +283,14 @@ function accStatsHtml(){
     var name=MONTHS[+m.slice(5,7)-1];name=name.charAt(0).toUpperCase()+name.slice(1)+' '+m.slice(0,4);
   var last=m>=curMonth();
   return '<div class="oil-mstats" id="oilStats"><div class="oil-mon"><button type="button" class="oil-mar" data-ms="-1" aria-label="Предыдущий месяц">‹</button><b>'+name+' · '+BR[accBr]+'</b><button type="button" class="oil-mar" data-ms="1" aria-label="Следующий месяц"'+(last?' disabled':'')+'>›</button></div>'+
-    '<div class="oil-tiles"><div><b>'+c.b+d(c.b,p.b)+'</b><span>на розлив</span></div><div><b>'+c.w+d(c.w,p.w)+'</b><span>списано</span></div><div><b>'+c.wait+'</b><span>ждут</span></div><div><b>'+c.inv+d(c.inv,p.inv)+'</b><span>накладных</span></div></div>'+
+    '<div class="oil-tiles">'+[['b',c.b+d(c.b,p.b),'на розлив'],['w',c.w+d(c.w,p.w),'списано'],['inv',c.inv+d(c.inv,p.inv),'накладных']].map(function(t){return '<button type="button" data-mt="'+t[0]+'" class="'+(mst.sel===t[0]?'on':'')+'" aria-pressed="'+(mst.sel===t[0])+'"><b>'+t[1]+'</b><span>'+t[2]+'</span></button>'}).join('')+'</div>'+
     '</div>';
 }
+document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('#oilStats [data-mt],#oilPage [data-mt-close]');if(!t)return;
+  mst.sel=(t.hasAttribute('data-mt-close')||mst.sel===t.dataset.mt)?null:t.dataset.mt;
+  if(mst.sel&&filter!=='pending'){filter='pending';render();}else{var st=$('oilStats');if(st)st.outerHTML=accStatsHtml();var box=$('oilMainList');if(box){box.innerHTML=mainListHtml();bind(box)}}
+  if(mst.sel&&window.innerWidth<=700){var bx=$('oilMainList');if(bx)bx.scrollIntoView({behavior:'smooth',block:'start'})}
+});
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#oilStats [data-ms]');if(!b||b.disabled)return;var k=+b.dataset.ms;var n=mShift(mst.month||curMonth(),k);if(n>curMonth())return;mst.month=n;mst.rows=null;var st=$('oilStats');if(st)st.outerHTML=accStatsHtml()});
 // Быстрые масла: чаще всего списываемые/поставленные на розлив (из истории), нажатие — вписать в поле.
 function chipsHtml(){
@@ -302,6 +308,24 @@ function todaySub(e,t){
   if(e.kind==='bottled')return 'Поставил '+h(short(e.created_by_name)||'—')+(e.box?', бокс '+h(e.box):'')+' · списал '+by;
   if(e.kind==='invoice'&&!fromAcc(e))return 'Прислал '+h(short(e.created_by_name)||'—')+' · принял '+by;
   return by.replace(', ',' · ');
+}
+// Нажали плитку счётчика — справа (на телефоне ниже) список: что и где за выбранный месяц.
+var MT={b:'Поставили на розлив',w:'Списано',wait:'Ждут списания',inv:'Накладные от мастеров'};
+function selRows(){
+  if(!mst.sel||!mst.rows)return [];var m=mst.month||curMonth();
+  return mst.rows.filter(function(e){if(e.branch_id!==accBr||mKey(e.created_at)!==m)return false;
+    return mst.sel==='b'?e.kind==='bottled':mst.sel==='w'?e.kind==='writeoff':mst.sel==='wait'?(e.kind==='bottled'&&!e.written_off_at):(e.kind==='invoice'&&e.created_by_role!=='accountant')})
+    .sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+}
+function selHtml(){
+  var list=selRows(),m=mst.month||curMonth(),name=MONTHS[+m.slice(5,7)-1];
+  return '<div class="card oil-today oil-sel"><div class="oil-sel-h"><p class="oil-sec">'+MT[mst.sel]+' · '+name+' · '+BR[accBr]+' <span class="oil-cnt">'+list.length+'</span></p><button type="button" class="oil-sel-x" data-mt-close aria-label="Закрыть">✕</button></div>'+
+    (list.length?list.map(function(e){var k=kindOf(e);
+      var sub=e.kind==='bottled'?'Поставил '+h(short(e.created_by_name)||'—')+(e.box?', бокс '+h(e.box):'')+' · '+fullTime(e.created_at)+(e.written_off_at?' · списал '+h(short(e.written_off_by_name)||'—')+', '+fullTime(e.written_off_at):''):
+        e.kind==='invoice'?'Прислал '+h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+(e.read_at?' · принял '+h(short(e.read_by_name)||'—'):''):
+        h(short(e.created_by_name)||'—')+' · '+fullTime(e.created_at)+(e.ack_at?' · подтвердил '+h(short(e.ack_by_name)||'—'):'');
+      var ok=e.kind==='bottled'?(e.written_off_at?'<span class="oil-today-ok">✓ списано</span>':'<span class="oil-today-ok oil-wait">ждёт</span>'):(e.ack_at||e.read_at?'<span class="oil-today-ok">✓ подтверждено</span>':'<span class="oil-today-ok oil-wait">ждёт</span>');
+      return '<div class="oil-today-row"><span class="oil-today-ico">'+k.icon+'</span><div class="oil-today-main"><b>'+h(e.note||k.title)+'</b><small>'+sub+'</small>'+(e.comment?'<small class="oil-sel-cm">'+h(e.comment)+'</small>':'')+'</div>'+ok+'</div>'}).join(''):'<p class="small" style="margin:6px 0 2px">За этот месяц записей нет.</p>')+'</div>';
 }
 function todayDoneHtml(){
   var d0=new Date();d0.setHours(0,0,0,0);
@@ -342,6 +366,7 @@ function outboxHtml(){
 function mainListHtml(){
   if(!loaded)return bdSkel(3);
   var list=pendingList().filter(inMyBr),q=outboxHtml();
+  if(isAcc()&&mst.sel)return selHtml();
   if(isAcc())return q+(list.length?list.map(card).join(''):'')+todayDoneHtml();
   if(!list.length)return q;
   return q+list.map(card).join('');
