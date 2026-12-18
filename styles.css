@@ -2551,3 +2551,10 @@ html body #ordersPage #historyControls #historyPeriod,html body #ordersPage #his
 html body #ordersPage #orderSearch{margin:0 0 8px!important}
 /* Масло: стеклянные окна */
 html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="mobile1"],[data-bg-style="mobile2"],[data-bg-style="custom"]) main #oilPage :is(.card,.oil-card){background:rgba(34,36,40,.45)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* Фон телефона не растягивается на длинных страницах (архив и т.п.): фото закреплено на экране */
+@media (max-width:700px){
+ html body:is([data-bg-style="mobile1"],[data-bg-style="mobile2"]){background-image:none!important;background-color:transparent!important}
+ html body:is([data-bg-style="mobile1"],[data-bg-style="mobile2"])::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#090b0e;background-repeat:no-repeat;background-position:center center;background-size:cover}
+ html body[data-bg-style="mobile1"]::before{background-image:linear-gradient(rgba(5,7,9,.12),rgba(5,7,9,.24)),url("assets/mobile-bg-1.webp")}
+ html body[data-bg-style="mobile2"]::before{background-image:linear-gradient(rgba(5,7,9,.18),rgba(5,7,9,.30)),url("assets/mobile-bg-2.webp")}
+}
