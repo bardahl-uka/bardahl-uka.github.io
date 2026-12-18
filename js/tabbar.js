@@ -4,7 +4,7 @@
    Safari: классы меняем только если они реально другие, перерисовка — раз в кадр и только при изменениях. */
 (function(){
 'use strict';
-var PRI=['tabOrders','tabQueue','tabChat','tabOil','tabSchedule','tabEmployees','tabPosts','tabAccounts','tabBackup'];
+var PRI=['tabOrders','tabQueue','tabOil','tabSchedule','tabEmployees','tabPosts','tabAccounts','tabBackup'];
 var MAX=99,bar=null,sheet=null,queued=false,lastSig='';
 var MORE_ICON='url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%275%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2719%27 cy=%2712%27 r=%272.4%27/%3E%3C/svg%3E")';
 function $(id){return document.getElementById(id)}

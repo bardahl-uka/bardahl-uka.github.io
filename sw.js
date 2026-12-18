@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bardahl-combined-v337-history-row';
+const CACHE_NAME = 'bardahl-combined-v338-no-chat';
 const CACHE_PREFIX = 'bardahl-combined-';
 const CORE = ['./', './index.html', './styles.min.css', './js/bundle.min.js', './manifest.webmanifest', './icon.svg', './manager-title.svg', './manager-title-pink.svg', './wordmark.svg', './bardahl-title.svg', './bardahl-title-pink.svg', './bardahl-oil-title.svg', './bardahl-oil-title-pink.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png'];
 const ASSETS_URL = new URL('./assets/', self.registration.scope).href;
@@ -7,7 +7,7 @@ const CORE_URLS = new Set(CORE.map(path => new URL(path, self.registration.scope
 // kept across app updates (name does not start with CACHE_PREFIX)
 const LIB_CACHE = 'bardahl-lib-supabase-2.120.0';
 const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js';
-// Photos from Supabase Storage (report photos, chat photos, oil invoices). Every file has its own
+// Photos from Supabase Storage (report photos, oil invoices). Every file has its own
 // name and is never overwritten, so a photo downloaded once is kept on the device and shown from
 // there, even after its signed link is renewed. Kept across app updates; the oldest go first.
 // Previews (_t.jpg, about 40 KB each) and full-size photos (about 600 KB each) are kept apart:
@@ -15,7 +15,7 @@ const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js';
 const IMG_CACHE = 'bardahl-img-v1', IMG_MAX = 200;
 const PHOTO_CACHE = 'bardahl-photo-v1', PHOTO_MAX = 50;
 const IMG_SIGN = 'https://tbkzbypuxrgqwpledwuk.supabase.co/storage/v1/object/sign/';
-const IMG_BUCKETS = ['post-reports/', 'chat-media/', 'oil-invoices/'];
+const IMG_BUCKETS = ['post-reports/', 'oil-invoices/'];
 function imageKey(url) {
   if (!url.startsWith(IMG_SIGN)) return null;
   const path = url.slice(IMG_SIGN.length).split('?')[0];

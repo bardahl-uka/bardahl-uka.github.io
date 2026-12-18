@@ -9,7 +9,6 @@ var KEY=new URL('__pending-open',location.href).href,busy=false;
 function ready(){var app=document.getElementById('app');try{return !!app&&!app.classList.contains('hidden')&&typeof profile!=='undefined'&&!!profile}catch(e){return false}}
 function go(url){
   var tab=(/[?&]tab=(\w+)/.exec(url)||[])[1];
-  if(tab==='chat'&&window.__bardahlOpenChat)return window.__bardahlOpenChat((/[?&]b=(\d)/.exec(url)||[])[1],(/[?&]c=(\w+)/.exec(url)||[])[1]);
   if(tab==='oil'&&window.__bardahlOpenOil)return window.__bardahlOpenOil();
   if(tab==='posts'&&window.__bardahlOpenPosts)return window.__bardahlOpenPosts((/[?&]b=(\d)/.exec(url)||[])[1]);
   return false;

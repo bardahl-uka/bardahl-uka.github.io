@@ -193,12 +193,14 @@ function paintAlert(){
 }
 // Уведомление на вкладке браузера (ПК): «(2) BARDAHL…» и красный кружок с цифрой на значке сайта.
 var baseTitle=document.title,baseIcon=null,iconCache={};
+// Общая цифра на значке приложения = масло + фотоотчёт (руководитель). Вызывается и из posts.js.
+window.__bardahlBadgeUpdate=function(){try{var tot=(window.__oilBadge||0)+(window.__postsBadge||0);if(navigator.setAppBadge){tot?navigator.setAppBadge(tot).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}}catch(e){}};
 function tabNotify(n){
   try{
     document.title=(n?'('+n+') ':'')+baseTitle.replace(/^\(\d+\)\s*/,'');
     // Администратору цифра на значке приложения не нужна — только внутри приложения.
     var noBadge=myRole()==='admin';
-    window.__oilBadge=noBadge?0:n;var tot=window.__oilBadge+(window.__chatUnread||0)+(window.__postsBadge||0); // значок = масло + чат + фотоотчёт (руководитель)
+    window.__oilBadge=noBadge?0:n;var tot=window.__oilBadge+(window.__postsBadge||0); // значок = масло + фотоотчёт (руководитель)
     if(navigator.setAppBadge){tot?navigator.setAppBadge(tot).catch(function(){}):navigator.clearAppBadge&&navigator.clearAppBadge().catch(function(){})}
     var link=document.querySelector('link[rel="icon"]');if(!link)return;
     if(!baseIcon)baseIcon=link.href;
