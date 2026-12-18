@@ -1759,3 +1759,14 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 #oilPage .oil-bar small{font-size:10.5px;color:#9aa0a6}
 #oilPage .oil-mtop{margin-top:10px;font-size:13px;color:#cfd3d6;overflow-wrap:anywhere}
 #oilPage .oil-mtop b{color:#fff}
+/* Бухгалтер: счётчик компактнее — 4 плитки в строку, без графика */
+#oilPage .oil-mstats{margin-top:10px;padding-top:10px}
+#oilPage .oil-mon{margin-bottom:8px}
+#oilPage .oil-mon b{font-size:14px}
+#oilPage#oilPage .oil-mar{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;font-size:19px!important}
+#oilPage .oil-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#oilPage .oil-tiles>div{padding:6px 4px;text-align:center}
+#oilPage .oil-tiles b{font-size:19px}
+#oilPage .oil-tiles i{display:block;margin:0;vertical-align:0;font-size:10.5px;line-height:1.1;min-height:11px}
+#oilPage .oil-tiles span{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oilPage .oil-mtop{margin-top:8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
