@@ -16,7 +16,7 @@
 | `oil_entries` | Масло: накладные, «Поставили на розлив», «Списано в розлив» (+ `comment`) |
 | `post_reports` | Фотоотчёты (фото в хранилище `post-reports`) |
 | `push_subscriptions` | Подписки на push-уведомления |
-| `employee_audit_log`, `feature_users` | Журнал изменений сотрудников, служебная |
+| `employee_audit_log` | Журнал изменений сотрудников |
 
 ## Основные функции (RPC)
 - Очередь: `branch_queue_action`, `enter_queue`, `leave_queue`, `assign_position`, `record_services`,
@@ -37,7 +37,7 @@
 
 ## Edge-функции
 `manage-accounts`, `manage-employees` (сотрудники и аккаунты), `oil-push` (уведомления по маслу; администратору не шлёт),
-`post-reports-cleanup` (удаление старых фото), `post-thumbs` (миниатюры для фото без них — запускать вручную при необходимости).
+`post-reports-cleanup` (удаление старых фото).
 Отключены (отвечают 410, можно удалить в панели): `oil-purge-test-files`, `bardahl-branch2-provision-once`, `storage-orphans-once`.
 
 
@@ -45,19 +45,8 @@
 - Автокопий на сервере нет: cron `bardahl-weekly-backup` удалён, хранилище `backups` удалено, функция `weekly-backup` — заглушка 410.
 - Админ скачивает копию сам (rpc `backup_snapshot`). Факт скачивания пишется в `backup_log` (rpc `backup_mark`), в разделе показывается `backup_last`; старше 7 дней — красным.
 
-## Чат филиалов (пилот с 11.12.2026)
-- Разделы: `channel` = general (Общий) | tools (Инструменты — что купить), у каждого филиала свои.
-- Таблицы `chat_messages` (чтение по RLS `chat_can(branch_id)`), `chat_reads` (докуда прочитал). Запись только через rpc:
-  `chat_send`, `chat_delete` (своё), `chat_mark_read`, `chat_people`, `chat_unread`, `chat_my_branches`.
-- Участники: мастера своего филиала (`user_profiles.branch_id`), руководитель и админ — оба филиала.
-- Пилот: `chat_pilot()` = true → в чате только `feature_users(feature='chat')` (Мануйлов, Администратор).
-  Открыть всем: `create or replace function public.chat_pilot() returns boolean language sql immutable as $$ select false $$;`
-- Файлы: хранилище `chat-media/<филиал>/<user_id>/…` (фото jpg, голосовые m4a/webm).
-- Push: триггер `chat_messages_push` → edge `chat-push` (получатели и цифра на значке — `chat_push_targets`).
-- Очистка: cron `chat-cleanup` 22:20 UTC → `chat_cleanup_call()`: «Общий» — сообщения, фото, голосовые 3 дня; «Инструменты» — всё 7 дней (файлы удаляет edge `chat-cleanup` по `chat_old_files()`).
-
 ## Значок приложения и фотоотчёт (11.12.2026)
-- `app_badge(user)` — общая цифра на значке: масло (как раньше по группам) + непрочитанный чат + фотоотчёт (только руководителю: сколько мастеров прислали после `post_seen`). Её ставят oil-push, chat-push, post-push.
+- `app_badge(user)` — общая цифра на значке: масло (по группам) + фотоотчёт (руководитель). Используют oil-push и post-push.
 - Фотоотчёт: триггер `post_reports_push` → edge `post-push` — push только руководителю, один на мастера (tag). Мастерам и админу push нет.
 - «Просмотрено» руководителя/админа — `post_seen` (rpc `post_reports_mark_seen`).
 - После уведомления приложение открывает его раздел: SW пишет цель в кэш `bardahl-meta`, читает `js/open-target.js`.
@@ -67,3 +56,12 @@
 - `public.work_orders_sync_check(p_user)` (security invoker, видит то же, что RLS) — число заказов и sha256 списка id; не сошлось → полная загрузка.
 - Триггер `bardahl_work_orders_touch` ставит `updated_at = now()` на сервере при вставке и изменении.
 - При выходе из аккаунта кэш заказов стирается.
+
+## Масло: сроки хранения (с 18.12.2026)
+- Накладная от бухгалтера: после подтверждения (мастер/руководитель/админ) запись сразу удаляется (`oil_action` 'ack').
+- Все накладные хранятся 2 месяца: cron `oil-retention` (22:00 UTC) → `bardahl_branches_private.oil_retention()`.
+- Фото накладных: старше 2 месяцев или без записи больше суток — удаляет ночная очистка (`oil_invoices_old_files`).
+
+## Удалено 18.12.2026
+- Чат филиалов (таблицы, функции, cron, push), пилот «Авто» в очереди, `feature_users`, `assert_actor`, `push_unsubscribe`,
+  `photos_without_thumbs` (edge `post-thumbs` отключена), разовые функции замены 13.12, резервные таблицы паролей/метаданных.
