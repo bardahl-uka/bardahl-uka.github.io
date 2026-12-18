@@ -2562,3 +2562,16 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 #oilPage#oilPage#oilPage :is(textarea,input:not([type=file])){background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #oilPage#oilPage#oilPage :is(textarea,input:not([type=file])):focus{border-color:#ffd21a!important}
 #oilPage#oilPage#oilPage :is(textarea,input:not([type=file])):is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
+/* Масло: накладная — камера в поле комментария, миниатюра над полем */
+#oilPage .oil-ci{position:relative}
+#oilPage#oilPage .oil-ci textarea#oilNote{padding-right:50px!important}
+#oilPage .oil-cam{position:absolute;right:5px;bottom:4px;width:34px;height:34px;border-radius:9px;background:#ffd21a;color:#1a1600;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#oilPage .oil-cam input{display:none}
+#oilPage .oil-cam .oil-svg{width:20px;height:20px;vertical-align:0}
+#oilPage .oil-prev{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+#oilPage .oil-prev[hidden]{display:none!important}
+#oilPage .oil-prev img{width:56px;height:56px;object-fit:cover;object-position:top;border-radius:8px;flex:none}
+#oilPage .oil-prev-t{flex:1;min-width:0}
+#oilPage .oil-prev-t b{display:block;font-size:14px;color:#f2f2f2}
+#oilPage .oil-prev-t small{display:block;font-size:12px;color:#9aa0a6;margin-top:2px}
+#oilPage#oilPage .oil-prev-x{flex:none;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.1)!important;border:0!important;color:#ddd!important;font-size:16px!important;line-height:1!important}

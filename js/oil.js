@@ -32,8 +32,8 @@ function isFloor(){var r=myRole();return r==='master'||r==='leader'||r==='admin'
 function say(m){if(typeof toast==='function')toast(m);else alert(m)}
 function fmt(t){if(!t)return'';var d=new Date(t);if(d.toDateString()===new Date().toDateString())return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')}
 // Бухгалтер загружает накладную (файл/галерея), мастер — фотографирует.
+var ICO_CAM='<svg class="oil-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 var ICO_UPLOAD='<svg class="oil-svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 4H12a4 4 0 0 0-4 4v32a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4V16z" fill="currentColor" fill-opacity=".2"/><path d="M28 4v12h12"/><path d="M24 36V22M18 28l6-6 6 6"/></g></svg>';
-function fileLabel(done){return isAcc()?(done?ICO_UPLOAD+' Накладная загружена ✓':ICO_UPLOAD+' Загрузить накладную'):(done?'📷 Фото выбрано ✓':'📷 Сфотографировать накладную')}
 function fullTime(t){if(!t)return'';var d=new Date(t);function z(n){return (n<10?'0':'')+n}return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function short(n){n=String(n||'').trim();var p=n.split(/\s+/);return p.length>1?p[0]+' '+p[1].charAt(0)+'.':n}
 
@@ -287,8 +287,9 @@ function render(){
     if(isAcc())html+='<div class="oil-brtabs" role="tablist">'+[1,2].map(function(b){return '<button type="button" role="tab" class="oil-brtab'+(accBr===b?' on':'')+'" data-br="'+b+'">'+brTabText(b)+'</button>'}).join('')+'</div>';
     html+='<div class="leader-periods oil-kinds'+(kinds.length>1?'':' oil-kinds-one')+'" role="group">'+kinds.map(function(k){return '<button type="button" class="leader-period-btn'+(compose===k?' selected':'')+'" data-kind="'+k+'">'+KIND[k].icon+' '+(isAcc()&&k==='invoice'?'Перемещение':KIND[k].title)+'</button>'}).join('')+'</div>';
     html+='<div class="oil-new'+(compose==='invoice'?' oil-new-inv':'')+'">';
-    if(compose==='invoice')html+='<label class="oil-file"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'><span id="oilFileLabel">'+fileLabel(false)+'</span></label>'+
-      '<textarea id="oilNote" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
+    if(compose==='invoice')html+='<div class="oil-prev" id="oilPrev" hidden></div>'+
+      '<div class="oil-ci"><textarea id="oilNote" rows="1" maxlength="500" placeholder="'+(isAcc()?'Комментарий':'Комментарий к накладной')+'"></textarea>'+
+      '<label class="oil-cam" title="'+(isAcc()?'Выбрать файл':'Сфотографировать накладную')+'" aria-label="'+(isAcc()?'Выбрать файл':'Сфотографировать накладную')+'"><input type="file" id="oilFile" accept="image/*"'+(isAcc()?'':' capture="environment"')+'>'+(isAcc()?ICO_UPLOAD:ICO_CAM)+'</label></div>';
     if(compose==='bottled')html+='<div class="oil-two"><textarea id="oilNote" rows="1" maxlength="500" placeholder="например: Bardahl 5w30"></textarea><input id="oilBox" maxlength="20" inputmode="numeric" placeholder="Бокс №"></div><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     if(compose==='writeoff')html+='<textarea id="oilNote" rows="1" maxlength="500" placeholder="Что списали, например: Bardahl 5w30"></textarea><textarea id="oilComment" class="oil-comment" rows="1" maxlength="500" placeholder="Комментарий"></textarea>';
     html+='<button type="button" class="primary" id="oilSend">Отправить</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
@@ -443,7 +444,7 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){$('oilFileLabel').innerHTML=fileLabel(!!(f.files&&f.files[0]));if(f.files&&f.files[0])prepFile(f.files[0])});
+  var f=$('oilFile');if(f)f.addEventListener('change',function(){showPrev(f);if(f.files&&f.files[0])prepFile(f.files[0])});
   var s=$('oilSend');if(s)s.addEventListener('click',send);
   Array.prototype.forEach.call(page.querySelectorAll('[data-chip]'),function(c){c.addEventListener('click',function(){var t=$('oilNote');if(!t)return;var v=t.value.trim();t.value=v?v+', '+c.dataset.chip:c.dataset.chip;t.dispatchEvent(new Event('input'));t.focus()})});
   // Бухгалтер (за компьютером): Enter — отправить, Shift+Enter — новая строка.
@@ -544,6 +545,18 @@ async function savePhoto(url,name,btn){
 }
 // Фото накладной готовим сразу после выбора (пока пишут комментарий): сжатие + миниатюра.
 var prepCache={file:null,p:null};
+// Вариант «C»: камера в поле комментария; после съёмки над полем — миниатюра «Фото готово» и ✕.
+var prevUrl=null;
+function showPrev(f){
+  var box=$('oilPrev');if(!box)return;
+  if(prevUrl){try{URL.revokeObjectURL(prevUrl)}catch(e){}prevUrl=null}
+  var file=f.files&&f.files[0];
+  if(!file){box.hidden=true;box.innerHTML='';return}
+  try{prevUrl=URL.createObjectURL(file)}catch(e){}
+  box.innerHTML=(prevUrl?'<img src="'+prevUrl+'" alt="Накладная">':'')+'<div class="oil-prev-t"><b>'+(isAcc()?'Файл выбран':'Фото готово')+'</b><small>'+(isAcc()?'нажмите ✕, чтобы выбрать другой':'нажмите ✕, чтобы переснять')+'</small></div><button type="button" class="oil-prev-x" aria-label="Убрать фото">✕</button>';
+  box.hidden=false;
+  box.querySelector('.oil-prev-x').onclick=function(){f.value='';showPrev(f)};
+}
 function prepFile(file){
   if(prepCache.file===file&&prepCache.p)return prepCache.p;
   var p=(async function(){var blob=await shrink(file),thumb=null;try{thumb=await shrink(blob,420,.72)}catch(e){}return {blob:blob,thumb:thumb}})();
