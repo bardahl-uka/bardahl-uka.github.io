@@ -1783,3 +1783,6 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 #oilPage .oil-sel-thumb{width:46px;height:46px;flex:none;border-radius:8px;object-fit:cover;object-position:top;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:11px;color:#9aa0a6;background:rgba(255,255,255,.06)}
 #oilPage .oil-sel-open{cursor:pointer}
 #oilPage .oil-sel-open:hover .oil-today-main b{color:#ffd21a}
+/* Счётчик: комментарий отдельной строкой под подписью */
+#oilPage .oil-sel .oil-today-main small{display:block}
+#oilPage#oilPage .oil-sel .oil-sel-cm{display:block;margin-top:4px;padding:3px 8px;border-left:3px solid #ffd21a;border-radius:0 6px 6px 0;background:rgba(255,255,255,.06);color:#e6e8ea!important;font-style:normal;font-size:12.5px;overflow-wrap:anywhere;white-space:pre-wrap}
