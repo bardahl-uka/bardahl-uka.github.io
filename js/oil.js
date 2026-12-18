@@ -253,14 +253,43 @@ function kindsForMe(){return isFloor()?(canInvoice()?['bottled','invoice']:['bot
 /* ---------- рабочее окно бухгалтера ---------- */
 function brTabText(b){var n=pendingList().filter(function(e){return e.branch_id===b}).length;return BR[b]+(n?'<span class="oil-cnt">'+n+'</span>':'')}
 var MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-function accStatsHtml(){
-  var now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1);
-  var mine=entries.filter(function(e){return e.branch_id===accBr&&new Date(e.created_at)>=m0});
-  var wait=pendingList().filter(inMyBr).length;
-  var wo=mine.filter(function(e){return e.kind==='writeoff'}).reduce(function(n,e){return n+Math.max(1,splitOils(e.note).length)},0);
-  var inv=mine.filter(function(e){return e.kind==='invoice'}).length;
-  return '<div class="oil-stats" id="oilStats"><div><b>'+wait+'</b><span>ждут ответа</span></div><div><b>'+wo+'</b><span>списано</span></div><div><b>'+inv+'</b><span>накладных</span></div><small class="oil-stats-note">списано и накладные — за '+MONTHS[now.getMonth()]+'</small></div>';
+// Счётчик по месяцам у бухгалтера: ‹ месяц › · плитки с разницей к прошлому месяцу · столбики за полгода · частые масла.
+var mst={month:null,rows:null,busy:false,at:0,from:null};
+function mKey(d){d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function mShift(m,k){var y=+m.slice(0,4),mo=+m.slice(5,7)-1+k;var d=new Date(y,mo,1);return mKey(d)}
+async function loadMonthStats(){
+  var c=client();if(!c||mst.busy)return;mst.busy=true;
+  var m=mst.month||curMonth(),from=mShift(m,-5),to=mShift(m,1);
+  try{
+    var r=await c.from('oil_entries').select('kind,note,branch_id,created_at,created_by_role,written_off_at').is('deleted_at',null)
+      .gte('created_at',new Date(+from.slice(0,4),+from.slice(5,7)-1,1).toISOString()).lt('created_at',new Date(+to.slice(0,4),+to.slice(5,7)-1,1).toISOString()).limit(5000);
+    if(!r.error){mst.rows=r.data||[];mst.from=m;mst.at=Date.now()}
+  }catch(e){}
+  mst.busy=false;var st=$('oilStats');if(st)st.outerHTML=accStatsHtml();
 }
+function accStatsHtml(){
+  var m=mst.month||(mst.month=curMonth());
+  if(!mst.rows||mst.from!==m||Date.now()-mst.at>60000){if(!mst.busy)setTimeout(loadMonthStats,0);if(!mst.rows||mst.from!==m)return '<div class="oil-mstats" id="oilStats">'+bdSkel(2,false)+'</div>'}
+  var rows=mst.rows.filter(function(e){return e.branch_id===accBr});
+  function cnt(mm){
+    var x=rows.filter(function(e){return mKey(e.created_at)===mm});
+    return {b:x.filter(function(e){return e.kind==='bottled'}).length,
+      w:x.filter(function(e){return e.kind==='writeoff'}).reduce(function(n,e){return n+Math.max(1,splitOils(e.note).length)},0),
+      wait:x.filter(function(e){return e.kind==='bottled'&&!e.written_off_at}).length,
+      inv:x.filter(function(e){return e.kind==='invoice'&&e.created_by_role!=='accountant'}).length,x:x}}
+  var c=cnt(m),p=cnt(mShift(m,-1));
+  function d(a,b){var k=a-b;return k?'<i class="'+(k>0?'up':'dn')+'">'+(k>0?'▲':'▼')+Math.abs(k)+'</i>':''}
+  var bars=[],mx=1,i;for(i=5;i>=0;i--){var mm=mShift(m,-i),v=cnt(mm).w;bars.push([mm,v]);if(v>mx)mx=v}
+  var top={};c.x.forEach(function(e){if(e.kind==='invoice')return;splitOils(e.note).forEach(function(o){var k=o.replace(/\s+/g,' ').trim().replace(/^списал[аи]?\s+(бочку\s+)?/i,'');if(!k||/^бокс\b/i.test(k))return;k=k.charAt(0).toUpperCase()+k.slice(1);top[k]=(top[k]||0)+1})});
+  var tl=Object.keys(top).sort(function(a,b){return top[b]-top[a]}).slice(0,3);
+  var name=MONTHS[+m.slice(5,7)-1];name=name.charAt(0).toUpperCase()+name.slice(1)+' '+m.slice(0,4);
+  var last=m>=curMonth();
+  return '<div class="oil-mstats" id="oilStats"><div class="oil-mon"><button type="button" class="oil-mar" data-ms="-1" aria-label="Предыдущий месяц">‹</button><b>'+name+' · '+BR[accBr]+'</b><button type="button" class="oil-mar" data-ms="1" aria-label="Следующий месяц"'+(last?' disabled':'')+'>›</button></div>'+
+    '<div class="oil-tiles"><div><b>'+c.b+d(c.b,p.b)+'</b><span>поставили на розлив</span></div><div><b>'+c.w+d(c.w,p.w)+'</b><span>списано</span></div><div><b>'+c.wait+'</b><span>ждут списания</span></div><div><b>'+c.inv+d(c.inv,p.inv)+'</b><span>накладных от мастеров</span></div></div>'+
+    '<div class="oil-bars" aria-label="Списано по месяцам">'+bars.map(function(x){return '<div class="oil-bar'+(x[0]===m?' cur':'')+'"><span>'+(x[1]||'')+'</span><div style="height:'+Math.max(3,Math.round(x[1]/mx*56))+'px"></div><small>'+MONTHS[+x[0].slice(5,7)-1].slice(0,3)+'</small></div>'}).join('')+'</div>'+
+    (tl.length?'<div class="oil-mtop">Чаще всего: '+tl.map(function(k){return '<b>'+h(k)+'</b> — '+top[k]}).join(', ')+'</div>':'')+'</div>';
+}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#oilStats [data-ms]');if(!b||b.disabled)return;var k=+b.dataset.ms;var n=mShift(mst.month||curMonth(),k);if(n>curMonth())return;mst.month=n;mst.rows=null;var st=$('oilStats');if(st)st.outerHTML=accStatsHtml()});
 // Быстрые масла: чаще всего списываемые/поставленные на розлив (из истории), нажатие — вписать в поле.
 function chipsHtml(){
   var cnt={},label={};
@@ -302,7 +331,7 @@ function render(){
     html+='<button type="button" class="primary" id="oilSend">Отправить</button>'+(compose==='writeoff'?chipsHtml():'')+'</div><div id="oilSplit"></div>';
   }
   // У бухгалтера «Активные / Архив» — заголовок правой колонки (на компьютере окно в две колонки).
-  if(isAcc())html+='</div><div class="oil-rhead">';
+  if(isAcc())html+=accStatsHtml()+'</div><div class="oil-rhead">';
   html+='<div class="leader-periods oil-filter" role="group"><button type="button" class="leader-period-btn'+(filter==='pending'?' selected':'')+'" data-f="pending" id="oilPendBtn">Активные ('+pend.length+')</button><button type="button" class="leader-period-btn'+(filter==='archive'?' selected':'')+'" data-f="archive"><span class="oil-ico oil-ico-archive" aria-hidden="true"></span>Архив</button></div></div>';
   if(filter==='archive'){page.innerHTML=html+archiveHtml();bind(page);bindArchive(page);if(!arch.loaded&&!arch.busy)loadArchive();return}
   html+='<div id="oilMainList">'+mainListHtml()+'</div>';

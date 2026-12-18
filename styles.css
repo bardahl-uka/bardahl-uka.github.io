@@ -1739,3 +1739,23 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 #bdOffline.bd-off-send{background:rgba(255,210,26,.12);border-color:rgba(255,210,26,.5);color:#ffe68a}
 #oilPage .oil-queued{border-left-color:#ff9a4a!important}
 #oilPage .oil-queued em{color:#ffb36b}
+/* Бухгалтер: счётчик по месяцам */
+#oilPage .oil-mstats{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+#oilPage .oil-mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#oilPage .oil-mon b{font-size:15px;text-align:center}
+#oilPage#oilPage .oil-mar{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:10px!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;color:#ffd21a!important;font-size:22px!important;line-height:1!important;font-weight:700!important}
+#oilPage#oilPage .oil-mar:disabled{opacity:.35}
+#oilPage .oil-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#oilPage .oil-tiles>div{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+#oilPage .oil-tiles b{display:block;color:#ffd21a;font-size:22px;line-height:1.15}
+#oilPage .oil-tiles i{font-style:normal;font-size:11px;margin-left:5px;vertical-align:3px}
+#oilPage .oil-tiles i.up{color:#7fd6a3}#oilPage .oil-tiles i.dn{color:#ff8a7a}
+#oilPage .oil-tiles span{font-size:12px;color:#aab0b5}
+#oilPage .oil-bars{display:flex;align-items:flex-end;gap:6px;margin-top:12px;height:92px}
+#oilPage .oil-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
+#oilPage .oil-bar div{width:100%;border-radius:4px 4px 0 0;background:rgba(255,210,26,.35)}
+#oilPage .oil-bar.cur div{background:#ffd21a}
+#oilPage .oil-bar span{font-size:11px;color:#d6d9dc;min-height:13px}
+#oilPage .oil-bar small{font-size:10.5px;color:#9aa0a6}
+#oilPage .oil-mtop{margin-top:10px;font-size:13px;color:#cfd3d6;overflow-wrap:anywhere}
+#oilPage .oil-mtop b{color:#fff}
