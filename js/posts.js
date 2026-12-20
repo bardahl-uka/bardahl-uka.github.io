@@ -295,7 +295,8 @@ function camDom(){
     '<div class="pc-strip"></div>'+
     '<div class="pc-bar"><span class="pc-count">0 фото</span><button type="button" class="pc-shot" aria-label="Снять"></button><button type="button" class="primary pc-done">Готово</button></div>';
   d.querySelector('.pc-close').onclick=closeCamera;
-  d.querySelector('.pc-done').onclick=closeCamera;
+  // «Готово» — закрываем камеру и сразу отправляем снятое (без связи — уйдёт в очередь само).
+  d.querySelector('.pc-done').onclick=function(){closeCamera();if(picked.length&&canSend())send()};
   d.querySelector('.pc-shot').onclick=shoot;
   d.querySelector('.pc-torch').onclick=toggleTorch;
   document.body.appendChild(d);cam.el=d;return d;
