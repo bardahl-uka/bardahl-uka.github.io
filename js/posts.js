@@ -170,6 +170,11 @@ function showPosts(){
 window.__bardahlOpenPosts=function(b){if(!canSee()||canSend())return false;b=+b;if(BR[b])setBr(b);showPosts();return true};
 function hidePosts(){var p=$('postsPage');if(p)p.classList.add('hidden');var t=$('tabPosts');if(t){t.classList.remove('primary');t.classList.add('secondary')}}
 
+function queuedHtml(){
+  var q=window.bdOutbox?window.bdOutbox.list('post'):[];if(!q.length)return '';
+  var n=q.reduce(function(a,x){return a+((x.data&&x.data.items)||[]).length},0);
+  return '<div class="card posts-queued">⏳ <b>Ждёт отправки: '+q.length+' '+(q.length===1?'фотоотчёт':'фотоотчёта')+', '+n+' фото</b><small>сохранено в телефоне — уйдёт само, когда появится интернет</small></div>';
+}
 function render(){
   var page=$('postsPage');if(!page)return;
   var html='';
@@ -181,12 +186,12 @@ function render(){
       '<button type="button" class="primary" id="postsSend">Отправить</button></div>';
   }
   else html+='<div class="leader-periods posts-brs" role="group" id="postsBrs"></div>';
-  html+='<div id="postsList"></div>';
+  html+='<div id="postsQueued">'+queuedHtml()+'</div><div id="postsList"></div>';
   page.innerHTML=html;
   if(canSend()){
     $('postsSend').addEventListener('click',send);
     $('postsCam').addEventListener('click',openCamera);
-    paintPicked();
+    paintPicked();loadDrafts();
   }
   paintBrs();
   paintList();
@@ -194,7 +199,7 @@ function render(){
 function paintPicked(){
   var box=$('postsPicked'),btn=$('postsSend');if(!box)return;
   box.innerHTML=picked.map(function(p,i){return '<div class="pp"><img src="'+p.url+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Убрать">✕</button></div>'}).join('');
-  Array.prototype.forEach.call(box.querySelectorAll('[data-rm]'),function(b){b.addEventListener('click',function(){var i=+b.dataset.rm;URL.revokeObjectURL(picked[i].url);picked.splice(i,1);paintPicked()})});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-rm]'),function(b){b.addEventListener('click',function(){var i=+b.dataset.rm;URL.revokeObjectURL(picked[i].url);dropDraft(picked[i]);picked.splice(i,1);paintPicked()})});
   if(btn&&!busy)btn.textContent=picked.length?'Отправить ('+picked.length+' фото)':'Отправить';
   if(btn)btn.classList.toggle('hidden',!picked.length&&!busy);
 }
@@ -346,7 +351,32 @@ function prep(item){
   item.prep.catch(function(){item.prep=null});
   return item.prep;
 }
-function addPicked(item){picked.push(item);prep(item);return item}
+function addPicked(item){picked.push(item);if(!item.did)item.did=Date.now()+'-'+Math.random().toString(36).slice(2,7);prep(item).then(function(it){if(window.bdBlobs&&!it.restored)window.bdBlobs.put(dKey()+it.did,it.ready).catch(function(){})}).catch(function(){});return item}
+// Черновик фотоотчёта: снятые, но не отправленные фото лежат в памяти телефона (связь пропала, приложение закрылось — всё на месте).
+function dKey(){var p=prof();return 'post-draft:'+((p&&p.user_id)||'')+':'}
+var draftsLoaded='';
+function loadDrafts(){
+  var k=dKey();if(!window.bdBlobs||draftsLoaded===k)return;draftsLoaded=k;
+  window.bdBlobs.keys(k).then(function(keys){return Promise.all(keys.map(function(key){return window.bdBlobs.get(key).then(function(b){return b?{did:key.slice(k.length),ready:b}:null})}))}).then(function(list){
+    var have={};picked.forEach(function(x){have[x.did]=1});
+    (list||[]).forEach(function(x){if(x&&!have[x.did]&&picked.length<20){picked.push({did:x.did,ready:x.ready,restored:true,url:URL.createObjectURL(x.ready)});prep(picked[picked.length-1])}});
+    paintPicked();
+  }).catch(function(){});
+}
+function dropDraft(it){if(window.bdBlobs&&it&&it.did)window.bdBlobs.del(dKey()+it.did)}
+// Без связи: фото фотоотчёта — в очередь (в памяти телефона), уйдут сами.
+async function queuePost(list){
+  var p=prof();if(!p||!window.bdOutbox||!window.bdBlobs)return say('Нет связи — попробуйте, когда появится интернет');
+  var stamp=Date.now(),items=[];
+  for(var i=0;i<list.length;i++){
+    var it=await prep(list[i]),k='post-q:'+stamp+'-'+i;
+    await window.bdBlobs.put(k,it.ready);if(it.thumb)await window.bdBlobs.put(k+':t',it.thumb);
+    items.push({k:k,t:!!it.thumb,path:p.user_id+'/'+stamp+'-'+i+'-'+Math.random().toString(36).slice(2,7)+'.jpg'});
+  }
+  window.bdOutbox.add('post',{items:items});
+  list.forEach(function(x){dropDraft(x);try{URL.revokeObjectURL(x.url)}catch(e){}});picked=[];
+  say('Нет связи — фотоотчёт сохранён в телефоне и уйдёт сам');paintPicked();var qd=$('postsQueued');if(qd)qd.innerHTML=queuedHtml();
+}
 function addFiles(files){
   Array.prototype.forEach.call(files||[],function(f){if(picked.length<20)addPicked({file:f,url:URL.createObjectURL(f)})});
   paintPicked();
@@ -415,6 +445,7 @@ async function send(){
   if(busy)return;
   if(!picked.length)return say('Добавьте фото поста');
   var p=prof();if(!p)return;
+  if(!navigator.onLine&&window.bdOutbox)return queuePost(picked.slice());
   var btn=$('postsSend');busy=true;btn.disabled=true;
   var paths=[];
   try{
@@ -437,11 +468,12 @@ async function send(){
     paths=out.slice();
     var r=await client().rpc('post_report_create',{p_photos:paths,p_note:null});
     if(r.error)throw r.error;
-    picked.forEach(function(x){URL.revokeObjectURL(x.url)});picked=[];
+    picked.forEach(function(x){URL.revokeObjectURL(x.url);dropDraft(x)});picked=[];
     say('Фотоотчёт отправлен');
     await load();paintPicked();
   }catch(e){
     if(paths.length)try{await client().storage.from(BUCKET).remove(paths.concat(paths.map(thumbOf)))}catch(e2){}
+    if(window.bdOutbox&&window.bdOutbox.isNetErr(e)){busy=false;btn.disabled=false;return queuePost(picked.slice())}
     say('Не удалось отправить: '+(e.message||e));
   }finally{busy=false;btn.disabled=false;paintPicked()}
 }
@@ -467,6 +499,18 @@ async function del(id,b){
 }
 
 /* ---------- подключение ---------- */
+if(window.bdOutbox)window.bdOutbox.register('post',async function(d){
+  var c=client();if(!c||!window.bdBlobs)return false;var paths=[];
+  for(var i=0;i<d.items.length;i++){
+    var it=d.items[i],b=await window.bdBlobs.get(it.k);if(!b)continue;
+    var up=await c.storage.from(BUCKET).upload(it.path,b,{contentType:'image/jpeg',upsert:false,cacheControl:CACHE_SECONDS});
+    if(up.error&&!/exist|duplicate/i.test(up.error.message||''))throw up.error;
+    if(it.t){try{var tb=await window.bdBlobs.get(it.k+':t');if(tb)await c.storage.from(BUCKET).upload(thumbOf(it.path),tb,{contentType:'image/jpeg',upsert:false,cacheControl:CACHE_SECONDS})}catch(e){}}
+    paths.push(it.path);
+  }
+  if(paths.length){var r=await c.rpc('post_report_create',{p_photos:paths,p_note:null});if(r.error)throw r.error}
+  d.items.forEach(function(it){window.bdBlobs.del(it.k);window.bdBlobs.del(it.k+':t')});
+  setTimeout(function(){var q=$('postsQueued');if(q)q.innerHTML=queuedHtml();Promise.resolve().then(load).catch(function(){})},0);return true});
 function init(){
   ensureDom();
   if(typeof window.switchPage==='function'){var o=window.switchPage;window.switchPage=function(){hidePosts();return o.apply(this,arguments)}}

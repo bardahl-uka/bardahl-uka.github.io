@@ -47,3 +47,51 @@
   setInterval(function(){if(mine().length)flush()},30000);
   setTimeout(bar,2000);
 })();
+
+// Фото без связи: храним в памяти телефона (IndexedDB) до отправки, потом удаляем.
+(function(){
+  var dbp=null;
+  function open(){
+    if(dbp)return dbp;
+    dbp=new Promise(function(res,rej){
+      try{var q=indexedDB.open('bardahl-offline',1);
+        q.onupgradeneeded=function(){q.result.createObjectStore('blobs')};
+        q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)};
+      }catch(e){rej(e)}
+    });
+    dbp.catch(function(){dbp=null});return dbp;
+  }
+  function tx(mode,fn){return open().then(function(db){return new Promise(function(res,rej){var t=db.transaction('blobs',mode),st=t.objectStore('blobs'),out=fn(st);t.oncomplete=function(){res(out&&out.result!==undefined?out.result:undefined)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
+  window.bdBlobs={
+    put:function(k,b){return tx('readwrite',function(st){return st.put(b,k)})},
+    get:function(k){return tx('readonly',function(st){return st.get(k)})},
+    del:function(k){return tx('readwrite',function(st){return st.delete(k)}).catch(function(){})},
+    keys:function(prefix){return tx('readonly',function(st){return st.getAllKeys()}).then(function(a){return (a||[]).filter(function(k){return String(k).indexOf(prefix||'')===0}).sort()})}
+  };
+})();
+// Последняя вкладка: после перезапуска приложение открывается там же (если прошло меньше 12 часов).
+(function(){
+  var TABS=['tabOrders','tabQueue','tabSchedule','tabOil','tabPosts','tabEmployees','tabAccounts','tabBackup'],K='bardahl-last-tab-v1';
+  function uid(){try{return (typeof profile!=='undefined'&&profile&&profile.user_id)||''}catch(e){return ''}}
+  var restored=false;
+  document.addEventListener('click',function(ev){
+    if(!restored)return;
+    var t=ev.target.closest&&ev.target.closest(TABS.map(function(i){return '#'+i}).join(',')+',.tb-item[data-tab]');if(!t)return;
+    var id=t.dataset&&t.dataset.tab||t.id;if(TABS.indexOf(id)<0||!uid())return;
+    try{localStorage.setItem(K,JSON.stringify({uid:uid(),tab:id,at:Date.now()}))}catch(e){}
+  },true);
+  var n=0,iv=setInterval(function(){
+    n++;if(n>60){clearInterval(iv);restored=true;return}
+    var app=document.getElementById('app');if(!uid()||!app||app.classList.contains('hidden'))return;
+    clearInterval(iv);
+    setTimeout(function(){
+      try{var s=JSON.parse(localStorage.getItem(K)||'null');
+        if(s&&s.uid===uid()&&Date.now()-s.at<12*3600e3){
+          var e=document.getElementById(s.tab),b=document.querySelector('.tb-item[data-tab="'+s.tab+'"]');
+          if(b&&b.offsetParent)b.click();else if(e&&e.offsetParent&&!e.classList.contains('hidden'))e.click();
+        }
+      }catch(e){}
+      restored=true;
+    },900);
+  },500);
+})();

@@ -366,7 +366,9 @@ function render(){
 // Записи, которые ждут интернета (очередь «Нет связи»).
 function outboxHtml(){
   var q=window.bdOutbox?window.bdOutbox.list('oil'):[];
-  return q.map(function(x){var d=x.data||{},k=KIND[d.p_kind]||KIND.bottled;return '<div class="card oil-entry wait oil-queued"><div class="oil-row"><div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · <em>⏳ ждёт отправки</em></span>'+(d.p_note?'<b>'+h(d.p_note)+(d.p_box?' · бокс '+h(d.p_box):'')+'</b>':'')+(d.p_comment?'<div class="oil-cm">'+h(d.p_comment)+'</div>':'')+'<div class="oil-by">сохранено в телефоне · '+fullTime(x.at)+'</div></div></div></div>'}).join('');
+  var qp=window.bdOutbox?window.bdOutbox.list('oilphoto'):[];
+  var ph=qp.map(function(x){var d=x.data||{},k=KIND[d.kind]||KIND.invoice;return '<div class="card oil-entry wait oil-queued"><div class="oil-row"><div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+(isAcc()&&d.kind==='invoice'?'Перемещение':k.title)+' · <em>⏳ ждёт отправки</em></span>'+((d.notes||[]).filter(Boolean).length?'<b>'+h(d.notes.join(', '))+'</b>':'')+'<div class="oil-by">📷 фото сохранено в телефоне · '+fullTime(x.at)+'</div></div></div></div>'}).join('');
+  return q.map(function(x){var d=x.data||{},k=KIND[d.p_kind]||KIND.bottled;return '<div class="card oil-entry wait oil-queued"><div class="oil-row"><div class="oil-entry-main"><span class="oil-kind">'+k.icon+' '+k.title+' · <em>⏳ ждёт отправки</em></span>'+(d.p_note?'<b>'+h(d.p_note)+(d.p_box?' · бокс '+h(d.p_box):'')+'</b>':'')+(d.p_comment?'<div class="oil-cm">'+h(d.p_comment)+'</div>':'')+'<div class="oil-by">сохранено в телефоне · '+fullTime(x.at)+'</div></div></div></div>'}).join('')+ph;
 }
 function mainListHtml(){
   if(!loaded)return bdSkel(3);
@@ -511,7 +513,8 @@ function bind(page){
   Array.prototype.forEach.call(page.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){savePhoto(b.dataset.save,b.dataset.name,b)})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-cancel-del]'),function(b){b.addEventListener('click',function(){deleteArm=null;rerender()})});
   Array.prototype.forEach.call(page.querySelectorAll('[data-act]'),function(b){b.addEventListener('click',function(){act(b)})});
-  var f=$('oilFile');if(f)f.addEventListener('change',function(){showPrev(f);if(f.files&&f.files[0])prepFile(f.files[0])});
+  var f=$('oilFile');if(f){f.addEventListener('change',function(){if(f.files&&f.files[0]){var fl=f.files[0];prepFile(fl).then(function(pr){draft.photo=pr.blob;saveDraftPhoto(pr.blob)}).catch(function(){})}showPrev(f)});if(!(f.files&&f.files[0])&&draft.photo)showPrev(f)}
+  restoreTextDraft(page);
   var s=$('oilSend');if(s)s.addEventListener('click',send);
   Array.prototype.forEach.call(page.querySelectorAll('[data-chip]'),function(c){c.addEventListener('click',function(){var t=$('oilNote');if(!t)return;var v=t.value.trim();t.value=v?v+', '+c.dataset.chip:c.dataset.chip;t.dispatchEvent(new Event('input'));t.focus()})});
   // Бухгалтер (за компьютером): Enter — отправить, Shift+Enter — новая строка.
@@ -555,7 +558,7 @@ function splitOils(text){
 }
 async function send(){
   if(busy||!compose)return;
-  var kind=compose,cm=($('oilComment')&&$('oilComment').value.trim())||'',f=$('oilFile'),file=f&&f.files&&f.files[0],note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
+  var kind=compose,cm=($('oilComment')&&$('oilComment').value.trim())||'',f=$('oilFile'),file=(f&&f.files&&f.files[0])||(compose==='invoice'&&draft.photo)||null,note=($('oilNote')&&$('oilNote').value.trim())||'',box=($('oilBox')&&$('oilBox').value.trim())||'';
   if(kind==='invoice'&&!file)return say('Сначала сфотографируйте накладную');
   if(kind==='bottled'&&!note)return say('Напишите, какую бочку поставили');
   if(kind==='bottled'&&!box)return say('Укажите номер бокса');
@@ -572,6 +575,17 @@ async function send(){
   }
   doSend(kind,file,[note],box,cm);
 }
+// Без связи: фото накладной с комментарием — в очередь (фото в памяти телефона), уйдёт само.
+async function queuePhoto(kind,file,notes,box,cm){
+  var p=prof();if(!p||!window.bdOutbox||!window.bdBlobs)return say('Нет связи — попробуйте, когда появится интернет');
+  try{
+    var pr=await prepFile(file),id=Date.now()+'-'+Math.random().toString(36).slice(2,8),k='oil-q:'+id;
+    await window.bdBlobs.put(k,pr.blob);if(pr.thumb)await window.bdBlobs.put(k+':t',pr.thumb);
+    window.bdOutbox.add('oilphoto',{k:k,t:!!pr.thumb,path:p.user_id+'/'+id+'.jpg',kind:kind,notes:notes,box:box||null,branch:isAcc()?accBr:null,cm:cm||null});
+    clearDraftPhoto();clearTextDraft(kind);var f=$('oilFile');if(f)f.value='';
+    say('Нет связи — накладная сохранена в телефоне и уйдёт сама');render();
+  }catch(e){say('Нет связи — фото сохранить не удалось: '+(e.message||e))}
+}
 async function doSend(kind,file,notes,box,cm){
   if(busy)return;
   var p=prof();if(!p||!p.user_id)return say('Войдите снова');
@@ -579,9 +593,9 @@ async function doSend(kind,file,notes,box,cm){
   // Нет связи: записи без фото кладём в очередь (уйдут сами), с фото — просим повторить позже.
   if(!navigator.onLine&&window.bdOutbox){
     busy=false;if(btn){btn.disabled=false;btn.textContent='Отправить'}
-    if(file)return say('Нет связи — фото отправить не получится. Попробуйте, когда появится интернет');
+    if(file){queuePhoto(kind,file,notes,box,cm);return}
     notes.forEach(function(n){window.bdOutbox.add('oil',{p_kind:kind,p_photo_path:null,p_note:n||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null})});
-    say('Нет связи — запись сохранена и уйдёт сама');render();return;
+    clearTextDraft(kind);say('Нет связи — запись сохранена и уйдёт сама');render();return;
   }
   try{
     var path=null;
@@ -597,10 +611,12 @@ async function doSend(kind,file,notes,box,cm){
       if(r.error)throw r.error;
     }
     say(notes.length>1?'Отправлено записей: '+notes.length:'Отправлено');
+    clearTextDraft(kind);if(file)clearDraftPhoto();
     filter='pending';
     await load();render();
   }catch(e){
-    if(!file&&window.bdOutbox&&window.bdOutbox.isNetErr(e)){notes.slice(typeof i==='number'?i:0).forEach(function(n){window.bdOutbox.add('oil',{p_kind:kind,p_photo_path:null,p_note:n||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null})});say('Нет связи — запись сохранена и уйдёт сама');render()}
+    if(file&&window.bdOutbox&&window.bdOutbox.isNetErr(e)&&!(typeof i==='number'&&i>0)){queuePhoto(kind,file,notes,box,cm)}
+    else if(!file&&window.bdOutbox&&window.bdOutbox.isNetErr(e)){notes.slice(typeof i==='number'?i:0).forEach(function(n){window.bdOutbox.add('oil',{p_kind:kind,p_photo_path:null,p_note:n||null,p_box:box||null,p_branch:isAcc()?accBr:null,p_comment:cm||null})});clearTextDraft(kind);say('Нет связи — запись сохранена и уйдёт сама');render()}
     else say('Не удалось отправить: '+(e.message||e))}
   finally{busy=false;var b2=$('oilSend');if(b2){b2.disabled=false;b2.textContent='Отправить'}}
 }
@@ -626,12 +642,26 @@ var prevUrl=null;
 function showPrev(f){
   var box=$('oilPrev');if(!box)return;
   if(prevUrl){try{URL.revokeObjectURL(prevUrl)}catch(e){}prevUrl=null}
-  var file=f.files&&f.files[0];
+  var file=(f.files&&f.files[0])||draft.photo;
   if(!file){box.hidden=true;box.innerHTML='';return}
   try{prevUrl=URL.createObjectURL(file)}catch(e){}
   box.innerHTML=(prevUrl?'<img src="'+prevUrl+'" alt="Накладная">':'')+'<div class="oil-prev-t"><b>'+(isAcc()?'Файл выбран':'Фото готово')+'</b><small>'+(isAcc()?'нажмите ✕, чтобы выбрать другой':'нажмите ✕, чтобы переснять')+'</small></div><button type="button" class="oil-prev-x" aria-label="Убрать фото">✕</button>';
   box.hidden=false;
-  box.querySelector('.oil-prev-x').onclick=function(){f.value='';showPrev(f)};
+  box.querySelector('.oil-prev-x').onclick=function(){f.value='';clearDraftPhoto();showPrev(f)};
+}
+// Черновик: фото накладной и текст полей живут в памяти телефона, пока не отправлены (связь пропала, приложение закрылось — всё на месте).
+var draft={photo:null};
+function dKey(){var p=prof();return 'oil-draft:'+((p&&p.user_id)||'')}
+function saveDraftPhoto(b){if(window.bdBlobs)window.bdBlobs.put(dKey()+':photo',b).catch(function(){})}
+function clearDraftPhoto(){draft.photo=null;if(window.bdBlobs)window.bdBlobs.del(dKey()+':photo')}
+function loadDraftPhoto(){if(!window.bdBlobs)return;window.bdBlobs.get(dKey()+':photo').then(function(b){if(b&&!draft.photo){draft.photo=b;var f=$('oilFile');if(f&&compose==='invoice')showPrev(f)}}).catch(function(){})}
+function readTextDraft(){try{return JSON.parse(localStorage.getItem(dKey())||'{}')||{}}catch(e){return {}}}
+function saveTextDraft(){try{var d=readTextDraft();d[compose||'_']={note:($('oilNote')||{}).value||'',box:($('oilBox')||{}).value||''};d.at=Date.now();localStorage.setItem(dKey(),JSON.stringify(d))}catch(e){}}
+function clearTextDraft(k){try{var d=readTextDraft();delete d[k||compose||'_'];localStorage.setItem(dKey(),JSON.stringify(d))}catch(e){}}
+function restoreTextDraft(page){
+  var d=readTextDraft(),x=d[compose||'_'],n=$('oilNote'),b=$('oilBox');
+  if(x&&d.at&&Date.now()-d.at<7*24*3600e3){if(n&&!n.value&&x.note){n.value=x.note;n.dispatchEvent(new Event('input'))}if(b&&!b.value&&x.box)b.value=x.box}
+  [n,b].forEach(function(el){if(el&&!el.__dr){el.__dr=1;el.addEventListener('input',saveTextDraft)}});
 }
 function prepFile(file){
   if(prepCache.file===file&&prepCache.p)return prepCache.p;
@@ -678,6 +708,7 @@ function bootAccountant(p){
 /* ---------- подключение к приложению ---------- */
 function init(){
   ensureDom();
+  setTimeout(loadDraftPhoto,2500);
   window.bootAccountant=bootAccountant;
   if(typeof window.switchPage==='function'){
     var orig=window.switchPage;
@@ -732,6 +763,16 @@ var openOilFromUrl=/[?&]tab=oil\b/.test(location.search);
 // Открыть «Масло» после уведомления (js/open-target.js).
 window.__bardahlOpenOil=function(){if(canSee()){filter='pending';showOil();return true}return false};
 document.addEventListener('pointerup',function once(){if(canSee()){askBadgePermission();document.removeEventListener('pointerup',once)}},true);
+if(window.bdOutbox)window.bdOutbox.register('oilphoto',async function(d){
+  var c=client();if(!c||!window.bdBlobs)return false;
+  var blob=await window.bdBlobs.get(d.k);
+  if(!blob){return true} // фото пропало из памяти — снимаем из очереди
+  var up=await c.storage.from(BUCKET).upload(d.path,blob,{contentType:'image/jpeg',upsert:false});if(up.error&&!/exist|duplicate/i.test(up.error.message||''))throw up.error;
+  if(d.t){try{var tb=await window.bdBlobs.get(d.k+':t');if(tb)await c.storage.from(BUCKET).upload(thumbOf(d.path),tb,{contentType:'image/jpeg',upsert:false})}catch(e){}}
+  var ns=d.notes&&d.notes.length?d.notes:[null];
+  for(var i=0;i<ns.length;i++){var r=await c.rpc('oil_create',{p_kind:d.kind,p_photo_path:d.path,p_note:ns[i]||null,p_box:d.box,p_branch:d.branch,p_comment:d.cm});if(r.error)throw r.error}
+  window.bdBlobs.del(d.k);window.bdBlobs.del(d.k+':t');
+  setTimeout(function(){Promise.resolve().then(load).catch(function(){}).then(function(){try{render()}catch(e){}})},0);return true});
 if(window.bdOutbox)window.bdOutbox.register('oil',async function(d){var c=client();if(!c)return false;var r=await c.rpc('oil_create',d);if(r.error)throw r.error;setTimeout(function(){Promise.resolve().then(load).catch(function(){}).then(function(){try{render()}catch(e){}})},0);return true});
 init();
 })();
