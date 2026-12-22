@@ -141,13 +141,14 @@ function homeBranch(){
 function allowed(){
   try{
     if(typeof profile==='undefined'||!profile) return false;
-    if(profile.role==='leader'||profile.role==='admin') return true; // менеджер график не видит
-    if(profile.role!=='master') return false;
+    if(profile.role==='leader'||profile.role==='admin') return true;
+    if(profile.role!=='master'&&profile.role!=='manager') return false; // менеджер — только просмотр, через 📅 в шапке
     return homeBranch()!==null;
   }catch(e){return false}
 }
 function applyAccess(){
-  var tab=$('tabSchedule'); if(tab) tab.classList.toggle('hidden',!allowed());
+  var tab=$('tabSchedule'); if(tab) tab.classList.toggle('hidden',!allowed()||isManagerNow());
+  mgrButton();
   if(tab){var t=isManagerNow()?'График мастеров':'График'; if(tab.textContent!==t) tab.textContent=t}
 }
 function say(msg){if(typeof toast==='function')toast(msg);else alert(msg)}
@@ -454,9 +455,9 @@ function render(){
   page.innerHTML=
     '<div class="card" id="scheduleCard">'+
       picker+
-      '<div class="sched-head"><button type="button" class="secondary" id="schedPrev" aria-label="Предыдущий месяц"'+(current<=MIN_INDEX?' disabled':'')+'>‹</button>'+
+      '<div class="sched-head">'+(isManagerNow()?'<span></span>':'<button type="button" class="secondary" id="schedPrev" aria-label="Предыдущий месяц"'+(current<=MIN_INDEX?' disabled':'')+'>‹</button>')+
       '<h2 id="schedTitle">'+MONTHS[month]+' '+year+'</h2>'+
-      '<button type="button" class="secondary" id="schedNext" aria-label="Следующий месяц"'+(current>=MAX_INDEX?' disabled':'')+'>›</button></div>'+
+      (isManagerNow()?'<button type="button" class="secondary" id="schedMgrClose" aria-label="Закрыть">✕</button>':'<button type="button" class="secondary" id="schedNext" aria-label="Следующий месяц"'+(current>=MAX_INDEX?' disabled':'')+'>›</button>')+'</div>'+
       (status?'<div class="sched-status">'+status+'</div>':'')+
       '<div class="table-wrap"><table class="sched-table'+(leader?' sched-edit':'')+'"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
       actions+
@@ -468,8 +469,8 @@ function render(){
     nw.scrollLeft=th?Math.max(0,th.offsetLeft-(nm?nm.offsetWidth:0)):(toToday?0:keepScroll);
     toToday=false;
   }
-  $('schedPrev').addEventListener('click',function(){go(-1)});
-  $('schedNext').addEventListener('click',function(){go(1)});
+  if($('schedPrev')) $('schedPrev').addEventListener('click',function(){go(-1)});
+  if($('schedNext')) $('schedNext').addEventListener('click',function(){go(1)});
   if(leader){
     var sb=$('schedSave'); if(sb) sb.addEventListener('click',saveMonth);
     var rb=$('schedReset'); if(rb) rb.addEventListener('click',resetMonth);
@@ -679,6 +680,7 @@ function setTab(el,active){
   el.classList.toggle('secondary',!active);
 }
 function hideSchedule(){
+  if(mgrOpen) return;
   try{ closeRoster() }catch(e){}
   var page=$('schedulePage'); if(page) page.classList.add('hidden');
   setTab($('tabSchedule'),false);
@@ -706,6 +708,43 @@ async function showSchedule(){
   render();
 }
 
+// Менеджер: 📅 в шапке рядом с выходом — график своего филиала на текущий месяц, поверх экрана, только просмотр.
+var mgrOpen=false;
+function mgrButton(){
+  var on=allowed()&&isManagerNow(), app=$('app'), vis=on&&app&&!app.classList.contains('hidden');
+  var btn=$('headerSchedBtn');
+  if(!btn&&on){
+    var hd=document.querySelector('header'); if(!hd) return;
+    btn=document.createElement('button'); btn.id='headerSchedBtn'; btn.type='button';
+    btn.setAttribute('aria-label','График мастеров'); btn.title='График мастеров';
+    btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg>';
+    btn.addEventListener('click',openMgr); hd.appendChild(btn);
+  }
+  if(btn) btn.hidden=!vis;
+  if(!vis&&mgrOpen) closeMgr();
+}
+async function openMgr(){
+  if(!allowed()||!isManagerNow()) return;
+  var m=$('schedMgrModal'), page=$('schedulePage');
+  if(!m){m=document.createElement('div'); m.id='schedMgrModal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','График мастеров');
+    m.innerHTML='<div class="smm-box"></div>'; document.body.appendChild(m);
+    m.addEventListener('click',function(e){ if(e.target===m||(e.target.closest&&e.target.closest('#schedMgrClose'))) closeMgr() });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&mgrOpen) closeMgr() });
+  }
+  m.querySelector('.smm-box').appendChild(page);
+  mgrOpen=true; m.classList.add('on'); document.body.classList.add('smm-open');
+  var t=todayParts(); current=Math.min(MAX_INDEX,Math.max(MIN_INDEX,t.y*12+t.m)); toToday=true;
+  branch=homeBranch()||1; work=null;
+  page.classList.remove('hidden'); page.innerHTML=bdSkel(6);
+  await Promise.all([loadSaved(),loadMasterNames()]);
+  if(!mgrOpen) return;
+  render();
+}
+function closeMgr(){
+  var m=$('schedMgrModal'); mgrOpen=false;
+  if(m) m.classList.remove('on'); document.body.classList.remove('smm-open');
+  var page=$('schedulePage'); if(page) page.classList.add('hidden');
+}
 function init(){
   var tab=$('tabSchedule'), page=$('schedulePage');
   if(!tab||!page) return;
@@ -716,6 +755,8 @@ function init(){
     window.switchPage=function(){hideSchedule();var r=original.apply(this,arguments);applyAccess();return r};
   }
   applyAccess();
+  var app=$('app'); if(app&&window.MutationObserver) new MutationObserver(function(){applyAccess()}).observe(app,{attributes:true,attributeFilter:['class']});
+  setInterval(mgrButton,2000);
 }
 init();
 })();

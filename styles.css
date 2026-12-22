@@ -1789,3 +1789,23 @@ html body:is([data-bg-style="photo1"],[data-bg-style="garage"],[data-bg-style="m
 /* Фотоотчёт: ждёт отправки (нет связи) */
 #postsPage .posts-queued{border-left:3px solid #ff9a4a!important;color:#ffcf9e;font-size:14px}
 #postsPage .posts-queued small{display:block;color:#c9cdd1;font-size:12px;margin-top:3px}
+/* Менеджер: справа в шапке — фон, график, выход; график открывается поверх экрана */
+#headerSchedBtn{display:none}
+body.is-manager:has(#app:not(.hidden)) #headerSchedBtn:not([hidden]){display:flex}
+#headerSchedBtn{position:absolute;right:49px;top:32px;transform:translateY(-50%);width:31px;height:31px;min-height:31px;padding:0;margin:0;align-items:center;justify-content:center;background:#151a20;border:1.5px solid #ffd21a;border-radius:9px;color:#ffd21a;box-sizing:border-box;cursor:pointer;z-index:12}
+#headerSchedBtn svg{width:17px;height:17px}
+@media (max-width:700px){body.is-manager #bardahl-bg-picker{left:auto!important;right:88px!important}}
+body.is-manager header .brandmark,body.is-manager header .sub{transform:translateX(-46px)}
+@media (min-width:701px){
+ #headerSchedBtn{right:72px;top:7px;transform:none;width:42px;height:42px;min-height:42px;background:transparent;border:0;border-radius:50%;filter:drop-shadow(0 0 7px rgba(255,210,26,.55))}
+ #headerSchedBtn svg{width:28px;height:28px}
+ body.is-manager header .bardahl-header-tools{position:absolute!important;left:auto!important;right:120px!important;top:7px!important}
+ body.is-manager header .brandmark,body.is-manager header .sub{transform:none}
+}
+#schedMgrModal{position:fixed;inset:0;z-index:2000;display:none;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 10px 16px;background:rgba(5,7,9,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow:auto}
+#schedMgrModal.on{display:flex}
+#schedMgrModal .smm-box{width:100%;max-width:1280px}
+#schedMgrModal #schedulePage{margin:0}
+#schedMgrModal #schedMgrClose{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:16px}
+body.smm-open{overflow:hidden}
+html body.is-manager header #bardahl-palette-menu,html body.is-manager header .bardahl-header-tools #bardahl-palette-menu{left:auto!important;right:0!important}
